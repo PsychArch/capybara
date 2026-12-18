@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#7bd5ee" />
+    <title>Capybara Amusement Park</title>
+    <link rel="icon" href="./capy.svg" />
+  </head>
+  <body>
+    <canvas id="game" aria-label="Capybara Amusement Park 3D game"></canvas>
+    <div id="hud">
+      <div id="logo" aria-label="Capybara Amusement Park">
+        <img src="./capy.svg" alt="" />
+        <div><b data-title="Capybara">Capybara</b><small>AMUSEMENT PARK</small></div>
+      </div>
+      <div id="tools">
+        <button id="audio" class="tool" aria-label="Mute sound" title="Mute sound (M)">
+          <svg viewBox="0 0 24 24">
+            <path fill="currentColor" d="M2 9Q2 8 3 8H6L11 4Q13 3 13 5V19Q13 21 11 20L6 16H3Q2 16 2 15Z" />
+            <path class="sound" d="M16 8.5Q19.5 12 16 15.5M19 5.5Q25 12 19 18.5" />
+            <path class="silent" d="M16 9L22 15M22 9L16 15" />
+          </svg>
+        </button>
+        <button id="full" class="tool" aria-label="Toggle fullscreen" title="Toggle fullscreen">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15" /></svg>
+        </button>
+        <button id="pause" class="tool" aria-label="Pause game" title="Pause game (Esc)">
+          <svg viewBox="0 0 24 24"><path stroke-width="5" d="M7.7 5.5V18.5M16.3 5.5V18.5" /></svg>
+        </button>
+      </div>
+      <button id="map" title="Park map (Tab)" aria-label="Open park map">
+        <canvas width="420" height="420"></canvas><span>N</span>
+      </button>
+      <div id="prompt" role="status" hidden></div>
+      <div id="hints">
+        <span><kbd>WASD</kbd> Move</span>
+        <span
+          ><svg viewBox="0 0 24 24">
+            <rect x="5" y="2" width="14" height="20" rx="7" />
+            <path d="M12 7V10" />
+          </svg>
+          Drag to look</span
+        >
+        <span><kbd>Shift</kbd> Run</span>
+        <span><kbd>Space</kbd> Jump</span>
+        <span><kbd>E</kbd> Interact</span>
+        <span><kbd>F</kbd> Wave</span>
+        <button id="help" title="Controls (H)" aria-label="View controls">?</button>
+      </div>
+    </div>
+    <div id="cover">
+      <img src="./capy.svg" alt="" /><strong>Capybara Amusement Park</strong>
+      <div id="stage">Opening the park…</div>
+      <progress max="100" value="8"></progress>
+    </div>
+    <dialog id="menu">
+      <button class="close" aria-label="Close">×</button>
+      <section id="settings">
+        <h1>Park break</h1>
+        <div id="controls">
+          <div><kbd>WASD</kbd> Walk</div>
+          <div><kbd>Shift</kbd> Run</div>
+          <div><kbd>Drag</kbd> Look around</div>
+          <div><kbd>Scroll</kbd> Zoom</div>
+          <div><kbd>E</kbd> Ride, sit or order</div>
+          <div><kbd>F</kbd> Wave</div>
+          <div><kbd>Click</kbd> Eat a treat</div>
+          <div><kbd>Tab</kbd> Park map</div>
+          <div><kbd>P</kbd> Hide HUD</div>
+          <div><kbd>Space</kbd> Jump</div>
+          <div><kbd>C</kbd> Ride camera</div>
+          <div><kbd>H</kbd> Controls</div>
+          <div><kbd>Esc</kbd> Pause or exit ride</div>
+          <div><kbd>M</kbd> Sound</div>
+        </div>
+        <h2>Graphics</h2>
+        <div id="quality"><button>Balanced</button><button>High</button><button>Ultra</button></div>
+      </section>
+      <section id="parkmap" hidden>
+        <h1>Park map</h1>
+        <canvas width="820" height="670"></canvas>
+      </section>
+      <button id="resume">Back to the park</button>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

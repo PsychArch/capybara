@@ -1,0 +1,165 @@
+import { beds, rides, shop, cinema, coaster, fountain, pierHalfWidth, type Point, offset } from './layout.ts'
+
+const circle = Math.PI * 2
+export function createMaps() {
+  const map = document.querySelector<HTMLCanvasElement>('#map canvas')!,
+    ctx = map.getContext('2d')!
+  const big = document.querySelector<HTMLCanvasElement>('#parkmap canvas')!,
+    bc = big.getContext('2d')!
+  const art = document.createElement('canvas')
+  art.width = art.height = 1120
+  const c = art.getContext('2d')!
+  const draw = (x: number, y: number, r: number, fill: string, stroke = '', line = 0.8) => {
+    c.beginPath()
+    c.arc(x, y, r, 0, circle)
+    c.fillStyle = fill
+    c.fill()
+    if (stroke) {
+      c.strokeStyle = stroke
+      c.lineWidth = line
+      c.stroke()
+    }
+  }
+  c.translate(560, 560)
+  c.scale(10, 10)
+  c.fillStyle = '#7cd9dc'
+  c.fillRect(-56, -56, 112, 112)
+  for (let i = -55; i < 56; i += 4)
+    for (let j = -55; j < 56; j += 6) {
+      c.fillStyle = '#b2eeeb'
+      c.fillRect(i, j + Math.cos(i), 1.8, 0.22)
+    }
+  c.beginPath()
+  c.roundRect(-32, -15, 64, 50, 4)
+  c.rect(-5, -31, 14, 10)
+  c.rect(rides[0].x - pierHalfWidth, -22, 2 * pierHalfWidth, 8)
+  c.fillStyle = '#fae4a7'
+  c.fill()
+  for (const [x, z, r] of beds) draw(x, z, r, '#9bce65', '#6bb876', 0.5)
+  draw(fountain.x, fountain.z, 4, '#4ecac7', '#fff5ce')
+  for (const [i, r] of rides.entries()) {
+    if (i > 0) draw(r.x, r.z, r.radius, i === 1 ? '#e8ab99' : '#aec9bc', '#fffbe0')
+    c.save()
+    c.translate(r.x, r.z)
+    draw(0, 0, 5, '#fff7db', '#fffef8')
+    c.lineWidth = 0.6
+    c.strokeStyle = '#964236'
+    c.lineJoin = 'round'
+    if (i === 0) {
+      draw(0, -0.45, 3.06, '#bdf1e8', '#ac5632', 0.5)
+      c.beginPath()
+      c.moveTo(-1.96, 3.64)
+      c.lineTo(0, -0.45)
+      c.lineTo(1.96, 3.64)
+      c.stroke()
+      for (let j = 0; j < 8; j++)
+        draw(3.18 * Math.sin(j * 0.785), -0.45 + 3.18 * Math.cos(j * 0.785), 0.86, j % 2 ? '#ff8343' : '#df4136')
+      draw(0, -0.45, 1.02, '#e6522e')
+    } else if (i === 1) {
+      c.fillStyle = '#bd442c'
+      c.fillRect(-3, 2, 6, 1.16)
+      c.fillStyle = '#da9448'
+      for (let j = -1; j <= 1; j++) c.fillRect(j * 2 - 0.31, -0.96, 0.62, 3.2)
+      c.beginPath()
+      c.moveTo(-4, -0.35)
+      c.lineTo(0, -3.8)
+      c.lineTo(4, -0.35)
+      c.fillStyle = '#ed5145'
+      c.fill()
+      draw(0, -3.65, 0.72, '#ffc642')
+    } else {
+      draw(2.47, -0.42, 1.42, '#fffbee', '#228381')
+      c.beginPath()
+      c.arc(-0.65, -0.88, 3.25, 0, Math.PI)
+      c.fillStyle = '#31b3a4'
+      c.fill()
+      draw(-0.65, -1.89, 1.24, '#ff8c28')
+      c.fillStyle = '#288589'
+      c.fillRect(-3, 2.32, 5.5, 0.68)
+    }
+    c.restore()
+  }
+  c.save()
+  c.translate(coaster.x, coaster.z)
+  draw(0, 0, 5, '#fff7db', 'white')
+  c.fillStyle = '#207976'
+  for (let i = 0; i < 7; i++) c.fillRect(i - 3, 0.8 - 1.3 * Math.cos(i * 0.9), 0.35, 2.4 + 1.3 * Math.cos(i * 0.9))
+  c.beginPath()
+  for (let i = 0; i <= 30; i++) c.lineTo(i * 0.23 - 3.45, 0.75 - 1.3 * Math.cos(i * 0.18))
+  c.strokeStyle = '#e5461b'
+  c.lineWidth = 0.8
+  c.stroke()
+  draw(-1, -2, 0.86, '#f24c23')
+  draw(0.75, -1.75, 0.82, '#ed8a13')
+  c.restore()
+  draw(cinema.x, cinema.z, 5, '#644179', '#fff7db')
+  c.fillStyle = '#ffdf77'
+  c.textAlign = 'center'
+  c.font = '700 4.8px Fredoka'
+  c.fillText('5D', cinema.x, cinema.z + 1.51)
+  draw(shop.x, shop.z, 4.8, '#fff9e0', 'white')
+  c.fillStyle = '#ce7226'
+  c.beginPath()
+  c.moveTo(shop.x, shop.z + 4)
+  c.lineTo(shop.x - 2.5, shop.z - 1)
+  c.lineTo(shop.x + 2.5, shop.z - 1)
+  c.fill()
+  draw(shop.x, shop.z - 1.35, 2.37, '#fd7da3')
+  function player(g: CanvasRenderingContext2D, x: number, y: number, yaw: number, scale: number) {
+    g.save()
+    g.translate(x, y)
+    g.rotate(-yaw)
+    g.scale(scale, scale)
+    g.beginPath()
+    g.moveTo(0, -1.2)
+    g.lineTo(0.86, 0.8)
+    g.lineTo(0, 0.48)
+    g.lineTo(-0.86, 0.8)
+    g.closePath()
+    g.strokeStyle = 'white'
+    g.lineWidth = 0.32
+    g.lineJoin = 'round'
+    g.stroke()
+    g.fillStyle = '#d93523'
+    g.fill()
+    g.restore()
+  }
+  return {
+    small(p: Point, yaw: number) {
+      ctx.drawImage(art, 120, 166, 880, 880, 0, 0, 420, 420)
+      const x = (p.x * 420) / 88,
+        z = ((p.z - 4.6) * 420) / 88
+      const scale = Math.min(1, 185 / Math.max(0.01, Math.hypot(x, z)))
+      player(ctx, 210 + x * scale, 210 + z * scale, yaw, 20)
+    },
+    large(p: Point, yaw: number) {
+      bc.drawImage(art, 150, 232, 820, 670, 0, 0, 820, 670)
+      bc.lineJoin = 'round'
+      bc.textAlign = 'center'
+      bc.lineWidth = 7
+      bc.font = '900 23px Nunito'
+      for (const mark of [
+        ...rides,
+        { ...coaster, name: 'Citrus Rush Coaster' },
+        cinema,
+        { ...shop, name: 'Capy Creamery' },
+        { ...fountain, name: 'Lake Gardens' },
+      ]) {
+        const x = Math.max(126, 410 + mark.x * 10),
+          y = 328 + mark.z * 10 + 60
+        bc.strokeStyle = '#fff7df'
+        bc.strokeText(mark.name, x, y)
+        bc.fillStyle = '#713624'
+        bc.fillText(mark.name, x, y)
+      }
+      for (const r of [...rides, coaster, cinema]) {
+        const { x, z } = offset(r, 0, r.reach)
+        bc.beginPath()
+        bc.arc(x * 10 + 410, z * 10 + 328, 7, 0, circle)
+        bc.fillStyle = '#ae5c28'
+        bc.fill()
+      }
+      player(bc, Math.max(22, 410 + p.x * 10), Math.min(646, 328 + p.z * 10), yaw, 19)
+    },
+  }
+}

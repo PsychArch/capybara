@@ -1,0 +1,55 @@
+# Capybara Amusement Park
+
+Explore a lakeside amusement park as a capybara, ride the roller coaster and watch a short film in the 5D cinema.
+
+![A capybara on the promenade facing the Ferris wheel, with the carousel and creamery on either side](screenshots/fullpark.jpg)
+
+## Play offline
+
+From the project directory, use Node.js 26 and npm to build the game.
+
+```sh
+npm ci
+npm run build
+```
+
+Open `dist/index.html` in a desktop browser with hardware acceleration and WebGL 2 enabled. You can copy that file to a different computer and play offline. Sound begins with the first click or keystroke.
+
+## Around the park
+
+Find **Citrus Rush** west of the carousel. Board the front car for a 125-meter ride above the lake. Press **C** for the view down the track.
+
+The **5D Cinema** east of the creamery shows *Star Skipper*, a 42-second original short. Enter at the red curtains with **E**. The camera, wind, water spray, bubbles, music and effects simulate a motion theater on your screen. **Space** pauses or resumes the film and **Esc** leaves early.
+
+You can sit in the capybara café chairs or take a free place on a park bench. Wave or enjoy a cone while seated. Press **E** or move to stand up.
+
+Follow the promenade past the carousel and creamery to the bridge. The wheel boards on the far side of the bridge. Approach the opening in a ride's railing and press **E** when the prompt appears. The ride brings a vacant seat around and lets you off after a full circuit. Try the rider camera as the wheel climbs above the treetops.
+
+| Control | Action |
+| --- | --- |
+| WASD or arrow keys | Walk relative to the camera |
+| Shift | Hold to run |
+| Space | Jump while standing, walking or running |
+| Drag the mouse | Look around |
+| Scroll | Zoom the external camera |
+| E | Interact with a ride, cinema, seat or the ice cream counter |
+| Left click | Eat a cone you're carrying |
+| F | Wave at nearby capybaras |
+| C | Switch between the passenger and outside cameras while riding |
+| P | Hide or restore the interface for screenshots |
+| Tab | Open or close the park map |
+| M | Mute or unmute |
+| H | Controls and graphics settings |
+| Esc | Pause, resume, or return to the ride entrance |
+
+High is the default. Balanced reduces shadow resolution and skips reflections and screen effects. Ultra increases the pixel budget, antialiasing samples and shadow resolution.
+
+## Development
+
+After `npm ci`, run `npm run dev` for a local Vite server. Run `npm test` for movement, crowd, character and ride simulations. The offline build type-checks the source and embeds license notices in the portable HTML file. `npm run preview` serves the result locally.
+
+To serve the game under `/capybara/`, run `npm run build:vps` and publish the contents of `dist-vps/` at that path. This build keeps scripts, fonts and images in separate files.
+
+The world uses meters, seconds and a Y-up coordinate system. Layout data drives placement, traversal, sound and maps. The character generator builds skinned meshes with a packed procedural fabric and fur texture. Rides animate around seat anchors. The station controller handles occupied seats, timing, boarding and exits. Web Audio synthesizes the park's music and effects.
+
+For deterministic development screenshots, open the dev server with `?qa` or `?qa=low`. In the browser console, `parkTest.step(1)` advances one simulated second and draws a frame. `parkTest.go(x,z,yaw,pitch,distance)` places the player for the next frame. The production build excludes these controls.

@@ -1,0 +1,24 @@
+{
+  "name": "capybara",
+  "version": "1.0.0",
+  "description": "An original 3D lakeside capybara amusement park for desktop browsers.",
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "build:vps": "tsc --noEmit && node scripts/build.mjs --hosted"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  },
+  "private": true
+}

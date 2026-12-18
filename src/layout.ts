@@ -1,0 +1,180 @@
+export type Point = { x: number; z: number }
+export type RideName = 'wheel' | 'carousel' | 'cups'
+export const spawn = { x: 0, z: 23 }
+export const rides = [
+  { kind: 'wheel', name: 'Mandarin Sky Wheel', x: 2, z: -26, yaw: 0, reach: 5.25, radius: 14 },
+  { kind: 'carousel', name: 'Lily Pond Carousel', x: -15, z: 0, yaw: 0.94, reach: 8.75, radius: 8 },
+  { kind: 'cups', name: 'Hot Spring Teacups', x: 20, z: -5, yaw: -0.9, reach: 7.8, radius: 7 },
+] as const
+export const coaster = { kind: 'coaster', name: 'Citrus Rush', x: -30, z: 4, yaw: Math.PI / 2, reach: 4 } as const
+export const cinema = { name: '5D Cinema', x: 27.6, z: 15, yaw: -Math.PI / 2, reach: 5.7 }
+export const cinemaDoor = offset(cinema, 0, cinema.reach)
+export const shop = { x: 11.4, z: 12, yaw: -0.82 }
+export function offset(c: Point & { yaw: number }, x: number, z: number) {
+  return { x: c.x + x * Math.cos(c.yaw) + z * Math.sin(c.yaw), z: c.z + z * Math.cos(c.yaw) - x * Math.sin(c.yaw) }
+}
+export const pierHalfWidth = 2.54
+export const counter = offset(shop, 0, 3.55)
+export const fountain = { x: -21, z: 18 }
+export const trees = [
+  [-9, 18, 1.03],
+  [9.6, 23, 1.1],
+  [-11, 28, 0.94],
+  [16, 30, 1.22],
+  [-18, 32, 1.08],
+  [-25, 29, 1.24],
+  [-9, -11, 0.81],
+  [29, -11, 1.28],
+  [28, 5, 0.85],
+  [28, 26, 0.98],
+  [-30, 23, 0.96],
+  [-18, -12, 1.2],
+  [11, -11, 0.9],
+]
+export const beds = [
+  [-7.9, 18, 3.4],
+  [9.1, 23, 3.1],
+  [-12, 29, 4.1],
+  [17, 30, 4.5],
+  [-24, 31, 5],
+  [28, 26, 4.4],
+  [-9, -12.2, 2.75],
+  [29, -11, 3.7],
+  [28, 5, 3.2],
+  [-3.4, -5.8, 1.65],
+  [9.6, 0.4, 2.1],
+  [-16.9, -13, 1.85],
+  [11.5, -12.4, 1.85],
+]
+export const benches = [
+  [-12.6, 18, Math.PI / 2],
+  [-21, 23.6, Math.PI],
+  [-26.7, 18, Math.PI / 2],
+  [4.8, 23, -Math.PI / 2],
+  [-5.3, 14, 1.9],
+  [17, 25, Math.PI],
+  [18.3, 12.2, -Math.PI / 2],
+  [-13, -13, 0],
+  [7, -13.25, 0],
+  [19, -13.4, 0],
+  [-3.7, -8, 0.1 + Math.PI],
+  [7, 0, -Math.PI / 2],
+  [-4, 30, Math.PI],
+]
+export const chairs = [
+  [5.2, 17.7, -1.02],
+  [6.5, 18.6, -0.79],
+  [-16, 22.7, -2.62],
+  [-17.3, 23.4, -2.47],
+  [-24.6, -11, 1],
+  [19, 8.8, 0.4],
+  [20.5, 8.5, -0.54],
+]
+export const seatedVisitors = [
+  [1, 27, -0.47, 0.25],
+  [1, 21, 0.47, -0.3],
+  [3, 47, -0.49, 0],
+  [8, 46, 0.49, 0],
+]
+export const lamps = [
+  [-5.8, 21.3],
+  [7.22, 21.8],
+  [-6.1, 10.5],
+  [10.9, 6.3],
+  [-5.8, -5],
+  [8.6, -2],
+  [-9, -14.5],
+  [12, -14.5],
+  [-16, 11.5],
+  [-24, 24],
+  [21, 21],
+  [-25.4, 10.4],
+  [-25.4, -1.3],
+  [18, 7],
+  [25, -13],
+  [-6.7, 29.5],
+  [6.7, 29.5],
+  [-1, -14.5],
+]
+export const carts = [
+  [-11.5, 11.8, 1.1],
+  [20, 26, -2.5],
+]
+export const signs = [
+  [-4.87, 16.97, 0.35],
+  [6.8, 7, -0.5],
+  [-5, -10, 0],
+]
+export const bins = [
+  [5.4, 26],
+  [12.7, 18.3],
+  [-10, 10.4],
+  [-23, 22],
+  [11, -5],
+  [-1.8, -14],
+]
+export const archZ = 31
+export type Obstacle = Point & { r: number; h: number }
+export const obstacles: Obstacle[] = []
+function circles(list: readonly number[][], r: number, h: number, bed = false) {
+  for (const [x, z, s] of list) obstacles.push({ x, z, r: bed ? s : r, h })
+}
+circles(beds, 1, 0.6, true)
+circles(trees, 0.5, 7)
+circles(lamps, 0.23, 4)
+circles(chairs, 0.56, 1.38)
+circles(bins, 0.36, 1.12)
+circles(signs, 0.32, 2.15)
+circles(carts, 1.5, 3.5)
+circles(
+  [
+    [-7, archZ],
+    [7, archZ],
+  ],
+  0.98,
+  9,
+)
+for (const [x, z, yaw] of benches) {
+  for (const a of [-0.7, 0, 0.7]) obstacles.push({ ...offset({ x, z, yaw }, a, 0), r: 0.44, h: 1.05 })
+}
+for (let z = -8; z <= 16; z++) obstacles.push({ x: coaster.x, z, r: 1.19, h: 4 })
+for (let z = -0.5; z <= 10.5; z += 1) obstacles.push({ x: coaster.x, z, r: 3.12, h: 7 })
+for (let z = -5.3; z <= 5.4; z += 0.9) {
+  obstacles.push(
+    { x: cinema.x - 1.85, z: cinema.z + z, r: 2.25, h: 9 },
+    { x: cinema.x + 1.85, z: cinema.z + z, r: 2.25, h: 9 },
+  )
+}
+obstacles.push({ ...fountain, r: 3.55, h: 3.75 })
+for (const r of rides.slice(1)) obstacles.push({ x: r.x, z: r.z, r: r.radius, h: 12 })
+for (let i = -4; i <= 4; i++) obstacles.push({ ...offset(shop, i, 0), r: 2.75, h: 7 })
+for (let i = -11; i <= 11; i += 2) obstacles.push({ x: rides[0].x + i, z: rides[0].z, r: 4.65, h: 30 })
+export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
+export function constrain(p: Point, radius = 0.42) {
+  for (const o of obstacles) {
+    const x = p.x - o.x,
+      z = p.z - o.z,
+      r = radius + o.r
+    if (x * x + z * z >= r * r) continue
+    const d = Math.sqrt(x * x + z * z)
+    p.x = o.x + (d ? x / d : 1) * r
+    p.z = o.z + (d ? z / d : 0) * r
+  }
+  p.x = Math.min(32 - radius, Math.max(-32 + radius, p.x))
+  const pier = rides[0]
+  const left = pier.x - pierHalfWidth + radius,
+    right = pier.x + pierHalfWidth - radius
+  if (p.z < -15 + radius && (p.x < left || p.x > right)) {
+    if (p.z < -15 + radius - 0.17) p.x = Math.max(left, Math.min(p.x, right))
+    else p.z = -15 + radius
+  }
+  p.z = clamp(p.z, pier.z + 4.7 + radius, 35 - radius)
+}
+export const cycleDuration = { wheel: 40, carousel: 21, cups: 18 }
+export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(b, n))
+export function random(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+}

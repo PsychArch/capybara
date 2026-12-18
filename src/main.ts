@@ -1,0 +1,584 @@
+import './style.css'
+import * as T from 'three'
+import { setup } from './render.ts'
+import { createCapybara, type Pose } from './characters.ts'
+import { createStations, type Station } from './stations.ts'
+import { createExpress, type Express } from './express.ts'
+import { createFilm, filmDuration } from './film.ts'
+import { Movement, closestSeat } from './motion.ts'
+import { createCrowd } from './crowd.ts'
+import { park } from './park.ts'
+import { horizon } from './horizon.ts'
+import { occlusion, shadow } from './materials.ts'
+import { clamp, spawn, obstacles, distance, shop, counter, cinemaDoor, offset } from './layout.ts'
+import { createMaps } from './map.ts'
+import { ParkAudio } from './audio.ts'
+
+const get = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E
+const canvas = get<HTMLCanvasElement>('game'),
+  menu = get<HTMLDialogElement>('menu')
+const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
+const { sin, cos, PI } = Math
+const atan = (x: number, z: number) => Math.atan2(x, z)
+const angleDiff = (a: number, b: number) => atan(sin(a - b), cos(a - b))
+const manual = import.meta.env.DEV && new URLSearchParams(location.search).has('qa')
+async function loading(n: number, detail: string) {
+  get('stage').textContent = detail
+  document.querySelector('progress')!.value = n
+  await frame()
+}
+async function start() {
+  await Promise.all([document.fonts.load('700 36px Fredoka'), document.fonts.load('900 22px Nunito')])
+  const { scene, cam, configure, render, renderer } = setup(canvas)
+  const audio = new ParkAudio()
+  const map = createMaps()
+  let quality = 1
+  function setQuality(q: number) {
+    quality = q
+    configure(q)
+    document.querySelectorAll('#quality button').forEach((b, i) => {
+      b.classList.toggle('active', i === q)
+      b.setAttribute('aria-pressed', String(i === q))
+    })
+  }
+  setQuality(manual && location.search.includes('low') ? 0 : 1)
+  await loading(17, 'Planting the mandarin trees…')
+  const sky = horizon(scene)
+  const world = park(scene)
+  await loading(41, 'Polishing the carousel…')
+  const stations = [...createStations(scene), createExpress(scene)]
+  const motion = new Movement()
+  let film: ReturnType<typeof createFilm> | undefined,
+    movieTime = -1
+  type Attraction = Station | Express
+  await loading(67, 'Welcoming the guests…')
+  const crowd = createCrowd(scene)
+  const hero = createCapybara(0, 'player'),
+    vendor = createCapybara(40, 'vendor')
+  const p = hero.root.position
+  const employee = offset(shop, 0, 1.68)
+  vendor.root.position.set(employee.x, 0.12, employee.z)
+  vendor.root.rotation.y = shop.yaw
+  p.set(spawn.x, 0, spawn.z)
+  hero.root.rotation.set(0, PI, 0, 'YXZ')
+  const foot = shadow(occlusion(), 0, 0, 1.37, 1.25)
+  scene.add(hero.root, vendor.root, foot)
+  const keys = new Set<string>()
+  let t = 0,
+    yaw = 0,
+    pitch = -0.078,
+    zoom = 4.98,
+    facing = PI,
+    muted = false,
+    treat = false
+  let active: Attraction | undefined,
+    waveUntil = -1,
+    eatingUntil = -1,
+    serveUntil = -1
+  let rideYaw = 0,
+    ridePitch = 0,
+    rideZoom = 1,
+    onboard = false
+  let prevPrompt = '',
+    dragging = false,
+    travel = 0
+  const anchor = new T.Vector3(),
+    startPos = new T.Vector3(),
+    look = new T.Vector3()
+  const temp = new T.Vector3(),
+    rotation = new T.Quaternion()
+  const bearing = () => Math.atan2(cam.position.x - look.x, cam.position.z - look.z)
+  function nearby() {
+    return stations.find((r) => distance(r.entry, p) < 3.18)
+  }
+  function finishFilm() {
+    movieTime = -1
+    audio.film(-1)
+    get('hud').classList.remove('watching')
+    keys.clear()
+  }
+  function interact() {
+    if (active || eatingUntil > t || motion.airborne || movieTime >= 0) return
+    if (motion.seat) {
+      motion.stand(p)
+      return
+    }
+    motion.stop()
+    const station = nearby()
+    const seat = closestSeat(p)
+    if (station) {
+      active = station
+      station.arrive()
+      get('hud').classList.add('aboard')
+      startPos.copy(p)
+      audio.effect('board')
+      rideYaw = ridePitch = 0
+      rideZoom = 1
+      waveUntil = -1
+      hero.setTreat(false)
+    } else if (distance(p, cinemaDoor) < 3) {
+      film ??= createFilm()
+      movieTime = 0
+      get('hud').classList.add('watching')
+      keys.clear()
+      audio.film(0)
+    } else if (seat) {
+      waveUntil = -1
+      keys.clear()
+      motion.sit(p, seat)
+      facing = seat.yaw
+      yaw = seat.yaw + 0.45
+      pitch = 0.038
+      audio.effect('sit')
+    } else if (distance(p, counter) < 3.4 && !treat) {
+      audio.effect('treat')
+      treat = true
+      hero.setTreat(true)
+      serveUntil = t + 1.75
+      facing = atan(cam.position.x - p.x, cam.position.z - p.z) + 0.48
+    }
+  }
+  function eat() {
+    if (active || !treat || eatingUntil > t || motion.airborne || movieTime >= 0) return
+    eatingUntil = t + 2.16
+    if (!motion.seat) facing = atan(cam.position.x - p.x, cam.position.z - p.z) + 0.58
+    waveUntil = -1
+    audio.effect('eat')
+  }
+  function exit() {
+    if (!active) return
+    const station = active
+    p.set(station.entry.x, 0, station.entry.z)
+    station.reset()
+    if ('ride' in station) station.ride.passengerView?.(false)
+    cam.up.set(0, 1, 0)
+    hero.root.rotation.set(0, 0, 0)
+    get('hud').classList.remove('aboard')
+    hero.root.visible = true
+    onboard = false
+    facing = station.data.yaw
+    hero.root.rotation.y = facing
+    yaw = station.data.yaw
+    pitch = 0.045
+    active = undefined
+    hero.setTreat(treat)
+    audio.train(-1)
+    audio.effect('leave')
+  }
+  const userInput = () => audio.unlock()
+  document.addEventListener('pointerdown', userInput, { once: true })
+  document.addEventListener('keydown', userInput, { once: true })
+  function mute() {
+    muted = !muted
+    audio.setMuted(muted)
+    get('audio').classList.toggle('muted', muted)
+    const label = muted ? 'Enable sound' : 'Mute sound'
+    get('audio').setAttribute('aria-label', label)
+    get('audio').title = label + ' (M)'
+  }
+  function setMenu(open: boolean, isMap = false) {
+    keys.clear()
+    dragging = false
+    if (open) {
+      get('resume').textContent = movieTime >= 0 ? 'Resume film' : active ? 'Resume ride' : 'Back to the park'
+      get('parkmap').hidden = !isMap
+      get('settings').hidden = isMap
+      if (isMap) map.large(p, bearing())
+      menu.showModal()
+    } else {
+      menu.close()
+      ;(document.activeElement as HTMLElement)?.blur()
+    }
+    audio.setPaused(open)
+  }
+  menu.oncancel = (e) => {
+    e.preventDefault()
+    setMenu(false)
+  }
+  menu.addEventListener('click', (e) => {
+    if (e.target === menu && !menu.matches(':hover')) setMenu(false)
+  })
+  get('pause').onclick = get('help').onclick = () => setMenu(true)
+  get('map').onclick = () => setMenu(true, true)
+  get('resume').onclick = menu.querySelector<HTMLButtonElement>('.close')!.onclick = () => setMenu(false)
+  get('audio').onclick = mute
+  get('full').onclick = () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void document.documentElement.requestFullscreen()
+  }
+  if (!document.fullscreenEnabled) get('full').hidden = true
+  document
+    .querySelectorAll<HTMLButtonElement>('#quality button')
+    .forEach((el, i) => (el.onclick = () => setQuality(i)))
+  addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.repeat) {
+      if (e.code === 'Tab' || e.code === 'Escape' || e.code === 'Space') e.preventDefault()
+      return
+    }
+    if (menu.open) {
+      if (movieTime >= 0 && e.code === 'Space') {
+        e.preventDefault()
+        setMenu(false)
+        return
+      }
+      if (e.code === 'KeyH' || (e.code === 'Tab' && !get('parkmap').hidden)) {
+        e.preventDefault()
+        setMenu(false)
+      }
+      return
+    }
+    if (movieTime >= 0) {
+      if (e.code === 'Tab') e.preventDefault()
+      if (e.code === 'Escape') {
+        e.preventDefault()
+        finishFilm()
+      }
+      if (e.code === 'KeyM') mute()
+      if (e.code === 'KeyP') get('hud').hidden = !get('hud').hidden
+      if (e.code === 'KeyH' || e.code === 'Space') {
+        e.preventDefault()
+        setMenu(true)
+      }
+      return
+    }
+    if (e.code === 'Space') {
+      e.preventDefault()
+      if (!active && eatingUntil < t) {
+        if (motion.seat) motion.stand(p)
+        if (motion.jump()) {
+          waveUntil = -1
+          audio.effect('jump')
+        }
+      }
+      return
+    }
+    keys.add(e.code)
+    if (e.code === 'Tab') {
+      e.preventDefault()
+      setMenu(true, true)
+    }
+    if (e.code === 'Escape') {
+      e.preventDefault()
+      if (active) exit()
+      else if (motion.seat) motion.stand(p)
+      else setMenu(true)
+    }
+    if (e.code === 'KeyH') setMenu(true)
+    if (e.code === 'KeyP') get('hud').hidden = !get('hud').hidden
+    if (e.code === 'KeyM') mute()
+    if (e.code === 'KeyE') interact()
+    if (e.code === 'KeyC' && active?.phase === 'riding') {
+      onboard = !onboard
+      rideYaw = ridePitch = 0
+    }
+    if (e.code === 'KeyF' && !active && eatingUntil < t && !motion.airborne) {
+      const target = crowd.wave(p)
+      waveUntil = t + 1.68
+      audio.effect('wave')
+      if (!motion.seat) facing = target ? atan(target.x - p.x, target.z - p.z) : yaw
+    }
+  })
+  addEventListener('keyup', (e) => keys.delete(e.code))
+  addEventListener('blur', () => {
+    keys.clear()
+    dragging = false
+  })
+  canvas.onpointerdown = (e) => {
+    if (movieTime >= 0 || (e.button !== 0 && e.button !== 2)) return
+    dragging = true
+    travel = 0
+    canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.oncontextmenu = (e) => e.preventDefault()
+  canvas.onpointermove = (e) => {
+    if (!dragging) return
+    travel += Math.abs(e.movementX) + Math.abs(e.movementY)
+    if (active) {
+      rideYaw -= e.movementX * 0.006
+      ridePitch = clamp(ridePitch + e.movementY * 0.004, -0.3, 0.55)
+    } else {
+      yaw -= e.movementX * 0.005
+      pitch = clamp(pitch + e.movementY * 0.004, -0.166, 0.94)
+    }
+  }
+  canvas.onpointerup = (e) => {
+    if (dragging && travel <= 5 && e.button === 0) eat()
+    dragging = false
+  }
+  canvas.onpointercancel = () => {
+    dragging = false
+  }
+  canvas.onwheel = (e) => {
+    e.preventDefault()
+    if (movieTime >= 0) return
+    if (active) rideZoom = clamp(rideZoom + e.deltaY * 0.001, 0.69, 1.8)
+    else zoom = clamp(zoom + e.deltaY * 0.004, 2.35, 10.2)
+  }
+  function ground(dt: number): Pose {
+    const key = (...binding: string[]) => Number(binding.some((k) => keys.has(k)))
+    const u = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'),
+      v = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp')
+    const run = key('ShiftLeft', 'ShiftRight')
+    if (eatingUntil > 0 && t >= eatingUntil) {
+      treat = false
+      hero.setTreat(false)
+      eatingUntil = -1
+    }
+    if (t < eatingUntil) return motion.seat ? 'sitEat' : 'eat'
+    const x = u * cos(yaw) + v * sin(yaw),
+      z = v * cos(yaw) - u * sin(yaw)
+    const jumping = motion.airborne
+    motion.step(p, dt, x, z, !!run)
+    if (motion.seat) return waveUntil > t ? 'sitWave' : 'sit'
+    if (jumping && !motion.airborne) audio.effect('land')
+    if (u || v) {
+      facing = atan(x, z)
+      waveUntil = -1
+    }
+    if (motion.airborne) return 'jump'
+    if (motion.landing) return 'land'
+    if (u || v) return run ? 'run' : 'walk'
+    return waveUntil > t ? 'wave' : 'idle'
+  }
+  function aboard(r: Attraction): Pose {
+    const { entry, data } = r
+    const u = r.boarding
+    if (r.phase === 'docking') {
+      const f = clamp(1 - distance(p, entry) / 3.2)
+      facing = atan(entry.x - p.x, entry.z - p.z)
+      if (f > 0.96) facing = data.yaw + PI
+      const s = r.approach
+      p.set(startPos.x * (1 - s) + entry.x * s, 0, startPos.z * (1 - s) + entry.z * s)
+      return f > 0.96 ? 'idle' : 'walk'
+    }
+    p.set(entry.x, 0, entry.z)
+    if (data.kind === 'coaster') p.lerpVectors(startPos, anchor, u)
+    else p.lerp(anchor, u)
+    p.y += sin(u * PI) * 0.55
+    const a = r.mount.getWorldQuaternion(rotation)
+    const face = temp.set(0, 0, 1).applyQuaternion(a)
+    if (data.kind === 'coaster') {
+      facing = atan(face.x, face.z)
+      if (u < 0.84) return 'walk'
+      return r.phase === 'riding' && anchor.y > 6 ? 'joy' : 'sit'
+    }
+    facing = atan(face.x, face.z) + (r.phase === 'boarding' ? (1 - u) * PI : 0)
+    if (u < 0.84) return u > 0.01 ? 'walk' : 'idle'
+    return r.phase === 'riding' && sin(t * 1.7) > 0.15 ? 'joy' : 'sit'
+  }
+  function camera() {
+    const h = motion.seat ? 1.32 : 1.9 + (active ? 0 : p.y * 0.41)
+    let d = motion.seat ? Math.min(zoom, 4.05) : zoom
+    // Sweep the view back from the character so buildings and trees cannot hide them.
+    for (const o of obstacles) {
+      const x = o.x - p.x,
+        z = o.z - p.z,
+        r = o.r + 0.18
+      const forward = x * sin(yaw) + z * cos(yaw),
+        side = x * cos(yaw) - z * sin(yaw)
+      if (forward <= 0 || Math.abs(side) > r) continue
+      const hit = forward - Math.sqrt(r * r - side * side)
+      if (hit > 0 && hit < d && h + hit * Math.tan(pitch) < o.h + 0.16) d = hit
+    }
+    const distance = Math.max(1.02, d) * cos(pitch)
+    const aim = Math.min(h, 0.78 + d * 0.38)
+    cam.position.set(
+      p.x + distance * sin(yaw),
+      Math.max(0.55, aim + d * (sin(pitch) + 0.059) + Math.max(0, 3 - d) * 0.44),
+      p.z + distance * cos(yaw),
+    )
+    look.set(p.x, aim, p.z)
+    if (active) {
+      const r = active
+      const first = onboard && r.phase === 'riding'
+      hero.root.visible = !first
+      if (!('ride' in r)) {
+        // Use the car's basis (including roll) for a horizon that banks with the train.
+        r.mount.getWorldQuaternion(rotation)
+        const forward = temp.set(0, 0, 1).applyQuaternion(rotation)
+        cam.up.set(0, 1, 0).applyQuaternion(rotation)
+        if (first) {
+          cam.position.copy(anchor).addScaledVector(cam.up, 1.07).addScaledVector(forward, 0.22)
+          look
+            .set(Math.sin(rideYaw), -Math.tan(0.08 + ridePitch), Math.cos(rideYaw))
+            .applyQuaternion(rotation)
+            .add(cam.position)
+        } else {
+          const a = rideYaw - 0.51
+          const distance = 4.85 * rideZoom
+          cam.position
+            .set(sin(a) * distance, 1.67 + ridePitch * distance, cos(a) * distance)
+            .applyQuaternion(rotation)
+            .add(anchor)
+          look.copy(anchor).addScaledVector(cam.up, 0.54)
+        }
+        cam.lookAt(look)
+        return
+      }
+      r.ride.passengerView?.(r.phase === 'riding' || r.boarding > 0.1)
+      const wheel = r.data.kind === 'wheel',
+        cup = r.data.kind === 'cups'
+      const a = wheel ? 0.2 : r.phase === 'docking' ? r.data.yaw : atan(anchor.x - r.data.x, anchor.z - r.data.z)
+      if (first) {
+        const theta = (wheel ? Math.atan2(1 - anchor.x, 31) : facing) + rideYaw
+        const dip = (wheel ? Math.atan2(anchor.y, 32) : 0.14) + ridePitch
+        cam.position.copy(anchor)
+        cam.position.y += wheel ? 1.15 : 1.035
+        if (wheel) cam.position.z += 0.94
+        look.set(cam.position.x + sin(theta), cam.position.y - Math.tan(dip), cam.position.z + cos(theta))
+        cam.lookAt(look)
+        return
+      }
+      const theta = a + rideYaw
+      const view = (wheel ? 5.8 : cup ? 4.65 : 4.25) * rideZoom
+      const y = wheel ? 0.93 : cup ? 2.34 : 1.61
+      const blend = r.phase === 'docking' ? r.approach : r.phase === 'leaving' ? r.boarding : 1
+      const centre = r.phase === 'docking' ? r.gatePosition : anchor
+      const onRide = temp.set(
+        centre.x + view * sin(theta),
+        centre.y + y + view * ridePitch,
+        centre.z + view * cos(theta),
+      )
+      cam.position.lerp(onRide, blend)
+      look.lerp(temp.copy(centre).setY(centre.y + 0.48), blend)
+    }
+    cam.lookAt(look)
+  }
+  function hints() {
+    const station = nearby()
+    let label = ''
+    if (movieTime >= 0) {
+      label = movieTime < 4 ? '<kbd>Space</kbd> Pause <kbd>Esc</kbd> Leave cinema' : ''
+    } else if (active) {
+      const waiting = active.phase === 'boarding' || active.phase === 'docking'
+      const toggle = '<kbd>C</kbd> ' + (onboard ? 'Outside' : 'Rider view')
+      label = waiting
+        ? 'Boarding ' + active.data.name + '…'
+        : active.phase === 'riding'
+          ? active.data.name + ' ' + toggle + ' <kbd>Esc</kbd> Exit'
+          : 'Arriving at ' + active.data.name
+    } else if (t < eatingUntil || motion.airborne) label = ''
+    else if (motion.seat) label = '<kbd>E</kbd> Stand up' + (treat ? ' <kbd>Click</kbd> Eat ice cream' : '')
+    else if (station) label = '<kbd>E</kbd> Ride ' + station.data.name
+    else if (distance(p, cinemaDoor) < 3) label = '<kbd>E</kbd> Watch Star Skipper · 5D Cinema'
+    else if (closestSeat(p)) label = '<kbd>E</kbd> Sit down'
+    else if (treat) label = '<kbd>Click</kbd> Eat ice cream'
+    else if (distance(counter, p) < 3.4) label = '<kbd>E</kbd> Get capy ice cream'
+    if (label !== prevPrompt) {
+      get('prompt').hidden = !label
+      get('prompt').innerHTML = label
+      prevPrompt = label
+    }
+  }
+  function advance(dt: number) {
+    if (menu.open) return
+    if (movieTime >= 0) {
+      movieTime += dt
+      if (movieTime >= filmDuration) finishFilm()
+      else {
+        audio.film(movieTime)
+        return
+      }
+    }
+    t += dt
+    for (const r of stations) r.update(t, dt, cam.position)
+    let speed = 0
+    if (active) {
+      const seat = active.mount
+      seat.getWorldPosition(anchor)
+      if (dt > 0) speed = anchor.distanceTo(p) / dt
+      if (active.phase === 'running') exit()
+    }
+    const pose = active ? aboard(active) : ground(dt)
+    if (active?.data.kind === 'coaster' && active.boarding >= 0.84) hero.root.quaternion.copy(rotation)
+    else hero.root.rotation.y += angleDiff(facing, hero.root.rotation.y) * (1 - Math.exp(-dt * 16))
+    audio.train(active?.data.kind === 'coaster' && active.phase === 'riding' ? speed : -1)
+    camera()
+    hero.update(t, dt, pose, 0)
+    foot.visible = (!active && !motion.seat) || p.y < 0.2
+    const size = motion.airborne ? 1 - 0.34 * p.y : 1
+    foot.scale.set(1.37 * size, 1.25 * size, 1)
+    foot.position.set(p.x, 0.032, p.z)
+    crowd.update(t, dt, cam.position, p)
+    vendor.update(
+      t,
+      dt,
+      t < serveUntil || sin(t * 0.64) > 0.76 ? 'wave' : 'talk',
+      vendor.root.position.distanceTo(cam.position),
+    )
+    audio.update(t, p.x, p.z, bearing(), active ? 'ride' : pose === 'walk' || pose === 'run' ? pose : 'idle')
+  }
+  function draw() {
+    if (movieTime >= 0 && film) {
+      film.update(movieTime, cam.aspect)
+      hints()
+      renderer.info.reset()
+      renderer.setRenderTarget(null)
+      renderer.render(film.scene, film.camera)
+      return
+    }
+    world(t)
+    sky(t, cam, quality > 0)
+    map.small(p, bearing())
+    hints()
+    render()
+  }
+  await loading(92, 'Lighting up the park…')
+  advance(1 / 60)
+  draw()
+  await frame()
+  get('cover').hidden = true
+  let last = performance.now()
+  function animate(now: number) {
+    const elapsed = clamp((now - last) * 0.001, 0, 0.15)
+    last = now
+    if (!menu.open) {
+      const n = Math.ceil(elapsed * 45)
+      for (let i = 0; i < n; i++) advance(elapsed / n)
+      draw()
+    }
+    requestAnimationFrame(animate)
+  }
+  if (manual) {
+    Object.assign(window, {
+      parkTest: {
+        go(x: number, z: number, heading = 0, tilt = 0.043, dist = 5.15) {
+          motion.stand(p)
+          motion.stop()
+          p.set(x, 0, z)
+          yaw = heading
+          pitch = tilt
+          zoom = dist
+          facing = heading + PI
+          hero.root.rotation.y = facing
+        },
+        step(seconds = 0, paint = true) {
+          for (let i = 0; i < Math.ceil(seconds * 60); i++) advance(1 / 60)
+          if (!seconds) advance(0)
+          if (paint) draw()
+          return {
+            position: p.toArray(),
+            time: t,
+            movieTime,
+            seated: motion.seat?.kind,
+            airborne: motion.airborne,
+            active: active?.data.kind,
+            phase: active?.phase,
+            quality,
+            treat,
+            muted,
+            prompt: prevPrompt,
+            calls: renderer.info.render.calls,
+            tris: renderer.info.render.triangles,
+          }
+        },
+      },
+    })
+  } else requestAnimationFrame(animate)
+}
+start().catch((e) => {
+  console.error(e)
+  get('stage').textContent = e.message
+  document.querySelector('progress')!.hidden = true
+})
