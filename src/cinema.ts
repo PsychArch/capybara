@@ -78,6 +78,13 @@ export const createCinema = fixture('Star Skipper 5D Cinema', (k) => {
   k.box([0, 3.22, 0], [12.64, 6.44, 7.98], indigo, 0.27)
   k.box([0, 6.4, 0], [13, 0.36, 8.28], p.cherry, 0.15)
   k.box([0, 6.61, 0], [13.04, 0.103, 8.33], brass, 0.04)
+  // The lagoon looks directly onto the cinema's lakeside facade.
+  k.label([0, 3.4, -4.02], 5.25, 0.96, typeLabel('5D Cinema'), [0, Math.PI, 0])
+  for (const side of [-1, 1]) {
+    k.box([side * 4.27, 3.22, -4.02], [3.26, 4.76, 0.14], brass, 0.084)
+    k.label([side * 4.27, 3.22, -4.1], 3.08, 4.58, poster(side === 1 ? '#0085aa' : '#7352b3'), [0, Math.PI, 0])
+    for (let i = -5; i <= 5; i++) k.ellipse([i * 0.45, 3.4 + side * 0.79, -4.023], [0.059, 0.059, 0.059], bulb)
+  }
   k.box([0, 2.18, 4.01], [11.951, 4.12, 0.12], plum, 0.04)
   k.box([0, 1.69, 4.13], [4.39, 3.53, 0.26], brass, 0.127)
   k.box([0, 1.66, 4.234], [4.184, 3.4, 0.21], '#211931', 0.1)

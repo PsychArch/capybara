@@ -26,7 +26,8 @@ export function mountains(scene: T.Scene) {
         2.5 * cos(a * 12 - phase) +
         1.4 * sin(a * 24 + phase) +
         0.65 * sin(a * 53 + phase)
-      const base = 50 + layer * 19 + 3.4 * sin(a * 8 + phase) + 1.6 * cos(a * 19 - phase)
+      const east = 33 * T.MathUtils.smoothstep(sin(a), 0.65, 0.91)
+      const base = 50 + east + layer * 19 + 3.4 * sin(a * 8 + phase) + 1.6 * cos(a * 19 - phase)
       const elevation = Math.pow(Math.sin(f * Math.PI * 0.58), 1.4)
       const d = base + (f + f * elevation) * 12
       return [sin(a) * d, -1 + h * elevation, cos(a) * d]

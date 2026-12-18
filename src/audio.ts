@@ -1,7 +1,8 @@
+import { river, landing } from './lagoon.ts'
 import { filmDuration } from './film.ts'
 import { counter, fountain, type Point, random, rides } from './layout.ts'
 
-type Effect = 'jump' | 'land' | 'sit' | 'wave' | 'eat' | 'treat' | 'board' | 'leave'
+type Effect = 'splash' | 'bell' | 'jump' | 'land' | 'sit' | 'wave' | 'eat' | 'treat' | 'board' | 'leave'
 type Voice = { point: Point; radius: number; volume: number; gain: GainNode; pan: StereoPannerNode }
 type Clip = ReturnType<AudioBuffer['getChannelData']>
 const sr = 16000
@@ -183,6 +184,7 @@ export class ParkAudio {
   private track?: AudioBuffer
   private ctx?: AudioContext
   private master?: GainNode
+  private filter?: BiquadFilterNode
   private muted = false
   private paused = false
   private voices: Voice[] = []
@@ -197,7 +199,10 @@ export class ParkAudio {
       const context = (this.ctx = new AudioContext())
       this.master = context.createGain()
       this.master.gain.value = 0
-      this.master.connect(context.destination)
+      this.filter = context.createBiquadFilter()
+      this.filter.type = 'lowpass'
+      this.filter.frequency.value = 20000
+      this.master.connect(this.filter).connect(context.destination)
       this.build()
       this.fade()
     }
@@ -312,6 +317,45 @@ export class ParkAudio {
       ),
     )
 
+    enqueue(() =>
+      loop(
+        landing,
+        9,
+        0.18,
+        render(5, (b) => noise(b, 152, 0.5)),
+      ),
+    )
+    enqueue(() =>
+      loop(
+        river,
+        19,
+        0.25,
+        render(16, (b) => {
+          const melody = [76, 79, 81, 84, 83, 79, 76, 72, 74, 76, 79, 81, 79, 76, 74, 67]
+          for (let i = 0; i < 32; i++) {
+            const t = i * 0.5
+            const base = frequency([48, 45, 50, 43][Math.floor(i / 4) % 4])
+            note(b, t, base, base, 0.42, 0.28)
+            if (i % 4 !== 3) bell(b, t + (i % 2 ? 0.16 : 0), melody[i % 16], 0.28)
+            note(b, t + 0.25, base * 3, base * 3, 0.16, 0.136)
+          }
+        }),
+      ),
+    )
+    this.effects.set(
+      'bell',
+      render(1.8, (b) => {
+        bell(b, 0, 88, 0.48)
+        bell(b, 0.34, 91, 0.39)
+      }),
+    )
+    this.effects.set(
+      'splash',
+      render(0.69, (b) => {
+        noise(b, 913, 0.62, 0.48)
+        for (let i = 0; i < 9; i++) note(b, i * 0.051, 180 + 40 * i, 620 + 40 * i, 0.112, 0.105)
+      }),
+    )
     const prepareScore = () => (this.score ??= render(filmDuration, score))
     enqueue(prepareScore)
     this.track = render(2, (buf) => {
@@ -439,11 +483,18 @@ export class ParkAudio {
   effect(name: Effect) {
     this.play(name)
   }
-  update(timeSeconds: number, x: number, z: number, yaw: number, locomotion: 'idle' | 'walk' | 'run' | 'ride') {
+  update(
+    timeSeconds: number,
+    x: number,
+    z: number,
+    yaw: number,
+    locomotion: 'idle' | 'walk' | 'run' | 'ride' | 'tunnel',
+  ) {
     const c = this.ctx
     if (!c || this.muted || this.paused) return
     if (c.currentTime - this.lastSpatial > 0.04) {
       this.lastSpatial = c.currentTime
+      this.filter?.frequency.setTargetAtTime(locomotion === 'tunnel' ? 680 : 20000, c.currentTime, 0.1)
       const rightX = Math.cos(yaw),
         rightZ = -Math.sin(yaw)
       for (const v of this.voices) {

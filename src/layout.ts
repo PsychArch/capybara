@@ -1,3 +1,4 @@
+import { arches, supports, groveRadius, island, palms, groves, river, slide, loungers } from './lagoon.ts'
 export type Point = { x: number; z: number }
 export type RideName = 'wheel' | 'carousel' | 'cups'
 export const spawn = { x: 0, z: 23 }
@@ -119,6 +120,14 @@ export const obstacles: Obstacle[] = []
 function circles(list: readonly number[][], r: number, h: number, bed = false) {
   for (const [x, z, s] of list) obstacles.push({ x, z, r: bed ? s : r, h })
 }
+circles(palms, 0.46, 6)
+for (const arch of arches)
+  for (const side of [-1, 1]) obstacles.push({ ...offset(arch, side * 2.54, 0), r: 0.145, h: 2.35 })
+for (const { x, z } of supports) obstacles.push({ x, z, r: 0.24, h: 10 })
+for (const z of groves) obstacles.push({ x: river.x, z, r: groveRadius - 0.41, h: 5 })
+obstacles.push({ ...slide, r: 1.9, h: 17 })
+for (const x of loungers) for (const z of [16.7, 17.6, 18.5]) obstacles.push({ x, z, r: 0.52, h: 1.3 })
+for (const x of [50.5, 57.5]) obstacles.push({ x, z: 18, r: 0.2, h: 3.3 })
 circles(beds, 1, 0.6, true)
 circles(trees, 0.5, 7)
 circles(lamps, 0.23, 4)
@@ -160,7 +169,21 @@ export function constrain(p: Point, radius = 0.42) {
     p.x = o.x + (d ? x / d : 1) * r
     p.z = o.z + (d ? z / d : 0) * r
   }
-  p.x = Math.min(32 - radius, Math.max(-32 + radius, p.x))
+  // Resolve each bridge corner against the nearer edge. A movement step is
+  // shorter than the player's radius, even when sprinting diagonally.
+  const end = 32 - radius,
+    start = island.left + radius,
+    side = island.bridgeWidth / 2 - radius
+  if (p.x > end && p.x < start && Math.abs(p.z) > side) {
+    if (Math.min(p.x - end, start - p.x) < Math.abs(p.z) - side) p.x = p.x < (start + end) / 2 ? end : start
+    else p.z = Math.sign(p.z) * side
+  }
+  if (p.x > end) {
+    p.x = Math.min(p.x, island.right - radius)
+    p.z = clamp(p.z, -island.halfLength + radius, island.halfLength - radius)
+    return
+  }
+  p.x = Math.max(-32 + radius, p.x)
   const pier = rides[0]
   const left = pier.x - pierHalfWidth + radius,
     right = pier.x + pierHalfWidth - radius

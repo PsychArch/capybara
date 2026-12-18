@@ -183,6 +183,7 @@ svg {
   gap: 1.18em;
   font-size: clamp(13px, 1vw, 17px);
 }
+.swimming #hints,
 .aboard #hints {
   display: none;
 }

@@ -37,8 +37,9 @@ test('Shift accelerates beyond walking and diagonal speed stays normalized', () 
   assert.ok(Math.abs(running - distanceWalked(1, -1, true)) < 1e-6)
 })
 
-test('all 19 available seats avoid seated guests and have unobstructed exits', () => {
-  assert.equal(availableSeats.length, 19)
+test('all available seats avoid seated guests and have unobstructed exits', () => {
+  assert.equal(availableSeats.filter((seat) => seat.kind !== 'lounger').length, 19)
+  assert.equal(availableSeats.filter((seat) => seat.kind === 'lounger').length, 3)
   for (const seat of availableSeats) {
     for (const [index, , x] of seatedVisitors) {
       const [bx, bz, yaw] = benches[index]

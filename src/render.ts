@@ -21,7 +21,7 @@ export function setup(canvas: HTMLCanvasElement) {
   sun.position.set(-32, 54, 24)
   sun.target.position.set(0, 0, 3)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, { top: 43, bottom: -43, left: -46, right: 46, near: 1, far: 132 })
+  Object.assign(sun.shadow.camera, { top: 70, bottom: -43, left: -46, right: 70, near: 1, far: 146 })
   sun.shadow.bias = -0.00036
   sun.shadow.normalBias = 0.022
   sun.shadow.radius = 2

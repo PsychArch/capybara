@@ -16,6 +16,9 @@ import {
 
 export type Pose =
   | 'idle'
+  | 'swim'
+  | 'splash'
+  | 'sleep'
   | 'walk'
   | 'run'
   | 'jump'
@@ -32,7 +35,7 @@ export const landingDuration = 0.17
 const thighLength = 0.127,
   shinLength = 0.104
 function isSeated(pose: Pose) {
-  return pose === 'sit' || pose === 'joy' || pose === 'sitWave' || pose === 'sitEat'
+  return pose === 'sleep' || pose === 'sit' || pose === 'joy' || pose === 'sitWave' || pose === 'sitEat'
 }
 type Role = 'player' | 'guest' | 'vendor'
 const Body = 0,
@@ -585,6 +588,13 @@ export function createCapybara(seed: number, role: Role = 'guest') {
   skinned.boundingSphere = new T.Sphere(new T.Vector3(0, 0.805, 0), 1.31)
   size.add(skinned)
   const height = d.scale * (d.player ? 1.908 : [1, 2, 7, 8].includes(d.hat) ? 1.716 : d.hat === 6 ? 1.8 : 1.622)
+  const wetMaterial = d.player ? dollMaterial.clone() : undefined
+  if (wetMaterial) wetMaterial.onBeforeCompile = dollMaterial.onBeforeCompile
+  function setWet(depth: number) {
+    if (!wetMaterial) return
+    wetMaterial.color.setRGB(1 - 0.25 * depth, 1 - 0.25 * depth, 1 - 0.19 * depth)
+    skinned.material = depth > 0 ? wetMaterial : dollMaterial
+  }
   let cone: T.Group | undefined
   let last = -Infinity,
     step = phase,
@@ -645,7 +655,9 @@ export function createCapybara(seed: number, role: Role = 'guest') {
     const tuck = sin(Math.PI * flight)
     const contact = pose === 'land' ? Math.min(1, (t - gesture) / landingDuration) : 0
     const absorb = sin(Math.PI * (contact < 0.4 ? contact / 0.8 : 0.5 + (contact - 0.4) / 1.2))
-    const lean = (running ? 0.17 : 0) + 0.15 * tuck + 0.23 * absorb
+    const swimming = pose === 'swim' || pose === 'splash'
+    const paddle = t * 6 + phase
+    const lean = (swimming ? 0.51 : 0) + (running ? 0.17 : 0) + 0.15 * tuck + 0.23 * absorb
     const hipBend = 0.83 * absorb
     const shin = absorb ? Math.asin((thighLength / shinLength) * sin(hipBend)) : 0
     // Lower the hips with the planted leg's arc. At running speed the
@@ -665,7 +677,7 @@ export function createCapybara(seed: number, role: Role = 'guest') {
     head.rotation.y =
       (walking ? 0.036 : 0.16) * sin(t * 0.98 + phase) * (1 - sip) - body.rotation.y * 0.86 - sip * 0.18
     head.rotation.x =
-      (running ? -0.055 : 0) +
+      (swimming ? -0.48 : pose === 'sleep' ? 0.21 : running ? -0.055 : 0) +
       breath * 0.031 +
       (talk ? 0.078 * sin(t * 8) : 0) +
       sip * 0.085 -
@@ -674,7 +686,8 @@ export function createCapybara(seed: number, role: Role = 'guest') {
     head.rotation.z = 0.036 * sin(t * 1.21 + phase) + (wave ? 0.084 : 0)
     // Blink at varied intervals, keep tiny curved black eyelids visible.
     const blink = ((t + phase) * (0.31 + d.mood * 0.024)) % 1
-    eyes.scale.y = cheer ? 0.18 : Math.min(1 - 0.83 * absorb, 0.099 + Math.abs(blink - 0.5) * 38)
+    eyes.scale.y =
+      pose === 'sleep' ? 0.035 : cheer ? 0.18 : Math.min(1 - 0.83 * absorb, 0.099 + Math.abs(blink - 0.5) * 38)
     mouth.scale.y = talk
       ? 0.48 + 0.4 * sin(t * 16)
       : cheer || wave
@@ -700,7 +713,18 @@ export function createCapybara(seed: number, role: Role = 'guest') {
       bones[Knee + i].rotation.x = knee
       bones[Ankle + i].rotation.x = sitting ? 0.09 : -thigh - knee + 0.13 * passing + (0.51 - f * 0.24) * tuck
       const holding = i === 0 && cone?.visible
-      if (holding) {
+      if (swimming) {
+        const stroke = paddle + i * Math.PI
+        bones[Leg + i].rotation.x = 0.32 + 0.38 * sin(stroke)
+        bones[Knee + i].rotation.x = 0.39 + 0.3 * cos(stroke)
+        arm.rotation.set(
+          -1.25 + 0.75 * sin(stroke),
+          0,
+          f * (pose === 'splash' ? 1.72 : 0.64 + 0.45 * cos(stroke)),
+          'ZXY',
+        )
+        elbow.rotation.set(-0.45 + 0.36 * cos(stroke), 0, 0)
+      } else if (holding) {
         arm.rotation.set(-1.06 - sip * 0.156 - lean, -0.18 + sip * 0.584, -0.17 * tuck, 'YXZ')
         elbow.rotation.set(-0.32, 0, 0)
       } else if (pose === 'jump' || pose === 'land') {
@@ -749,5 +773,5 @@ export function createCapybara(seed: number, role: Role = 'guest') {
   }
   update(0, 0, 'idle', d.player ? 0 : 35)
   last = -Infinity
-  return { root, height, update, setTreat }
+  return { root, height, update, setTreat, setWet }
 }

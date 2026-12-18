@@ -8,6 +8,7 @@ node_modules/
 # Keep the README preview alongside local captures
 /screenshots/*
 !/screenshots/fullpark.jpg
+!/screenshots/yuzu-lagoon.jpg
 
 # Local configuration and logs
 .env

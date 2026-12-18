@@ -1,0 +1,104 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Vector3 } from 'three'
+import { constrain, distance, offset } from '../src/layout.ts'
+import { bucketCycle, island, landing, river, riverPoint, slide, waterAt } from '../src/lagoon.ts'
+import { Movement } from '../src/motion.ts'
+import { slideDuration, slidePose } from '../src/glowGrove.ts'
+
+test('the bridge is continuous in both directions and solid along both rails', () => {
+  for (const dir of [-1, 1]) {
+    const start = dir > 0 ? 30 : 41
+    const p = { x: start, z: 0 }
+    for (let i = 0; i < 110; i++) {
+      p.x += 0.1 * dir
+      constrain(p)
+    }
+    assert.ok(Math.abs(p.x - start - 11 * dir) < 1e-6)
+    for (const x of [31, 36, 41]) {
+      const q = { x, z: x === 36 ? 0 : 5 }
+      for (let i = 0; i < 80; i++) {
+        if (x === 36) q.z += dir * 0.1
+        else q.x += x === 31 ? 0.1 : -0.1
+        constrain(q)
+      }
+      if (x === 36) assert.ok(Math.abs(q.z) < island.bridgeWidth / 2)
+      else assert.ok(x === 31 ? q.x < 32 : q.x > island.left)
+    }
+  }
+})
+
+test('wading, floating, paddling onto shore and jumping back in', () => {
+  const motion = new Movement()
+  const p = new Vector3(41, 0, 0)
+  motion.toggleTube()
+  assert.equal(motion.tube, false)
+  const move = (frames: number, x: number) => {
+    for (let i = 0; i < frames; i++) motion.step(p, 1 / 60, x, 0, false)
+  }
+  move(24, 1)
+  assert.ok(motion.depth > 0 && motion.depth < 1)
+  move(36, 1)
+  assert.equal(motion.depth, 1)
+  assert.ok(p.y < -0.6)
+  assert.ok(!motion.jump())
+  motion.toggleTube()
+  move(1, 0)
+  assert.ok(motion.tube && p.y > 0)
+  motion.toggleTube()
+  move(1, 0)
+  assert.ok(motion.wet && !motion.tube)
+  motion.toggleTube()
+  move(100, -1)
+  assert.ok(!motion.wet && !motion.tube)
+  assert.equal(p.y, 0)
+  assert.ok(motion.jump())
+  move(50, 1)
+  assert.ok(!motion.airborne && motion.wet)
+})
+
+test('a hands-free lap closes in 50 seconds and steering can overcome the current', () => {
+  for (const dt of [1 / 45, 1 / 60]) {
+    for (const radius of [0.94, 1, 1.05]) {
+      const start = riverPoint(0, radius)
+      const p = new Vector3(start.x, 0, start.z)
+      const motion = new Movement()
+      motion.step(p, 0, 0, 0, false)
+      if (dt === 1 / 60) motion.toggleTube()
+      for (let i = 0; i < Math.round(river.period / dt); i++) {
+        motion.step(p, dt, 0, 0, false)
+        assert.equal(motion.depth, 1)
+      }
+      assert.ok(distance(p, start) < 1e-5)
+      for (let i = 0; i < 60; i++) motion.step(p, dt, 0, -1, true)
+      assert.ok(p.z < -1)
+    }
+  }
+  assert.equal(waterAt(landing).flow, 0)
+})
+
+test('the orange fills, wobbles, tips, pours and resets', () => {
+  assert.equal(bucketCycle(0).fill, 0)
+  assert.equal(bucketCycle(19).fill, 1)
+  assert.notEqual(bucketCycle(19.1).angle, 0)
+  assert.ok(bucketCycle(22).angle < -Math.PI / 2)
+  assert.equal(bucketCycle(22).pour, 1)
+  assert.deepEqual(bucketCycle(25), bucketCycle(0))
+})
+
+test('the lift, banked flume and splashdown form a continuous route with a dry exit', () => {
+  const entry = offset(slide, 0, slide.reach)
+  const dry = { ...entry }
+  constrain(dry)
+  assert.deepEqual(dry, entry)
+  assert.equal(waterAt(entry).depth, 0)
+  let prev = slidePose(0)
+  for (let i = 1; i <= slideDuration * 60; i++) {
+    const next = slidePose(i / 60)
+    assert.ok(next.position.distanceTo(prev.position) < 0.24)
+    assert.ok(next.rotation.angleTo(prev.rotation) < 0.22)
+    prev = next
+  }
+  assert.ok(distance(prev.position, landing) < 0.001)
+  assert.equal(waterAt(prev.position).depth, 1)
+})

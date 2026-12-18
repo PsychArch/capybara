@@ -1,6 +1,6 @@
 # Capybara Amusement Park
 
-Explore a lakeside amusement park as a capybara, ride the roller coaster and watch a short film in the 5D cinema.
+Explore a lakeside amusement park as a capybara, ride the roller coaster, float through Yuzu Lagoon and watch a short film in the 5D cinema.
 
 ![A capybara on the promenade facing the Ferris wheel, with the carousel and creamery on either side](screenshots/fullpark.jpg)
 
@@ -17,6 +17,12 @@ Open `dist/index.html` in a desktop browser with hardware acceleration and WebGL
 
 ## Around the park
 
+Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu Lagoon**. Wade into the pool to swim. Press **E** to float in an orange-slice tube or get out. Follow the fruit into the lazy river for a 50-second lap. Listen for the bell by the giant orange on the north bend. Press **Space** to splash nearby swimmers.
+
+![A capybara at Yuzu Lagoon with the citrus groves and Glow Grove waterslide](screenshots/yuzu-lagoon.jpg)
+
+At the far side of the lagoon, press **E** by the **Glow Grove** tower. The lift takes you to an enclosed slide with glowing citrus windows. The view switches to the rider camera as you enter the tunnel. Press **C** to switch views or **Esc** to return to the tower. Finish the ride to splash down in the lagoon. The south beach has loungers for a rest.
+
 Find **Citrus Rush** west of the carousel. Board the front car for a 125-meter ride above the lake. Press **C** for the view down the track.
 
 The **5D Cinema** east of the creamery shows *Star Skipper*, a 42-second original short. Enter at the red curtains with **E**. The camera, wind, water spray, bubbles, music and effects simulate a motion theater on your screen. **Space** pauses or resumes the film and **Esc** leaves early.
@@ -27,12 +33,12 @@ Follow the promenade past the carousel and creamery to the bridge. The wheel boa
 
 | Control | Action |
 | --- | --- |
-| WASD or arrow keys | Walk relative to the camera |
-| Shift | Hold to run |
-| Space | Jump while standing, walking or running |
+| WASD or arrow keys | Walk or swim relative to the camera |
+| Shift | Hold to run or paddle faster |
+| Space | Jump on land or splash in water |
 | Drag the mouse | Look around |
 | Scroll | Zoom the external camera |
-| E | Interact with a ride, cinema, seat or the ice cream counter |
+| E | Interact on land or toggle a tube in water |
 | Left click | Eat a cone you're carrying |
 | F | Wave at nearby capybaras |
 | C | Switch between the passenger and outside cameras while riding |

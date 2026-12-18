@@ -4,11 +4,12 @@ import * as T from 'three'
 import { createRide, duration } from '../src/rides.ts'
 import { createCapybara } from '../src/characters.ts'
 import { createStations, nextSeat } from '../src/stations.ts'
+import { slide, waterAt } from '../src/lagoon.ts'
 import { createCrowd } from '../src/crowd.ts'
 import { coaster, cinemaDoor, constrain, distance, rides, offset, spawn, counter, obstacles } from '../src/layout.ts'
 
 test('all stations and the snack counter can be reached on foot', () => {
-  const remaining = [...[...rides, coaster].map((r) => offset(r, 0, r.reach)), counter, cinemaDoor]
+  const remaining = [...[...rides, coaster, slide].map((r) => offset(r, 0, r.reach)), counter, cinemaDoor]
   const pending = [spawn],
     seen = new Set<string>()
   while (pending.length && remaining.length) {
@@ -18,7 +19,7 @@ test('all stations and the snack counter can be reached on foot', () => {
     seen.add(key)
     const adjusted = { ...p }
     constrain(adjusted)
-    if (distance(adjusted, p) > 0.01) continue
+    if (distance(adjusted, p) > 0.01 || waterAt(p).depth > 0) continue
     for (let i = remaining.length - 1; i >= 0; i--) if (distance(p, remaining[i]) < 1) remaining.splice(i, 1)
     for (const [x, z] of [
       [1, 0],

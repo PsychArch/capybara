@@ -12,6 +12,9 @@ import { horizon } from './horizon.ts'
 import { occlusion, shadow } from './materials.ts'
 import { clamp, spawn, obstacles, distance, shop, counter, cinemaDoor, offset } from './layout.ts'
 import { createMaps } from './map.ts'
+import { createGlowGrove, type GlowGrove } from './glowGrove.ts'
+import { landing, island } from './lagoon.ts'
+import { waterPlay } from './waterPlay.ts'
 import { ParkAudio } from './audio.ts'
 
 const get = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E
@@ -46,11 +49,13 @@ async function start() {
   const sky = horizon(scene)
   const world = park(scene)
   await loading(41, 'Polishing the carousel…')
-  const stations = [...createStations(scene), createExpress(scene)]
+  const slide = createGlowGrove(scene)
+  const water = waterPlay(scene, audio)
+  const stations = [...createStations(scene), createExpress(scene), slide]
   const motion = new Movement()
   let film: ReturnType<typeof createFilm> | undefined,
     movieTime = -1
-  type Attraction = Station | Express
+  type Attraction = Station | Express | GlowGrove
   await loading(67, 'Welcoming the guests…')
   const crowd = createCrowd(scene)
   const hero = createCapybara(0, 'player'),
@@ -73,6 +78,8 @@ async function start() {
     treat = false
   let active: Attraction | undefined,
     waveUntil = -1,
+    splashUntil = -1,
+    shakeUntil = -1,
     eatingUntil = -1,
     serveUntil = -1
   let rideYaw = 0,
@@ -103,6 +110,11 @@ async function start() {
       motion.stand(p)
       return
     }
+    if (motion.wet) {
+      motion.toggleTube()
+      audio.effect('splash')
+      return
+    }
     motion.stop()
     const station = nearby()
     const seat = closestSeat(p)
@@ -127,8 +139,8 @@ async function start() {
       keys.clear()
       motion.sit(p, seat)
       facing = seat.yaw
-      yaw = seat.yaw + 0.45
-      pitch = 0.038
+      yaw = seat.kind === 'lounger' ? 0.13 : seat.yaw + 0.45
+      pitch = seat.kind === 'lounger' ? 0.07 : 0.038
       audio.effect('sit')
     } else if (distance(p, counter) < 3.4 && !treat) {
       audio.effect('treat')
@@ -139,13 +151,13 @@ async function start() {
     }
   }
   function eat() {
-    if (active || !treat || eatingUntil > t || motion.airborne || movieTime >= 0) return
+    if (motion.wet || active || !treat || eatingUntil > t || motion.airborne || movieTime >= 0) return
     eatingUntil = t + 2.16
     if (!motion.seat) facing = atan(cam.position.x - p.x, cam.position.z - p.z) + 0.58
     waveUntil = -1
     audio.effect('eat')
   }
-  function exit() {
+  function exit(completed = false) {
     if (!active) return
     const station = active
     p.set(station.entry.x, 0, station.entry.z)
@@ -157,11 +169,20 @@ async function start() {
     hero.root.visible = true
     onboard = false
     facing = station.data.yaw
-    hero.root.rotation.y = facing
     yaw = station.data.yaw
     pitch = 0.045
     active = undefined
-    hero.setTreat(treat)
+    if (station === slide && completed) {
+      p.set(landing.x, -0.72, landing.z)
+      motion.step(p, 0, 0, 0, false)
+      yaw = Math.PI / 2 + 0.65
+      facing = -Math.PI / 2
+      pitch = 0.19
+      shakeUntil = t + 0.76
+      water.splash(p, t, 1.92)
+    }
+    hero.root.rotation.y = facing
+    hero.setTreat(treat && !motion.wet)
     audio.train(-1)
     audio.effect('leave')
   }
@@ -245,6 +266,14 @@ async function start() {
     if (e.code === 'Space') {
       e.preventDefault()
       if (!active && eatingUntil < t) {
+        if (motion.wet) {
+          if (t >= splashUntil) {
+            splashUntil = t + 0.52
+            water.splash(p, t)
+            water.greet(p, t, true)
+          }
+          return
+        }
         if (motion.seat) motion.stand(p)
         if (motion.jump()) {
           waveUntil = -1
@@ -273,7 +302,7 @@ async function start() {
       rideYaw = ridePitch = 0
     }
     if (e.code === 'KeyF' && !active && eatingUntil < t && !motion.airborne) {
-      const target = crowd.wave(p)
+      const target = water.greet(p, t) ?? crowd.wave(p)
       waveUntil = t + 1.68
       audio.effect('wave')
       if (!motion.seat) facing = target ? atan(target.x - p.x, target.z - p.z) : yaw
@@ -329,7 +358,20 @@ async function start() {
     const x = u * cos(yaw) + v * sin(yaw),
       z = v * cos(yaw) - u * sin(yaw)
     const jumping = motion.airborne
+    const wet = motion.wet
     motion.step(p, dt, x, z, !!run)
+    if (wet !== motion.wet) {
+      hero.setTreat(treat && !motion.wet)
+      if (motion.wet) water.splash(p, t, jumping ? 1.43 : 0.58)
+    }
+    if (motion.wet) {
+      if (u || v) facing = atan(x, z)
+      else if (waveUntil < t && motion.driftHeading !== undefined) facing = motion.driftHeading
+      if (motion.tube) return waveUntil > t ? 'sitWave' : splashUntil > t ? 'joy' : 'sit'
+      if (splashUntil > t) return 'splash'
+      if (waveUntil > t) return 'wave'
+      return motion.depth < 0.58 ? (u || v ? 'walk' : 'idle') : 'swim'
+    }
     if (motion.seat) return waveUntil > t ? 'sitWave' : 'sit'
     if (jumping && !motion.airborne) audio.effect('land')
     if (u || v) {
@@ -342,6 +384,12 @@ async function start() {
     return waveUntil > t ? 'wave' : 'idle'
   }
   function aboard(r: Attraction): Pose {
+    if ('tunnel' in r) {
+      p.lerpVectors(startPos, anchor, r.boarding)
+      facing = slide.data.yaw + PI
+      rotation.copy(slide.mount.quaternion)
+      return r.phase === 'boarding' ? 'walk' : r.progress < 0.25 ? 'idle' : r.progress > 0.92 ? 'joy' : 'sit'
+    }
     const { entry, data } = r
     const u = r.boarding
     if (r.phase === 'docking') {
@@ -368,7 +416,8 @@ async function start() {
     return r.phase === 'riding' && sin(t * 1.7) > 0.15 ? 'joy' : 'sit'
   }
   function camera() {
-    const h = motion.seat ? 1.32 : 1.9 + (active ? 0 : p.y * 0.41)
+    const seatedHeight = motion.seat?.kind === 'lounger' ? 1.58 : 1.32
+    const h = motion.wet ? (motion.tube ? 1.28 : 1.12) : motion.seat ? seatedHeight : 1.9 + (active ? 0 : p.y * 0.41)
     let d = motion.seat ? Math.min(zoom, 4.05) : zoom
     // Sweep the view back from the character so buildings and trees cannot hide them.
     for (const o of obstacles) {
@@ -381,6 +430,7 @@ async function start() {
       const hit = forward - Math.sqrt(r * r - side * side)
       if (hit > 0 && hit < d && h + hit * Math.tan(pitch) < o.h + 0.16) d = hit
     }
+    if (!active && p.x > island.left) d = slide.clearance(p, h, yaw, pitch, d)
     const distance = Math.max(1.02, d) * cos(pitch)
     const aim = Math.min(h, 0.78 + d * 0.38)
     cam.position.set(
@@ -393,6 +443,10 @@ async function start() {
       const r = active
       const first = onboard && r.phase === 'riding'
       hero.root.visible = !first
+      if ('tunnel' in r) {
+        r.camera(cam, first, rideYaw, ridePitch, rideZoom)
+        return
+      }
       if (!('ride' in r)) {
         // Use the car's basis (including roll) for a horizon that banks with the train.
         r.mount.getWorldQuaternion(rotation)
@@ -458,7 +512,9 @@ async function start() {
         : active.phase === 'riding'
           ? active.data.name + ' ' + toggle + ' <kbd>Esc</kbd> Exit'
           : 'Arriving at ' + active.data.name
-    } else if (t < eatingUntil || motion.airborne) label = ''
+    } else if (motion.wet)
+      label = '<kbd>E</kbd> ' + (motion.tube ? 'Leave tube' : 'Float in tube') + ' <kbd>Space</kbd> Splash'
+    else if (t < eatingUntil || motion.airborne) label = ''
     else if (motion.seat) label = '<kbd>E</kbd> Stand up' + (treat ? ' <kbd>Click</kbd> Eat ice cream' : '')
     else if (station) label = '<kbd>E</kbd> Ride ' + station.data.name
     else if (distance(p, cinemaDoor) < 3) label = '<kbd>E</kbd> Watch Star Skipper · 5D Cinema'
@@ -466,11 +522,13 @@ async function start() {
     else if (treat) label = '<kbd>Click</kbd> Eat ice cream'
     else if (distance(counter, p) < 3.4) label = '<kbd>E</kbd> Get capy ice cream'
     if (label !== prevPrompt) {
+      get('hud').classList.toggle('swimming', motion.wet)
       get('prompt').hidden = !label
       get('prompt').innerHTML = label
       prevPrompt = label
     }
   }
+  let wasInside = false
   function advance(dt: number) {
     if (menu.open) return
     if (movieTime >= 0) {
@@ -484,19 +542,26 @@ async function start() {
     t += dt
     for (const r of stations) r.update(t, dt, cam.position)
     let speed = 0
+    if (active === slide && slide.tunnel && !wasInside) onboard = true
+    wasInside = active === slide && slide.tunnel
     if (active) {
       const seat = active.mount
       seat.getWorldPosition(anchor)
       if (dt > 0) speed = anchor.distanceTo(p) / dt
-      if (active.phase === 'running') exit()
+      if (active.phase === 'running') exit(true)
     }
     const pose = active ? aboard(active) : ground(dt)
-    if (active?.data.kind === 'coaster' && active.boarding >= 0.84) hero.root.quaternion.copy(rotation)
+    if ((active?.data.kind === 'coaster' || active === slide) && active.boarding >= 0.84)
+      hero.root.quaternion.copy(rotation)
     else hero.root.rotation.y += angleDiff(facing, hero.root.rotation.y) * (1 - Math.exp(-dt * 16))
     audio.train(active?.data.kind === 'coaster' && active.phase === 'riding' ? speed : -1)
+    if (t < shakeUntil) hero.root.rotation.z = 0.19 * sin(36 * (shakeUntil - t)) * (shakeUntil - t)
+    else if (!active) hero.root.rotation.z = 0
     camera()
+    water.tick(t, dt, cam.position, p, motion.wet, motion.tube)
+    hero.setWet(motion.depth)
     hero.update(t, dt, pose, 0)
-    foot.visible = (!active && !motion.seat) || p.y < 0.2
+    foot.visible = !motion.wet && ((!active && !motion.seat) || p.y < 0.2)
     const size = motion.airborne ? 1 - 0.34 * p.y : 1
     foot.scale.set(1.37 * size, 1.25 * size, 1)
     foot.position.set(p.x, 0.032, p.z)
@@ -507,7 +572,13 @@ async function start() {
       t < serveUntil || sin(t * 0.64) > 0.76 ? 'wave' : 'talk',
       vendor.root.position.distanceTo(cam.position),
     )
-    audio.update(t, p.x, p.z, bearing(), active ? 'ride' : pose === 'walk' || pose === 'run' ? pose : 'idle')
+    audio.update(
+      t,
+      p.x,
+      p.z,
+      bearing(),
+      wasInside ? 'tunnel' : active ? 'ride' : motion.wet ? 'idle' : pose === 'walk' || pose === 'run' ? pose : 'idle',
+    )
   }
   function draw() {
     if (movieTime >= 0 && film) {
@@ -518,8 +589,9 @@ async function start() {
       renderer.render(film.scene, film.camera)
       return
     }
+    water.render(t, quality, p, motion.wet)
     world(t)
-    sky(t, cam, quality > 0)
+    sky(t, cam, quality > 0 && !(wasInside && onboard))
     map.small(p, bearing())
     hints()
     render()
@@ -563,6 +635,10 @@ async function start() {
             movieTime,
             seated: motion.seat?.kind,
             airborne: motion.airborne,
+            depth: motion.depth,
+            floating: motion.tube,
+            rider: onboard,
+            tunnel: wasInside,
             active: active?.data.kind,
             phase: active?.phase,
             quality,

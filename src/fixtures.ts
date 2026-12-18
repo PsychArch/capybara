@@ -1,3 +1,4 @@
+import { island } from './lagoon.ts'
 import * as T from 'three'
 import { Kit, type Point, fixture, palette as p, brass, bulb, windowGlass } from './fixtureKit.ts'
 import { logo, typeLabel, menu, pennant } from './parkLettering.ts'
@@ -203,11 +204,11 @@ export const createSign = fixture('Wayfinder', (k) => {
   k.cyl([0, 1.19, 0], 0.083, 0.129, 2.156, p.brown, undefined, 9)
   k.cyl([0, 2.192, 0], 0.155, 0.155, 0.092, brass)
   mandarin(k, [0, 2.333, 0], 0.158)
-  const names = ['Sky Wheel', 'Carousel', 'Hot Springs', 'Coaster', '5D Cinema']
+  const names = ['Sky Wheel', 'Carousel', 'Hot Springs', 'Coaster', '5D Cinema', island.name]
   for (let i = 0; i < names.length; i++) {
-    const s = i % 2 ? -1 : 1
+    const s = i === 5 ? 1 : i % 2 ? -1 : 1
     const label = typeLabel(names[i])
-    const y = 1.96 - 0.385 * i
+    const y = 2.035 - 0.365 * i
     const shape = new T.Shape()
       .moveTo(-0.81 * s, -0.174)
       .lineTo(0.829 * s, -0.174)
@@ -216,7 +217,14 @@ export const createSign = fixture('Wayfinder', (k) => {
       .lineTo(-0.81 * s, 0.174)
       .closePath()
     k.local([0, y, 0.158], [0, 0, 0.042 * s], () => {
-      k.shape(shape, [0, 0, -0.052], 0.105, [p.teal, p.coral, '#34805e', '#b05b28', '#615599'][i], 0.018, 'grain')
+      k.shape(
+        shape,
+        [0, 0, -0.052],
+        0.105,
+        [p.teal, p.coral, '#34805e', '#b05b28', '#615599', '#078997'][i],
+        0.018,
+        'grain',
+      )
       k.label([0.025 * s, 0, 0.078], 1.37, 0.254, label)
       for (const side of sides) k.cyl([side * 0.748, 0, 0.077], 0.023, 0.023, 0.027, brass, front, 8)
     })

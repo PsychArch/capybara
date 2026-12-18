@@ -101,7 +101,7 @@ export function horizon(scene: T.Scene) {
     balloons.push(balloon)
     balloon.userData.y = y
   }
-  const lake = new Reflector(new T.PlaneGeometry(150, 150), {
+  const lake = new Reflector(new T.PlaneGeometry(200, 200), {
     textureWidth: 640,
     textureHeight: 384,
     multisample: 0,
