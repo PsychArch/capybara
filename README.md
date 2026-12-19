@@ -23,6 +23,12 @@ Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu L
 
 At the far side of the lagoon, press **E** by the **Glow Grove** tower. The lift takes you to an enclosed slide with glowing citrus windows. The view switches to the rider camera as you enter the tunnel. Press **C** to switch views or **Esc** to return to the tower. Finish the ride to splash down in the lagoon. The south beach has loungers for a rest.
 
+Walk south through the park arch to **Flying Capybara**. Press **E** on the teal circle to try the low practice swing, or walk east to the red circle and press **E** to climb the ladder. The trapeze swings and releases you automatically. Press **C** for the rider's view.
+
+![A capybara swinging high over the lake on the flying trapeze](screenshots/flying-capybara.jpg)
+
+Once seated on the low platform, press **F** to wave at the other capybaras or **E** to hop down. Press **E** again to take the **Cloud Elevator** back to practice. You can ride again or walk north through the arch.
+
 Head south from **Lake Gardens** between the flower beds to find **Capy Bumpers**. Press **E**, pick a car color and click **Start**. At **Go!**, use **W/S** to drive forward or reverse and **A/D** to steer. The arrow keys work too. Bump another capybara and both cars bounce apart and spin for a moment. Drive as long as you like, then press **Esc** to leave. You can pick a new color every ride.
 
 ![Two capybaras bump cars under colorful lights on the lake](screenshots/capy-bumpers.jpg)

@@ -9,6 +9,8 @@ import { createCrowd } from '../src/crowd.ts'
 import {
   coaster,
   bumpers,
+  flying,
+  practice,
   cinemaDoor,
   constrain,
   distance,
@@ -26,6 +28,8 @@ test('all stations and both snack counters can be reached on foot', () => {
     counter,
     popcornCounter,
     cinemaDoor,
+    flying,
+    practice,
   ]
   const pending = [spawn],
     seen = new Set<string>()

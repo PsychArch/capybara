@@ -16,6 +16,7 @@ import {
   random,
   rides,
   pierHalfWidth,
+  practiceArea,
   popcornStand,
   shop,
   signs,
@@ -76,7 +77,9 @@ export function park(scene: T.Scene) {
   }
   const gate = 2.35
   rail(-32, 35, 32 + bumpers.x - gate, 0, 7)
-  rail(32, 35, bumpers.x + gate - 32, 0, 26)
+  rail(bumpers.x + gate, 35, practiceArea.left - bumpers.x - gate, 0, 6)
+  rail(32, 35, practiceArea.right - 32, 0, 13)
+  for (const x of [practiceArea.left, practiceArea.right]) rail(x, practiceArea.front, 0, practiceArea.back - practiceArea.front, 4)
   rail(-32, 35, 0, -23, 14)
   rail(-32, -1, 0, -14, 8)
   const side = island.bridgeWidth / 2
@@ -293,7 +296,7 @@ export function park(scene: T.Scene) {
     const x = i < 32 ? i * 2 - 31 : (i % 2 ? 1 : -1) * 31.7,
       z = i < 32 ? 35 : 34 - (i - 32)
     if ((x > 30 && Math.abs(z) < 4) || (x < -30 && z < 14) || (x > 30 && z > 6 && z < 23)) continue
-    if (z === 35 && Math.abs(x - bumpers.x) < bumpers.width / 2 + 1) continue
+    if (z === 35 && (Math.abs(x - bumpers.x) < bumpers.width / 2 + 1 || (x >= practiceArea.left - 1 && x <= practiceArea.right + 1))) continue
     leaves.add('ball', i % 2 ? 0x6caa48 : 0x92bf39, x, 0.36, z, 1.7, 1.12, 1.37)
     if (i % 3 === 0) garden.add('ball', i % 2 ? 0x337e54 : 0x519e56, x, 0.8, z, 1.09, 3 + rng() * 3, 1.18)
   }

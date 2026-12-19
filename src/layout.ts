@@ -11,6 +11,11 @@ export const coaster = { kind: 'coaster', name: 'Citrus Rush', x: -30, z: 4, yaw
 export const bumpers = {
   kind: 'bumpers', name: 'Capy Bumpers', x: -17, z: 43.5, yaw: Math.PI, reach: 10, width: 20, depth: 16,
 } as const
+export const flying = { kind: 'trapeze', name: 'Flying Capybara', x: 6.4, z: 39, yaw: Math.PI } as const
+export const practice = { name: 'Practice Swing', x: 0, z: flying.z }
+export const trapezeDeck = { left: -4, right: 32, front: 35, back: 49 }
+export const practiceArea = { ...trapezeDeck, right: 11, back: 40.5 }
+export const entryRadius = 3.18
 export const cinema = { name: '5D Cinema', x: 27.6, z: 15, yaw: -Math.PI / 2, reach: 5.7 }
 export const cinemaDoor = offset(cinema, 0, cinema.reach)
 export const popcornStand = { ...offset(cinema, 4.95, 5.3), yaw: cinema.yaw }
@@ -202,7 +207,18 @@ export function constrain(p: Point, radius = 0.42) {
     if (p.z < -15 + radius - 0.17) p.x = Math.max(left, Math.min(p.x, right))
     else p.z = -15 + radius
   }
-  p.z = clamp(p.z, pier.z + 4.7 + radius, 35 - radius)
+  p.z = Math.max(p.z, pier.z + 4.7 + radius)
+  constrainSouth(p, radius)
+}
+function constrainSouth(p: Point, radius: number) {
+  const edge = practiceArea.front - radius
+  if (p.z <= edge) return
+  const left = practiceArea.left + radius, right = practiceArea.right - radius
+  if (Math.max(left - p.x, p.x - right) > p.z - edge) p.z = edge
+  else {
+    p.x = clamp(p.x, left, right)
+    p.z = Math.min(p.z, practiceArea.back - radius)
+  }
 }
 export const cycleDuration = { wheel: 40, carousel: 21, cups: 18 }
 export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(b, n))

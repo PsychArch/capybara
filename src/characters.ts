@@ -23,6 +23,8 @@ export type Pose =
   | 'sleep'
   | 'walk'
   | 'run'
+  | 'climb'
+  | 'hang'
   | 'jump'
   | 'land'
   | 'sit'
@@ -690,7 +692,7 @@ export function createCapybara(seed: number, role: Role = 'guest') {
       pose === 'sleep' ? 0.035 : cheer ? 0.18 : Math.min(1 - 0.83 * absorb, 0.099 + Math.abs(blink - 0.5) * 38)
     mouth.scale.y = talk
       ? 0.48 + 0.4 * sin(t * 16)
-      : cheer || wave
+      : cheer || wave || pose === 'hang'
         ? 0.9
         : eat
           ? 0.46 + 0.42 * sin(t * 19)
@@ -713,7 +715,21 @@ export function createCapybara(seed: number, role: Role = 'guest') {
       bones[Knee + i].rotation.x = knee
       bones[Ankle + i].rotation.x = sitting ? 0.09 : -thigh - knee + 0.13 * passing + (0.51 - f * 0.24) * tuck
       const holding = i === 0 && held
-      if (swimming) {
+      if (pose === 'climb' || pose === 'hang') {
+        const climbing = pose === 'climb'
+        const reach = f * sin((t - gesture) * 12.57)
+        bones[Leg + i].rotation.x = climbing ? -0.81 + 0.69 * reach : -0.31 + f * 0.18 * sin(4 * t)
+        bones[Knee + i].rotation.x = climbing ? 0.9 - 0.62 * reach : 0.67
+        bones[Ankle + i].rotation.x = 0.12
+        if (climbing) {
+          arm.rotation.set(-1.84 - 0.63 * reach, 0, f * 0.18)
+          elbow.rotation.set(-0.45, 0, 0)
+        } else {
+          // Reach around the wide cheeks to grasp the two sides of the bar.
+          arm.rotation.set(-0.51, 0, f * 2.11, 'ZXY')
+          elbow.rotation.set(-0.14, 0, f * 0.06)
+        }
+      } else if (swimming) {
         const stroke = paddle + i * Math.PI
         bones[Leg + i].rotation.x = 0.32 + 0.38 * sin(stroke)
         bones[Knee + i].rotation.x = 0.39 + 0.3 * cos(stroke)

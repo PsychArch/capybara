@@ -180,6 +180,8 @@ export class ParkAudio {
   private score?: AudioBuffer
   private playing?: AudioBufferSourceNode
   private scoreStart = 0
+  private trapezeTune?: AudioBuffer
+  private trapezePlayer?: AudioBufferSourceNode
   private rolling?: AudioBufferSourceNode
   private track?: AudioBuffer
   private ctx?: AudioContext
@@ -247,6 +249,23 @@ export class ParkAudio {
     // effect immediately and doesn't wait on the full park mix.
     const layers: (() => void)[] = []
     const enqueue = (fn: () => void) => layers.push(fn)
+    // A quick march for the flying trapeze. Alternating bass and offbeat
+    // chords sit underneath a climbing glockenspiel melody.
+    this.trapezeTune = render(6.4, (b) => {
+      const melody = [72, 76, 79, 84, 81, 79, 76, 79, 74, 77, 81, 86, 84, 81, 77, 74,
+        76, 79, 83, 88, 86, 83, 79, 76, 77, 81, 79, 74, 72, 79, 76, 67]
+      melody.forEach((key, i) => {
+        const t = i * 0.2
+        const bass = frequency(i >= 26 ? 43 : [48, 50, 52, 53][Math.floor(i / 8)])
+        bell(b, t, key, i % 4 ? 0.13 : 0.2)
+        if (i % 2) {
+          for (const ratio of [3, 4]) note(b, t, bass * ratio, bass * ratio, 0.17, 0.095)
+        } else {
+          note(b, t, bass, bass, 0.35, 0.25)
+          note(b, t, 145, 46, 0.13, 0.15, 0.003)
+        }
+      })
+    })
     const [wheel, carousel, cups] = rides
     enqueue(() => loop(carousel, 13, 0.36, render(48 * beat, waltz)))
     enqueue(() =>
@@ -445,6 +464,18 @@ export class ParkAudio {
       'leave',
       render(1.44, (b) => bell(b, 0, 72, 0.217)),
     )
+  }
+  trapeze(on: boolean) {
+    if (!on) {
+      this.trapezePlayer?.stop()
+      this.trapezePlayer = undefined
+    } else if (!this.trapezePlayer && this.ctx && this.trapezeTune && this.master) {
+      const source = (this.trapezePlayer = this.ctx.createBufferSource())
+      source.buffer = this.trapezeTune
+      source.loop = true
+      source.connect(this.master)
+      source.start()
+    }
   }
   train(speed: number) {
     const c = this.ctx

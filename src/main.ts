@@ -10,10 +10,12 @@ import { createCrowd } from './crowd.ts'
 import { park } from './park.ts'
 import { horizon } from './horizon.ts'
 import { occlusion, shadow } from './materials.ts'
-import { clamp, spawn, obstacles, distance, shop, counter, cinemaInteraction, popcornStand, offset } from './layout.ts'
+import { clamp, spawn, obstacles, distance, entryRadius, shop, counter, cinemaInteraction, popcornStand, offset } from './layout.ts'
 import { flavors } from './popcorn.ts'
 import { paints, type Paint } from './bumpers.ts'
 import { createBumpers, type Bumpers } from './bumperRide.ts'
+import { createTrapeze, type Trapeze } from './trapezeRide.ts'
+import { practiceAt } from './trapeze.ts'
 import { createMaps } from './map.ts'
 import { createGlowGrove, type GlowGrove } from './glowGrove.ts'
 import { landing, island } from './lagoon.ts'
@@ -56,11 +58,12 @@ async function start() {
   const slide = createGlowGrove(scene)
   const water = waterPlay(scene, audio)
   const bumpers = createBumpers(scene, audio)
-  const stations = [...createStations(scene), createExpress(scene), slide, bumpers]
+  const trapeze = createTrapeze(scene, audio)
+  const stations = [...createStations(scene), createExpress(scene), slide, bumpers, trapeze]
   const motion = new Movement()
   let film: ReturnType<typeof createFilm> | undefined,
     movieTime = -1
-  type Attraction = Station | Express | GlowGrove | Bumpers
+  type Attraction = Station | Express | GlowGrove | Bumpers | Trapeze
   await loading(67, 'Welcoming the guests…')
   const crowd = createCrowd(scene)
   const hero = createCapybara(0, 'player'),
@@ -102,7 +105,8 @@ async function start() {
     rotation = new T.Quaternion()
   const bearing = () => Math.atan2(cam.position.x - look.x, cam.position.z - look.z)
   function nearby() {
-    return stations.find((r) => distance(r.entry, p) < 3.18)
+    if (practiceAt(p)) return trapeze
+    return stations.find((r) => distance(r.entry, p) < entryRadius)
   }
   function choiceDialog<T extends string>(id: string, options: readonly T[], confirm: (value: T) => void) {
     const dialog = get<HTMLDialogElement>(id)
@@ -173,6 +177,10 @@ async function start() {
     keys.clear()
   }
   function interact() {
+    if (active === trapeze) {
+      trapeze.run.interact()
+      return
+    }
     if (active || eatingUntil > t || motion.airborne || movieTime >= 0) return
     if (motion.seat) {
       motion.stand(p)
@@ -190,7 +198,7 @@ async function start() {
     if (station) {
       if ('round' in station) carMenu.show()
       else {
-        station.arrive()
+        station.arrive(p)
         audio.effect('board')
         board(station)
       }
@@ -237,7 +245,8 @@ async function start() {
   function exit(completed = false) {
     if (!active) return
     const station = active
-    p.set(station.entry.x, 0, station.entry.z)
+    if (station === trapeze && completed) p.copy(trapeze.mount.position)
+    else p.set(station.entry.x, 0, station.entry.z)
     station.reset()
     if (station === bumpers) {
       keys.clear()
@@ -383,6 +392,10 @@ async function start() {
       onboard = !onboard
       rideYaw = ridePitch = 0
     }
+    if (e.code === 'KeyF' && active === trapeze && trapeze.run.stage === 'seated') {
+      trapeze.run.wave()
+      audio.effect('wave')
+    }
     if (e.code === 'KeyF' && !active && eatingUntil < t && !motion.airborne) {
       watchingPopper = false
       const target = water.greet(p, t) ?? crowd.wave(p)
@@ -468,9 +481,10 @@ async function start() {
     return waveUntil > t ? 'wave' : 'idle'
   }
   function aboard(r: Attraction): Pose {
-    if ('round' in r) {
+    if ('round' in r || 'run' in r) {
       p.copy(anchor)
       r.mount.getWorldQuaternion(rotation)
+      if ('run' in r) return r.run.pose
       return r.round.cars[0].spin > 0.45 ? 'joy' : 'sit'
     }
     if ('tunnel' in r) {
@@ -513,7 +527,7 @@ async function start() {
       cam.lookAt(look)
       return
     }
-    if (active && 'round' in active) {
+    if (active && ('round' in active || 'run' in active)) {
       hero.root.visible = !onboard
       active.camera(cam, look, anchor, onboard, rideYaw, ridePitch, rideZoom)
       return
@@ -608,6 +622,8 @@ async function start() {
     let label = ''
     if (movieTime >= 0) {
       label = movieTime < 4 ? '<kbd>Space</kbd> Pause <kbd>Esc</kbd> Leave cinema' : ''
+    } else if (active === trapeze) {
+      label = trapeze.hint()
     } else if (active && 'round' in active) {
       const countdown = get('countdown')
       if (countdown.textContent !== active.round.countdown) countdown.textContent = active.round.countdown
@@ -624,6 +640,8 @@ async function start() {
       label = '<kbd>E</kbd> ' + (motion.tube ? 'Leave tube' : 'Float in tube') + ' <kbd>Space</kbd> Splash'
     else if (t < eatingUntil || motion.airborne) label = ''
     else if (motion.seat) label = '<kbd>E</kbd> Stand up' + (eatPrompt ? ' ' + eatPrompt : '')
+    else if (station === trapeze)
+      label = practiceAt(p) ? '<kbd>E</kbd> Try the practice swing' : '<kbd>E</kbd> Climb · ' + station.data.name
     else if (station) label = '<kbd>E</kbd> Ride ' + station.data.name
     else if (cinema === 'popcorn' && !treat) {
       const { phase, flavor } = popcorn.machine
@@ -673,7 +691,7 @@ async function start() {
       if (active.phase === 'running') exit(true)
     }
     const pose = active ? aboard(active) : ground(dt, u, v)
-    if ((active?.data.kind === 'coaster' || active === slide || active === bumpers) && active.boarding >= 0.84)
+    if ((active?.data.kind === 'coaster' || active === slide || active === bumpers || active === trapeze) && active.boarding >= 0.84)
       hero.root.quaternion.copy(rotation)
     else hero.root.rotation.y += angleDiff(facing, hero.root.rotation.y) * (1 - Math.exp(-dt * 16))
     audio.train(active?.data.kind === 'coaster' && active.phase === 'riding' ? speed : -1)
@@ -765,6 +783,8 @@ async function start() {
             active: active?.data.kind,
             cars: active === bumpers ? bumpers.round.cars : undefined,
             phase: active?.phase,
+            trapeze: active === trapeze ? trapeze.run.stage : undefined,
+            pose: active === trapeze ? trapeze.run.pose : undefined,
             quality,
             treat: treat === 'ice cream' ? treat : treat?.flavor,
             popcorn: popcorn.machine.phase,

@@ -27,7 +27,8 @@ export function mountains(scene: T.Scene) {
         1.4 * sin(a * 24 + phase) +
         0.65 * sin(a * 53 + phase)
       const east = 33 * T.MathUtils.smoothstep(sin(a), 0.65, 0.91)
-      const south = 21 * T.MathUtils.smoothstep(cos(a + 0.34), 0.82, 0.96)
+      // Keep the shoreline and trees beyond both southern ride piers.
+      const south = 25 * T.MathUtils.smoothstep(cos(a), 0.56, 0.84)
       const base = 50 + east + south + layer * 19 + 3.4 * sin(a * 8 + phase) + 1.6 * cos(a * 19 - phase)
       const elevation = Math.pow(Math.sin(f * Math.PI * 0.58), 1.4)
       const d = base + (f + f * elevation) * 12

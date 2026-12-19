@@ -3,6 +3,9 @@ import { island, river, groves, slide, orangeBucket } from './lagoon.ts'
 import {
   beds,
   bumpers,
+  flying,
+  practice,
+  trapezeDeck,
   rides,
   shop,
   cinema,
@@ -134,6 +137,21 @@ export function createMaps() {
   }
   c.restore()
   c.save()
+  c.fillStyle = '#f1bf81'
+  const { left, right, front, back } = trapezeDeck
+  c.fillRect(left, front, right - left, back - front)
+  draw(practice.x, 44, 3.1, '#44b3a9', '#fff9e0', 0.42)
+  c.translate(16, 43)
+  draw(0, 0, 5.24, '#fff9e0', 'white')
+  c.rotate(-0.36)
+  c.fillStyle = '#393767'
+  for (const side of [-1, 1]) c.fillRect(2.24 * side - 0.19, -3.4, 0.38, 5.34)
+  c.fillStyle = '#e44269'
+  c.fillRect(-3, 1.64, 6, 0.75)
+  draw(0, 0, 1.78, '#bb7134')
+  for (const side of [-1, 1]) draw(1.12 * side, -1.44, 0.52, '#7d472d')
+  c.restore()
+  c.save()
   c.translate(coaster.x, coaster.z)
   draw(0, 0, 5, '#fff7db', 'white')
   c.fillStyle = '#207976'
@@ -222,6 +240,7 @@ export function createMaps() {
         [rides[2].name, mapX(20), mapY(-14)],
         ['Citrus Rush Coaster', mapX(-27), mapY(11.5)],
         [bumpers.name, mapX(bumpers.x), mapY(bumpers.z + bumpers.depth / 2 + 1)],
+        [flying.name, mapX(15), mapY(52)],
         [cinema.name, mapX(28), mapY(23)],
         ['Capy Creamery', mapX(10), mapY(19)],
         ['Lake Gardens', mapX(fountain.x), mapY(25)],
@@ -233,8 +252,8 @@ export function createMaps() {
         bc.fillStyle = '#713624'
         bc.fillText(name, x, y)
       }
-      for (const r of [...rides, coaster, cinema, slide, bumpers]) {
-        const { x, z } = offset(r, 0, r.reach)
+      const entries = [...rides, coaster, cinema, slide, bumpers].map((r) => offset(r, 0, r.reach))
+      for (const { x, z } of [...entries, practice, flying]) {
         bc.beginPath()
         bc.arc(mapX(x), mapY(z), 5, 0, circle)
         bc.fillStyle = '#ae5c28'
