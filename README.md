@@ -37,7 +37,18 @@ Find **Citrus Rush** west of the carousel. Board the front car for a 125-meter r
 
 At the **Popcorn** stand beside the red curtains, press **E** and choose Chocolate, Strawberry or Plain. Press **POP!** to start the machine. When the light turns green, press **E** to pick up your bucket. It will be waiting if you walk away. Take it to your cinema seat or click to eat it in the park.
 
-The **5D Cinema** east of the creamery shows *Star Skipper*, a 42-second original short. Enter at the red curtains with **E**. The camera, wind, water spray, bubbles, music and effects simulate a motion theater on your screen. **Space** pauses or resumes the film and **Esc** leaves early.
+Enter the **5D Cinema** east of the creamery with **E** at the red curtains. Pick a poster, then click its lit room sign. Bring your popcorn along for the show.
+
+![Four illustrated posters and their room signs in the 5D Cinema lobby](screenshots/cinema.jpg)
+
+| Room | Film | Running time |
+| --- | --- | --- |
+| Airplane | Cloud Island | 30 seconds |
+| Underwater | Submarine Adventure | 38 seconds |
+| Dinosaurs | A Trip Through Time | 50 seconds |
+| Candy World | The Lost Cookie Rabbit | 42 seconds |
+
+In Candy World, choose a donut, cookie, cupcake or chocolate seat. Press **Space** to pause or resume. The film ends in the lobby, or you can press **Esc** to return early. Choose another show or select **Back to the park**.
 
 You can sit in the capybara café chairs or take a free place on a park bench. Wave or enjoy a cone while seated. Press **E** or move to stand up.
 

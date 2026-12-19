@@ -1,5 +1,5 @@
 import { river, landing } from './lagoon.ts'
-import { filmDuration } from './film.ts'
+import { films, type FilmId } from './screenings.ts'
 import { counter, fountain, type Point, random, rides } from './layout.ts'
 
 type Effect = 'bump' | 'tick' | 'pop' | 'splash' | 'bell' | 'jump' | 'land' | 'sit' | 'wave' | 'eat' | 'treat' | 'board' | 'leave'
@@ -125,34 +125,41 @@ function chatter(track: Clip, seed: number) {
   noise(track, seed, 0.185, 0.12)
 }
 
-// Score, foley and splash cues share the film clock, including after pauses.
-function score(b: Clip) {
-  const rnd = random(928)
-  const wind = new Float32Array(b.length)
-  noise(wind, 339, 0.105)
-  for (let i = 0; i < b.length; i++) {
-    const t = i / sr
-    const plunge = Math.min(Math.abs(t - 15), Math.abs(t - 29))
-    const gust = t < 4 ? 0 : t < 15 ? 0.21 : t < 29 ? 0.09 : t < 39 ? 0.135 : 0
-    b[i] = wind[i] * (gust + 1.14 * Math.exp(-plunge * 3))
+// Music and room effects share the film clock, including after pauses.
+function score(b: Clip, id: FilmId) {
+  const duration = films[id].duration
+  const transpose = { air: 0, sea: -5, dino: -2, candy: 5 }[id]
+  if (id === 'air') {
+    noise(b, 339, 0.105, 0.42)
+    note(b, 4, 57, 140, 5, 0.14, 1, 0.6)
+  } else if (id === 'sea') {
+    const rnd = random(928)
+    for (let i = 0; i < 165; i++) {
+      const hz = 260 + rnd() * 640
+      note(b, 3 + rnd() * 32, hz, hz * 1.97, 0.113, 0.079, 0.038, 2.53)
+    }
+    for (const [i, hz] of [196, 294, 247, 392].entries()) {
+      const t = 17 + i * 1.12
+      note(b, t, hz * 0.68, hz, 1.24, 0.34, 0.29, 0.91)
+      note(b, t, hz * 1.36, hz * 2, 1.24, 0.13, 0.28, 1.1)
+    }
+  } else if (id === 'dino') {
+    note(b, 4, 120, 1130, 3.6, 0.19, 0.54)
+    for (let t = 13; t < 17; t += 0.42) note(b, t, 139, 32, 0.54, 0.39, 0.039, 4)
+  } else {
+    for (const t of [8, 26, 36]) for (let j = 0; j < 9; j++) bell(b, t + j * 0.14, 72 + j * 2, 0.11)
   }
-  for (const [t, base] of [
-    [0.14, 62],
-    [3.75, 64],
-    [24.7, 67],
-    [34.87, 69],
-    [39.5, 62],
-  ])
-    for (const [j, n] of [0, 7, 12, 16, 19].entries()) bell(b, t + j * 0.105, base + n, 0.145)
+  for (const t of [0.14, 3.75, duration - 2.5])
+    for (const [j, n] of [0, 7, 12, 16, 19].entries()) bell(b, t + j * 0.105, 62 + transpose + n, 0.145)
   const chords = [
     [50, 57, 62, 66, 69],
     [47, 54, 59, 62, 66],
     [43, 50, 55, 59, 62],
     [45, 52, 57, 61, 64],
   ]
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < (duration - 6) / 2; i++) {
     const t = 3.68 + i * 2
-    const chord = chords[i >= 16 ? 0 : i % 4]
+    const chord = chords[t >= duration - 5 ? 0 : i % 4].map((n) => n + transpose)
     for (const [j, n] of chord.entries()) {
       const f = frequency(n)
       note(b, t, f, f * 1.001, 2.4, 0.077, 0.26, 1.48)
@@ -160,24 +167,15 @@ function score(b: Clip) {
       if (j > 0) bell(b, t + j * 0.31, n + 12, 0.061)
     }
     for (let n = 0; n < 4; n++) {
-      const f = frequency(chord[[2, 3, 4, 3][n]] + (t >= 15 && t < 28 ? 0 : 12))
+      const f = frequency(chord[[2, 3, 4, 3][n]] + (id === 'sea' ? 0 : 12))
       note(b, t + n * 0.5, f * 0.987, f, 0.54, 0.092, 0.067, 1.92)
     }
-  }
-  for (let i = 0; i < 86; i++) {
-    const t = 15 + rnd() * 13.6,
-      hz = 260 + rnd() * 640
-    note(b, t, hz, hz * 1.97, 0.113, 0.079, 0.038, 2.53)
-  }
-  for (const t of [6.6, 9.8, 12.8, 14.85, 28.81, 31.4, 35]) {
-    note(b, t, 160, 38, 0.78, 0.28, 0.098, 4.2)
-    note(b, t, 342, 83, 0.63, 0.091, 0.094, 4.71)
   }
   for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i])
 }
 
 export class ParkAudio {
-  private score?: AudioBuffer
+  private scores = new Map<FilmId, AudioBuffer>()
   private playing?: AudioBufferSourceNode
   private scoreStart = 0
   private trapezeTune?: AudioBuffer
@@ -390,8 +388,6 @@ export class ParkAudio {
         for (let i = 0; i < 9; i++) note(b, i * 0.051, 180 + 40 * i, 620 + 40 * i, 0.112, 0.105)
       }),
     )
-    const prepareScore = () => (this.score ??= render(filmDuration, score))
-    enqueue(prepareScore)
     this.track = render(2, (buf) => {
       noise(buf, 789, 0.17, 0.47)
       for (let i = 0; i < 18; i++) {
@@ -494,10 +490,10 @@ export class ParkAudio {
     }
     this.rolling.playbackRate.setTargetAtTime(Math.min(2, 0.42 + speed * 0.082), c.currentTime, 0.08)
   }
-  film(seconds: number) {
+  film(seconds: number, id?: FilmId) {
     const c = this.ctx
     if (!c || !this.master) return
-    if (seconds < 0) {
+    if (!id) {
       this.playing?.stop()
       this.playing = undefined
       this.lastSpatial = -1
@@ -506,12 +502,13 @@ export class ParkAudio {
     if (this.playing && Math.abs(c.currentTime - this.scoreStart - seconds) < 0.43) return
     this.playing?.stop()
     for (const v of this.voices) v.gain.gain.setTargetAtTime(0, c.currentTime, 0.06)
-    if (!this.score) {
-      this.score = c.createBuffer(1, Math.round(sr * filmDuration), sr)
-      score(this.score.getChannelData(0))
+    if (!this.scores.has(id)) {
+      const track = c.createBuffer(1, sr * films[id].duration, sr)
+      score(track.getChannelData(0), id)
+      this.scores.set(id, track)
     }
     const player = (this.playing = c.createBufferSource())
-    player.buffer = this.score
+    player.buffer = this.scores.get(id)!
     player.connect(this.master)
     this.scoreStart = c.currentTime - seconds
     player.start(0, seconds)

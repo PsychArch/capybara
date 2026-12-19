@@ -9,6 +9,7 @@
   </head>
   <body>
     <canvas id="game" aria-label="Capybara Amusement Park 3D game"></canvas>
+    <div id="subtitles" hidden></div>
     <div id="hud">
       <div id="logo" aria-label="Capybara Amusement Park">
         <img src="./capy.svg" alt="" />
@@ -55,6 +56,17 @@
       <div id="stage">Opening the park…</div>
       <progress max="100" value="8"></progress>
     </div>
+    <dialog id="lobby" aria-labelledby="lobby-title">
+      <h1 id="lobby-title">5D Cinema</h1>
+      <p>Pick a poster and follow its room sign</p>
+      <div id="bill"></div>
+      <button id="leave-cinema">Back to the park</button>
+    </dialog>
+    <dialog id="snack-seats" aria-labelledby="snack-title">
+      <h1 id="snack-title">Choose a Candy World seat</h1>
+      <div id="snack-row"></div>
+      <button id="back-lobby">Back to the lobby</button>
+    </dialog>
     <dialog id="popcorn" aria-labelledby="popcorn-title">
       <button class="close" aria-label="Close">×</button>
       <h1 id="popcorn-title">Cinema popcorn</h1>

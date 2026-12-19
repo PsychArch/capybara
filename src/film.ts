@@ -1,21 +1,20 @@
 import * as T from 'three'
-import { clamp, random } from './layout.ts'
+import { random } from './layout.ts'
 import { Art, gold, cream, coral, lamp, orange, pine, mint, pi, tau, cos, sin } from './rideArt.ts'
-import { auditorium, jelly, nova, reefFish, skipper } from './filmModels.ts'
+import { castle, jelly, reefFish, skipper, submarine, treasure, whale } from './filmModels.ts'
+import { auditorium } from './auditorium.ts'
+import { films, type FilmId, type Snack } from './screenings.ts'
+import { landStory } from './landStory.ts'
 
-export const filmDuration = 42
-const ease = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n))
-const progress = (t: number, start: number, end: number) => ease((t - start) / (end - start))
-const { abs } = Math
+const progress = (time: number, start: number, end: number) => T.MathUtils.smoothstep(time, start, end)
 
-function panorama() {
+function panorama(underwater: boolean) {
   const time = { value: 0 },
-    sea = { value: 0 },
-    space = { value: 0 }
+    sea = { value: Number(underwater) }
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms: { time, sea, space },
+    uniforms: { time, sea },
     vertexShader: `
       varying vec3 direction;
       void main(){
@@ -24,7 +23,7 @@ function panorama() {
       }`,
     fragmentShader: `
       varying vec3 direction;
-      uniform float time,sea,space;
+      uniform float time,sea;
       void main(){
         vec3 d=normalize(direction);
         vec3 sky=mix(vec3(1.,.73,.49),vec3(.08,.54,.96),smoothstep(-.42,.47,d.y));
@@ -34,18 +33,14 @@ function panorama() {
         float shaft=sin(a*32.+d.y*3.+time*.5)*cos(15.*a-time*.2);
         vec3 ocean=mix(vec3(.006,.042,.16),vec3(.058,.74,.79),smoothstep(-.67,.64,d.y));
         ocean+=vec3(.21,.66,.66)*pow(.5+.5*shaft,3.)*smoothstep(-1.,.96,d.y)*.39;
-        vec3 night=mix(vec3(.25,.032,.21),vec3(.007,.011,.075),smoothstep(-.93,.3,d.y));
-        float bands=sin(d.x*5.+abs(d.z)*3.+time*.14)*.27+sin(14.*d.x+d.y)*.036;
-        night+=vec3(.012,.195,.29)*exp(-abs(d.y-.18-bands)*6.);
-        night+=vec3(.285,.058,.255)*exp(-abs(d.y+.28-bands)*13.);
-        gl_FragColor=vec4(mix(mix(sky,ocean,sea),night,space),1.);
+        gl_FragColor=vec4(mix(sky,ocean,sea),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   })
   const dome = new T.Mesh(new T.SphereGeometry(115, 40, 20), material)
   dome.renderOrder = 1
-  return { dome, time, sea, space }
+  return { dome, time }
 }
 
 function airCourse() {
@@ -53,19 +48,21 @@ function airCourse() {
     a = new Art(),
     rnd = random(458)
   // The track moves in camera-relative space. At nine metres per second
-  // the pilot flies through the three hoops at 8, 10.5 and 13 seconds.
-  for (const t of [8, 10.5, 13]) {
+  // the pilot flies through the three hoops at 10, 13 and 16 seconds.
+  for (const t of [10, 13, 16]) {
     const z = -9 * t
-    a.hoop(orange, z, 3.66, 0.205)
-    a.hoop(cream, z + 0.14, 3.56, 0.07)
-    for (let i = 0; i < 32; i++) {
-      const u = (i * tau) / 32
-      a.ell(lamp, sin(u) * 3.66, cos(u) * 3.66, z + 0.2, 0.066, 0.066, 0.066, 7)
-    }
-    for (const side of [-1, 1]) {
-      a.ell(coral, side * 4.17, 0, z, 0.839, 0.267, 0.165, 14, 0.17 * side)
-      a.ell(gold, side * 3.99, -0.36, z, 0.651, 0.224, 0.154, 14, 0.09 * side)
-    }
+    a.frame(0, 6, 0, 0, () => {
+      a.hoop(orange, z, 3.66, 0.205)
+      a.hoop(cream, z + 0.14, 3.56, 0.07)
+      for (let i = 0; i < 32; i++) {
+        const u = (i * tau) / 32
+        a.ell(lamp, sin(u) * 3.66, cos(u) * 3.66, z + 0.2, 0.066, 0.066, 0.066, 7)
+      }
+      for (const side of [-1, 1]) {
+        a.ell(coral, side * 4.17, 0, z, 0.839, 0.267, 0.165, 14, 0.17 * side)
+        a.ell(gold, side * 3.99, -0.36, z, 0.651, 0.224, 0.154, 14, 0.09 * side)
+      }
+    })
   }
   const clouds = new Art()
   for (let i = 0; i < 75; i++) {
@@ -155,7 +152,7 @@ function coralSea() {
     a = new Art()
   group.add(garden)
   // Branching corals, tubular sponges and fans on the seabed.
-  for (let i = 0; i < 136; i++) {
+  for (let i = 0; i < 83; i++) {
     const x = (i % 2 ? 1 : -1) * (6 + rnd() * 26),
       z = -rnd() * 161
     const r = 0.68 + rnd() * 2.9
@@ -203,7 +200,7 @@ function coralSea() {
   return {
     group,
     update(t: number) {
-      garden.position.z = (t - 14) * 7.7
+      garden.position.z = Math.min(t, 12) * 6
       for (const [i, b] of school.entries()) {
         b.child.position.set(
           b.d * (((b.x + t * 2.54) % 55) - 27.5),
@@ -215,10 +212,11 @@ function coralSea() {
       }
       jellies.forEach((j, i) => {
         const h = t * 2.67 + i
+        j.visible = t < 15
         j.position.set(
           (i % 2 ? 1 : -1) * (4.82 + sin(0.94 * t + 3 * i)),
           sin(0.88 * t + i) * 2.5 + 1.61,
-          (t - 17) * 4 - i * 6.17,
+          (t - 9) * 4 - i * 6.17,
         )
         j.rotation.y = sin(h * 0.27) * 0.45
         j.scale.y = 1 + 0.17 * cos(h)
@@ -227,273 +225,146 @@ function coralSea() {
   }
 }
 
-function nightSky() {
-  const group = new T.Group(),
-    a = new Art(),
-    rnd = random(9453)
-  const starPoints = []
-  for (let i = 0; i < 2100; i++) {
-    const u = tau * rnd(),
-      v = rnd() * 2 - 1
-    const r = Math.sqrt(1 - v * v)
-    starPoints.push(71 * sin(u) * r, 71 * v, 71 * cos(u) * r)
-  }
-  const field = new T.BufferGeometry()
-  field.setAttribute('position', new T.Float32BufferAttribute(starPoints, 3))
-  group.add(new T.Points(field, new T.PointsMaterial({ color: 0xfff7c9, size: 0.147, fog: false })))
-  const planets = new T.Group()
-  group.add(planets)
-  for (const [x, y, z, r, tint] of [
-    [-12, 4, -23, 4.8, 0xbe85f7],
-    [14, 1, -34, 6, 0xff7345],
-    [9, 5, 24, 4, 0x23b7cf],
-    [-18, -3, 18, 5, 0xfa7893],
-  ]) {
-    a.frame(
-      x,
-      y,
-      z,
-      0,
-      () => {
-        a.ell(tint, 0, 0, 0, 1, 1, 1, 32)
-        for (const [radius, tone] of [
-          [1.34, gold],
-          [1.49, cream],
-          [1.61, mint],
-        ]) {
-          a.add(
-            new T.TorusGeometry(radius, 0.042, 6, 48),
-            tone,
-            0,
-            0,
-            0,
-            1,
-            1,
-            1,
-            new T.Quaternion().setFromEuler(new T.Euler(1.31, 0.41, -0.1)),
-          )
-        }
-      },
-      r,
-    )
-  }
-  a.build(planets, false)
-  return { group, planets }
-}
-
-function effects(camera: T.Camera) {
-  const droplets = new T.InstancedMesh(
-    new T.SphereGeometry(1, 9, 7),
-    new T.MeshBasicMaterial({ color: 0xb1ffff, opacity: 0.29, transparent: true, depthWrite: false }),
-    144,
-  )
-  const wind = new T.InstancedMesh(
-    new T.OctahedronGeometry(1),
-    new T.MeshBasicMaterial({
-      color: 0xffeacf,
-      opacity: 0.53,
-      transparent: true,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-    }),
-    93,
-  )
-  const m = new T.Object3D()
-  const flash = new T.Mesh(
-    new T.PlaneGeometry(5, 5),
-    new T.MeshBasicMaterial({
-      color: 0xbff6ff,
-      transparent: true,
-      depthWrite: false,
-      depthTest: false,
-      opacity: 0,
-    }),
-  )
-  flash.position.z = -0.24
-  flash.renderOrder = 30
-  camera.add(droplets, wind, flash)
-  droplets.frustumCulled = wind.frustumCulled = false
-  return (t: number, water: number, night: number, hit: number) => {
-    flash.material.opacity = 0.9 * hit
-    flash.visible = hit > 0.005
-    droplets.visible = water > 0.01 || hit > 0.01
-    if (droplets.visible) {
-      for (let i = 0; i < droplets.count; i++) {
-        const cycle = ((t + 3) * (0.17 + (i % 7) * 0.015) + i * 0.78851) % 1
-        const x = sin(i * 9.44 + 0.82 * t) * (2.1 + (i % 5)) * 0.86
-        const y = cycle * 11 - 5.5
-        m.position.set(x, y, -2 - ((i * 3.714) % 6))
-        const r = (0.016 + (0.064 * (i % 7)) / 6) * (1 + hit * 3.5)
-        m.scale.set(r, r * 1.12, r)
-        m.updateMatrix()
-        droplets.setMatrixAt(i, m.matrix)
-      }
-      droplets.instanceMatrix.needsUpdate = true
-    }
-    wind.visible = water < 0.91
-    if (wind.visible) {
-      wind.material.opacity = 0.47 + hit * 0.23
-      wind.material.color.setHex(night > 0.5 ? 0xffcb78 : 0xf5ffff)
-      for (let i = 0; i < wind.count; i++) {
-        const a = i * 2.4 + t * 0.12
-        const f = (i * 0.67315 + t * (night > 0.5 ? 1.5 : 0.92)) % 1
-        const r = 2.6 + (4 * (i % 13)) / 13
-        m.position.set(cos(a) * r, sin(a) * r * 0.66, -9 + f * 8)
-        m.scale.set(0.013, 0.013, night > 0.5 ? 0.38 : 0.208)
-        m.updateMatrix()
-        wind.setMatrixAt(i, m.matrix)
-      }
-      wind.instanceMatrix.needsUpdate = true
-    }
-  }
-}
-
-export function createFilm() {
-  const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(53, 1, 0.08, 310)
-  scene.add(camera)
-  const auditoriumUpdate = auditorium(camera)
-  // Keep the player's bucket in the foreground as the view moves through the curtains.
-  const armrest = new T.Group()
-  camera.add(armrest)
-  const environment = panorama()
+function flight(scene: T.Scene, camera: T.PerspectiveCamera) {
   const air = airCourse(),
-    sea = coralSea(),
-    space = nightSky()
-  const key = new T.DirectionalLight(0xffeacf, 2.6),
-    rim = new T.DirectionalLight(0xffd498, 1.88)
-  const hemi = new T.HemisphereLight(0xfffaf3, 0xd8caee, 1.73)
-  key.position.set(6, 9, -5)
-  rim.position.set(-4, 4, 8)
-  scene.add(key, hemi, rim, environment.dome, air, sea.group, space.group)
-  const haze = (scene.fog = new T.FogExp2(0xbce6ff, 0.018))
-  const craft = skipper()
-  scene.add(craft.group)
-  const stars = [nova(0xffbc23), nova(0xff7398), nova(0xffbd3b)]
-  scene.add(...stars)
-  const sparkle = new T.PointLight(0xffbb38, 2, 4.2)
-  scene.add(sparkle)
-  const fx = effects(camera)
-  // A radial, gravity-curved confetti shower marks the reunion.
-  const shower = new T.InstancedMesh(new T.OctahedronGeometry(1), new T.MeshBasicMaterial({ fog: false }), 240)
-  shower.frustumCulled = false
-  const spark = new T.Object3D(),
-    rng = random(76)
-  const bursts = Array.from({ length: shower.count }, (_, i) => {
-    shower.setColorAt(i, new T.Color([0xffb123, 0x72fff5, 0xffeef8, 0xff668e][i % 4]))
-    const a = tau * rng(),
-      speed = 1.2 + 3.6 * rng()
-    return {
-      start: 34.37 + rng() * 0.78,
-      life: 1.8 + 2.1 * rng(),
-      dx: cos(a) * speed,
-      dy: sin(a) * speed + 0.71,
-      dz: (rng() - 0.5) * 3,
-    }
-  })
-  scene.add(shower)
-  let lastTime = 0
-  function update(seconds: number, aspect: number) {
-    const t = clamp(seconds, 0, filmDuration)
-    const dive = progress(t, 14.68, 15.32),
-      night = progress(t, 28.68, 29.32)
-    const water = dive - night
-    const hit = Math.max(0, 1 - Math.min(abs(t - 15), abs(t - 29)) / 0.62)
-    const intro = progress(t, 1.63, 4),
-      outro = progress(t, 38.78, 40.76)
-    const release = progress(t, 23, 25.25),
-      home = progress(t, 33, 35.15)
-    const ambience = water > 0.5 ? 0x219dde : night > 0.5 ? 0x241854 : 0xffe4b9
-    haze.color.setHex(ambience)
-    haze.density = 0.016 + 0.032 * water - 0.008 * night
-    hemi.color.setHex(water > 0.5 ? 0x79efff : night > 0.5 ? 0xc1a9ff : 0xfffaf1)
-    rim.color.setHex(water > 0.5 ? 0x35edff : night > 0.5 ? 0xff66ce : 0xffc869)
-    environment.time.value = t
-    environment.sea.value = water
-    environment.space.value = night
-    air.visible = t <= 15
-    air.position.z = 9 * t
-    sea.group.visible = t > 15 && t < 29
-    if (sea.group.visible) sea.update(t)
-    space.group.visible = t >= 29
-    space.planets.rotation.y = (t - 29) * 0.11
-    const motion = sin(t * 1.49)
-    const diveDown = sin(pi * progress(t, 12.75, 16.15)),
-      rise = sin(pi * progress(t, 26.68, 30.03))
-    const sway = motion * (0.73 + 0.38 * water)
-    const bob = 0.39 * cos(0.77 * t) + 0.25 * sin(1.76 * t) + hit * 0.088 * cos(t * 47)
-    craft.group.position.set(sway, bob, 0)
-    craft.group.rotation.set(
-      0.14 * cos(t * 1.37) + 0.48 * (diveDown - rise),
-      pi - 0.096 * cos(t * 1.49),
-      -0.32 * motion,
-      'YXZ',
-    )
-    craft.prop.rotation.z = t * (water > 0.5 ? 15 : 35)
-    craft.pilot.update(t, Math.max(0, t - lastTime), hit > 0.35 || (t > 24 && t < 26) || t > 35 ? 'joy' : 'sit', 2.7)
-    lastTime = t
-    const swing = progress(t, 3.21, 6.88) - progress(t, 17, 20.7) + progress(t, 25.8, 28.5) - progress(t, 31, 34.35)
-    const theta = pi * (1 - swing) + 0.31 * sin(t * 0.71)
-    const distance = 6.44 + 0.43 * sin(t * 0.92) + 0.86 * swing
-    const xOffset = 0.36 * sway
-    camera.position.set(
-      xOffset + sin(theta) * distance,
-      1.26 + 1.2 * swing + 1.96 * diveDown - 1.42 * rise + 0.25 * bob,
-      cos(theta) * distance,
-    )
-    camera.lookAt(xOffset, 0.45 + 0.51 * swing + 0.18 * bob, 0)
-    camera.rotateZ(0.076 * motion + 0.016 * hit * sin(t * 38))
-    camera.aspect = aspect
-    camera.fov = Math.max(50, (Math.atan(0.71 / Math.max(0.16, aspect)) * 360) / pi) + 5 * swing + 7 * hit
-    camera.updateProjectionMatrix()
-    const [lost, pink, sun] = stars
-    const current = progress(t, 7.2, 12)
-    lost.position.set(
-      2.75 * cos(t * 0.84) + 0.76,
-      1.65 + 1.08 * current + 0.39 * sin(t * 2) - 3.05 * progress(t, 12.6, 15),
-      -8 * current,
-    )
-    if (t >= 15) lost.position.set(2.47 + 0.28 * sin(t * 2), -0.24 + 0.17 * sin(t * 3), -1.72)
-    const orbitLift = 1.1 * (sin(pi * progress(t, 26.7, 28.32)) + sin(pi * progress(t, 31.8, 33.74)))
-    lost.position.lerp(new T.Vector3(sway + 1.74, bob + 1.49 + 0.19 * sin(t * 3) + orbitLift, 0.21), release)
-    lost.position.lerp(new T.Vector3(0.14, bob + 2.23, 0.08), home)
-    lost.scale.setScalar(
-      0.6 * (progress(t, 6.3, 7.3) - progress(t, 14.7, 15.1) + progress(t, 20.8, 22.33)) + 0.15 * release,
-    )
-    lost.visible = lost.scale.x > 0.002
-    pink.position.set(-1.63, 1.82 + 0.16 * sin(t * 3), -0.18)
-    sun.position.set(1.63, 1.82 + 0.16 * cos(t * 3), -0.18)
-    for (const [i, star] of stars.entries()) {
-      if (i) {
-        star.visible = home > 0.001
-        star.scale.setScalar(0.69 * home)
-      }
-      star.lookAt(camera.position)
-      star.rotateZ(0.18 * sin(t * 2 + i))
-    }
-    sparkle.position.copy(lost.position)
-    sparkle.intensity = lost.visible ? 2 + 1.5 * sin(t * 3) : 0
-    shower.visible = t > 34.37 && t < 39.1
-    if (shower.visible) {
-      bursts.forEach(({ start, life, dx, dy, dz }, i) => {
-        const age = Math.max(t - start, 0)
-        spark.position.set(dx * age, 2.3 + dy * age - 0.73 * age * age, dz * age)
-        spark.rotation.set(age * 3 + i, age * 7, 0.9 * i + age)
-        const size = 0.075 * progress(age, 0, 0.11) * (1 - progress(age, life - 0.47, life))
-        spark.scale.set(size, 0.46 * size, size * 1.67)
-        spark.updateMatrix()
-        shower.setMatrixAt(i, spark.matrix)
-      })
-      shower.instanceMatrix.needsUpdate = true
-    }
-    fx(t, water, night, hit)
-    const halfHeight = Math.tan((camera.fov * pi) / 360)
-    auditoriumUpdate(intro - outro, t > 25, aspect, 3 * halfHeight)
-    const scale = halfHeight * Math.min(0.86, aspect * 0.7)
-    armrest.scale.setScalar(scale)
-    armrest.position.set(-0.68 * aspect * halfHeight, -halfHeight + scale * (0.045 - 0.21 * (intro - outro)), -1)
-    armrest.rotation.set(0.31, 0.24, 0.07 + 0.02 * motion)
+    craft = skipper(),
+    island = new T.Group(),
+    a = new Art()
+  // Runway at the lake and a lighthouse on the far side of the cloud bank.
+  a.block(0x44caca, 0, -1.17, -36, 85, 0.24, 120)
+  a.block(pine, 0, -0.94, -36, 7, 0.16, 95)
+  for (let i = 0; i < 22; i++) for (const d of [-1, 1]) a.block(cream, d * 2.8, -0.85, -4 * i, 0.19, 0.03, 1.9)
+  a.build(air, false)
+  for (let i = 0; i < 20; i++) {
+    const u = i * 2.4
+    a.ell(cream, cos(u) * 7, -1, sin(u) * 6, 3.4, 1.54, 3.3, 16)
+    a.ell(0xfffbfa, cos(u) * 6, -1.3, sin(u) * 4.8, 2.63, 2.27, 2.35, 16)
   }
-  update(0, 1.6)
-  return { scene, camera, armrest, update }
+  a.ell(0x86cd59, 0, 0.13, 0, 8.4, 1.19, 7.6, 28)
+  for (let i = 0; i < 6; i++) a.disc(i % 2 ? coral : cream, 1.7 + i * 1.13, 1.52 - i * 0.105, 1.13, 1.415 - i * 0.105)
+  a.disc(pine, 8, 1.49, 0.32)
+  a.disc(lamp, 8.83, 0.84, 1.41)
+  a.disc(coral, 10, 1.62, 1.14, 0.08)
+  a.ell(gold, 0, 10.61, 0, 0.24, 0.33, 0.24)
+  for (const d of [-1, 1]) {
+    a.ell(pine, d * 3.7, 2, 1, 1.2, 2.39, 1.2, 14)
+    a.ell(mint, d * 5.5, 1.83, 0, 1, 1.45, 1)
+  }
+  a.build(island, false)
+  scene.add(air, craft.group, island)
+  const mist = scene.fog as T.FogExp2
+  return (t: number) => {
+    const climb = progress(t, 5, 9),
+      approach = progress(t, 17, 24)
+    const cloud = sin(pi * progress(t, 16, 20))
+    mist.density = 0.014 + cloud * 0.151
+    mist.color.setHex(0xfffbf1)
+    const distance = 9 * Math.min(t, 20) + Math.max(0, t - 20) * 2
+    air.position.set(0, -climb * 6, distance)
+    // Rings are centered on the flight path after takeoff.
+    island.position.set(1, -5.1, -218 + distance)
+    const bank = sin(t * 1.49) * climb
+    craft.group.position.set(0.67 * bank, 0.26 * cos(t * 1.9) * climb, 0)
+    craft.group.rotation.set(-0.34 * sin(pi * progress(t, 5, 9)) + 0.084 * bank, pi - 0.12 * bank, -0.32 * bank, 'YXZ')
+    craft.prop.rotation.z = t * 35
+    craft.pilot.update(t, 0, t > 22 ? 'joy' : 'sit', 2)
+    const angle = pi * (1 - progress(t, 4.2, 9)) + 0.22 * sin(t * 0.68)
+    camera.position.set(sin(angle) * 7, 1.04 + 1.4 * climb, cos(angle) * 7)
+    camera.lookAt(0, 0.63 + approach * 0.52, 0)
+    camera.rotateZ(0.055 * bank)
+  }
+}
+
+function dive(scene: T.Scene, camera: T.PerspectiveCamera) {
+  const sea = coralSea(),
+    sub = submarine(),
+    palace = castle(false),
+    singer = whale(),
+    chest = treasure()
+  const glow = new T.PointLight(0xff85df, 85, 11)
+  palace.add(glow)
+  glow.position.set(0, 2, 2.8)
+  const notes = Array.from({ length: 3 }, () => {
+    const a = new Art(),
+      note = new T.Group()
+    a.ell(lamp, 0, 0, 0, 0.155, 0.113, 0.05, 12, 0.39)
+    a.block(lamp, 0.117, 0.23, 0, 0.047, 0.48, 0.04)
+    a.block(lamp, 0.23, 0.427, 0, 0.253, 0.076, 0.041, -0.34)
+    a.build(note, false)
+    scene.add(note)
+    return note
+  })
+  scene.add(sea.group, sub.group, palace, singer.group, chest.group)
+  return (t: number) => {
+    sea.update(t)
+    const arrive = progress(t, 10, 16),
+      song = progress(t, 15, 18),
+      inside = t >= 22
+    const drift = sin(t * 1.35)
+    palace.position.set(1.22, -3.14, inside ? -3 : -46 + 40 * arrive)
+    palace.scale.setScalar(inside ? 2.36 : 1.4)
+    glow.intensity = inside ? 15 : 118 + 39 * sin(t * 2)
+    sub.group.position.set(
+      inside ? -2.58 : -0.23 - 2.24 * arrive + 0.48 * drift,
+      0.24 * drift - (inside ? 0.28 : 0.08),
+      0,
+    )
+    sub.group.rotation.set(0.05 * drift, 0.28 + 0.105 * drift, 0.095 * cos(t * 1.2))
+    sub.rotor.rotation.x = t * 14
+    singer.group.visible = !inside && t > 14
+    singer.group.position.set(8.3 - 6.87 * song, 0.71 + 0.26 * sin(t * 2), 0.22)
+    singer.tail.rotation.z = 0.39 * sin(t * 2.8)
+    notes.forEach((note, i) => {
+      const u = (t * 0.63 + i / 3) % 1
+      note.visible = t > 17 && !inside
+      note.position.set(-0.08 - u, 0.72 + u * 1.86, 0.62)
+      note.rotation.z = 0.32 * sin(t * 4 + i)
+    })
+    chest.group.visible = inside
+    chest.group.position.set(0.79, -1.14, 1.23)
+    chest.group.rotation.z = 0.04 * sin(19 * t) * (1 - progress(t, 24, 25))
+    chest.lid.rotation.x = -1.94 * progress(t, 24, 25.3)
+    const lift = progress(t, 25, 26.6) - 0.68 * progress(t, 30, 32)
+    chest.hat.position.set(0, 0.61 + lift * 1.18, 0.23)
+    chest.hat.scale.setScalar(progress(t, 24.88, 25.64))
+    chest.hat.rotation.y = 0.41 * sin(t * 2)
+    const leave = progress(t, 31, 35)
+    if (inside) sub.group.position.x -= leave * 4
+    const close = progress(t, 22, 26) - progress(t, 30, 34)
+    camera.position.set(0.32 * sin(0.67 * t) + 0.76 * close, 0.68 + 0.72 * close, 6.46 - 1.26 * close + 2.5 * leave)
+    camera.lookAt(inside ? 0.73 * close : 0, inside ? 0.21 + 0.46 * close : 0.34, inside ? 1.26 : 0)
+    camera.rotateZ(0.024 * drift)
+  }
+}
+
+export function createFilm(id: FilmId) {
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(51, 1, 0.08, 310)
+  const room = auditorium(id)
+  const environment = panorama(id === 'sea')
+  const key = new T.DirectionalLight(0xffeacf, 2.4),
+    rim = new T.DirectionalLight(id === 'sea' ? 0x4dfaff : 0xffce9e, 1.9)
+  key.position.set(-4, 8, 6)
+  rim.position.set(4, 5, -5)
+  scene.add(key, rim, new T.HemisphereLight(0xfffaf1, 0xd8caee, 1.67), environment.dome)
+  scene.fog = new T.FogExp2(id === 'sea' ? 0x218cc9 : 0xffe4bb, id === 'sea' ? 0.034 : 0.017)
+  const story = id === 'air' ? flight(scene, camera) : id === 'sea' ? dive(scene, camera) : landStory(scene, camera, id)
+  const duration = films[id].duration
+  function update(t: number, aspect: number, seat?: Snack) {
+    const opening = progress(t, 2.1, 4) - progress(t, duration - 3, duration - 1.2)
+    room.update(t, aspect, opening, seat)
+    if (t < 0) return
+    environment.time.value = t
+    camera.aspect = aspect
+    camera.fov = Math.max(51, (Math.atan(0.762 / aspect) * 360) / pi)
+    camera.updateProjectionMatrix()
+    story(t)
+  }
+  function render(renderer: T.WebGLRenderer) {
+    renderer.info.reset()
+    renderer.setRenderTarget(null)
+    renderer.render(scene, camera)
+    room.render(renderer)
+  }
+  return { id, duration, room, armrest: room.armrest, update, render }
 }

@@ -1,3 +1,5 @@
+import { paintPoster, posterWidth, posterHeight } from './posters.ts'
+import type { FilmId } from './screenings.ts'
 import { fixture, print, palette as p, brass, bulb, type Point } from './fixtureKit.ts'
 import { typeLabel } from './parkLettering.ts'
 
@@ -27,54 +29,11 @@ export const createChair = fixture('Mandarin armchair', (k) => {
   k.ellipse([0.096, 1.518, -0.42], [0.09, 0.024, 0.043], p.leaf, [0, 0, 0.43])
 })
 
-function poster(color: string) {
-  return print(448, 660, (c) => {
-    const gradient = c.createLinearGradient(0, 0, 100, 660)
-    gradient.addColorStop(0, indigo)
-    gradient.addColorStop(0.65, color)
-    gradient.addColorStop(1, plum)
-    c.fillStyle = gradient
-    c.fillRect(0, 0, 448, 660)
-    c.fillStyle = p.paper
-    for (let i = 0; i < 40; i++) {
-      c.beginPath()
-      c.arc(13 + ((i * 71) % 420), 8 + ((i * 89) % 640), 1 + (i % 3), 0, Math.PI * 2)
-      c.fill()
-    }
-    c.font = '700 46px Fredoka'
-    c.textAlign = 'center'
-    c.fillText('STAR', 224, 72)
-    c.font = '700 81px Fredoka'
-    c.fillText('SKIPPER', 224, 144, 415)
-    c.translate(224, 347)
-    c.rotate(-0.27)
-    c.fillStyle = p.butter
-    c.beginPath()
-    for (let i = 0; i < 10; i++) {
-      const radius = i % 2 ? 105 : 180
-      c.lineTo(Math.sin((i * Math.PI) / 5) * radius, -Math.cos((i * Math.PI) / 5) * radius)
-    }
-    c.closePath()
-    c.fill()
-    c.fillStyle = indigo
-    for (const x of [-38, 38]) {
-      c.beginPath()
-      c.arc(x, 0, 13, 0, Math.PI * 2)
-      c.fill()
-    }
-    c.strokeStyle = indigo
-    c.lineWidth = 8
-    c.beginPath()
-    c.arc(0, 20, 23, 0.15, Math.PI - 0.15)
-    c.stroke()
-    c.rotate(0.27)
-    c.fillStyle = p.cream
-    c.font = '700 37px Fredoka'
-    c.fillText('NOW SHOWING', 0, 252)
-  })
+function poster(id: FilmId) {
+  return print(posterWidth, posterHeight, (c) => paintPoster(c, id))
 }
 
-export const createCinema = fixture('Star Skipper 5D Cinema', (k) => {
+export const createCinema = fixture('5D Cinema', (k) => {
   k.box([0, 3.22, 0], [12.64, 6.44, 7.98], indigo, 0.27)
   k.box([0, 6.4, 0], [13, 0.36, 8.28], p.cherry, 0.15)
   k.box([0, 6.61, 0], [13.04, 0.103, 8.33], brass, 0.04)
@@ -82,7 +41,7 @@ export const createCinema = fixture('Star Skipper 5D Cinema', (k) => {
   k.label([0, 3.4, -4.02], 5.25, 0.96, typeLabel('5D Cinema'), [0, Math.PI, 0])
   for (const side of [-1, 1]) {
     k.box([side * 4.27, 3.22, -4.02], [3.26, 4.76, 0.14], brass, 0.084)
-    k.label([side * 4.27, 3.22, -4.1], 3.08, 4.58, poster(side === 1 ? '#0085aa' : '#7352b3'), [0, Math.PI, 0])
+    k.label([side * 4.27, 3.22, -4.1], 3.08, 4.58, poster(side === 1 ? 'sea' : 'dino'), [0, Math.PI, 0])
     for (let i = -5; i <= 5; i++) k.ellipse([i * 0.45, 3.4 + side * 0.79, -4.023], [0.059, 0.059, 0.059], bulb)
   }
   k.box([0, 2.18, 4.01], [11.951, 4.12, 0.12], plum, 0.04)
@@ -99,7 +58,7 @@ export const createCinema = fixture('Star Skipper 5D Cinema', (k) => {
     }
     const x = side * 4.15
     k.box([x, 1.94, 4.14], [2.45, 3.174, 0.234], brass, 0.079)
-    k.label([x, 1.94, 4.262], 2.202, 2.963, poster(side === 1 ? '#0085aa' : '#7352b3'))
+    k.label([x, 1.94, 4.262], 2.202, 2.963, poster(side === 1 ? 'air' : 'candy'))
     k.box([side * 2.027, 0.055, 5.05], [0.052, 0.043, 2.79], p.butter)
     for (let i = 0; i < 3; i++) {
       const z = 4.7 + i * 0.834

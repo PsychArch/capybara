@@ -4,7 +4,9 @@ import { setup } from './render.ts'
 import { createCapybara, type Pose, type Treat } from './characters.ts'
 import { createStations, type Station } from './stations.ts'
 import { createExpress, type Express } from './express.ts'
-import { createFilm, filmDuration } from './film.ts'
+import { createFilm } from './film.ts'
+import { createLobby } from './lobby.ts'
+import { caption, type FilmId, type Snack } from './screenings.ts'
 import { Movement, closestSeat } from './motion.ts'
 import { createCrowd } from './crowd.ts'
 import { park } from './park.ts'
@@ -61,7 +63,10 @@ async function start() {
   const trapeze = createTrapeze(scene, audio)
   const stations = [...createStations(scene), createExpress(scene), slide, bumpers, trapeze]
   const motion = new Movement()
+  const screenings = new Map<FilmId, ReturnType<typeof createFilm>>()
+  const subtitles = get('subtitles')
   let film: ReturnType<typeof createFilm> | undefined,
+    snackSeat: Snack | undefined,
     movieTime = -1
   type Attraction = Station | Express | GlowGrove | Bumpers | Trapeze
   await loading(67, 'Welcoming the guests…')
@@ -153,7 +158,20 @@ async function start() {
   })
   for (const [name, color] of Object.entries(paints))
     get('paints').querySelector<HTMLElement>('.' + name)!.style.setProperty('--paint', color)
-  const choosing = () => flavorMenu.dialog.open || carMenu.dialog.open
+  function screening(id: FilmId) {
+    if (!screenings.has(id)) screenings.set(id, createFilm(id))
+    return screenings.get(id)!
+  }
+  function previewSeats() {
+    const candy = screening('candy')
+    candy.update(-1, cam.aspect)
+    candy.render(renderer)
+  }
+  const lobby = createLobby(playFilm, previewSeats)
+  addEventListener('resize', () => {
+    if (lobby.previewing()) previewSeats()
+  })
+  const choosing = () => flavorMenu.dialog.open || carMenu.dialog.open || lobby.choosing()
   function board(station: Attraction) {
     active = station
     get('hud').classList.add('aboard')
@@ -169,10 +187,29 @@ async function start() {
     hero.setTreat(treat)
     facing = yaw + 0.48
   }
+  function playFilm(id: FilmId, seat?: Snack) {
+    film = screening(id)
+    snackSeat = seat
+    if (treat && treat !== 'ice cream') {
+      hero.setTreat()
+      treat.bucket.position.set(0, 0, 0)
+      treat.bucket.rotation.set(0, 0, 0)
+      film.armrest.add(treat.bucket)
+    }
+    movieTime = 0
+    get('hud').classList.add('watching')
+    keys.clear()
+    audio.film(0, id)
+  }
   function finishFilm() {
     if (treat && treat !== 'ice cream') hero.setTreat(treat)
     movieTime = -1
     audio.film(-1)
+    film = undefined
+    snackSeat = undefined
+    subtitles.hidden = true
+    subtitles.textContent = ''
+    lobby.show()
     get('hud').classList.remove('watching')
     keys.clear()
   }
@@ -211,17 +248,9 @@ async function start() {
         flavorMenu.show()
       }
     } else if (cinema === 'movie') {
-      film ??= createFilm()
-      if (treat && treat !== 'ice cream') {
-        hero.setTreat()
-        treat.bucket.position.set(0, 0, 0)
-        treat.bucket.rotation.set(0, 0, 0)
-        film.armrest.add(treat.bucket)
-      }
-      movieTime = 0
-      get('hud').classList.add('watching')
       keys.clear()
-      audio.film(0)
+      dragging = false
+      lobby.show()
     } else if (seat) {
       waveUntil = -1
       keys.clear()
@@ -621,7 +650,7 @@ async function start() {
     const eatPrompt = treat ? '<kbd>Click</kbd> Eat ' + (treat === 'ice cream' ? treat : treat.flavor + ' popcorn') : ''
     let label = ''
     if (movieTime >= 0) {
-      label = movieTime < 4 ? '<kbd>Space</kbd> Pause <kbd>Esc</kbd> Leave cinema' : ''
+      label = movieTime < 4 ? '<kbd>Space</kbd> Pause <kbd>Esc</kbd> Back to lobby' : ''
     } else if (active === trapeze) {
       label = trapeze.hint()
     } else if (active && 'round' in active) {
@@ -651,7 +680,7 @@ async function start() {
           : phase === 'popping'
             ? 'Popping ' + flavor + ' popcorn…'
             : '<kbd>E</kbd> Pick up ' + flavor + ' popcorn'
-    } else if (cinema === 'movie') label = '<kbd>E</kbd> Watch Star Skipper · 5D Cinema'
+    } else if (cinema === 'movie') label = '<kbd>E</kbd> Enter 5D Cinema'
     else if (closestSeat(p)) label = '<kbd>E</kbd> Sit down'
     else if (treat) label = eatPrompt
     else if (distance(counter, p) < 3.4) label = '<kbd>E</kbd> Get capy ice cream'
@@ -668,13 +697,11 @@ async function start() {
   let wasInside = false
   function advance(dt: number) {
     if (menu.open || choosing()) return
-    if (movieTime >= 0) {
+    if (film) {
       movieTime += dt
-      if (movieTime >= filmDuration) finishFilm()
-      else {
-        audio.film(movieTime)
-        return
-      }
+      if (movieTime >= film.duration) finishFilm()
+      else audio.film(movieTime, film.id)
+      return
     }
     t += dt
     popcorn.machine.step(dt, kernelPop)
@@ -721,12 +748,16 @@ async function start() {
     )
   }
   function draw() {
-    if (movieTime >= 0 && film) {
-      film.update(movieTime, cam.aspect)
+    if (lobby.choosing()) return
+    if (film) {
+      film.update(movieTime, cam.aspect, snackSeat)
+      const line = caption(film.id, movieTime)
+      if (subtitles.textContent !== line) {
+        subtitles.textContent = line
+        subtitles.hidden = !line
+      }
       hints()
-      renderer.info.reset()
-      renderer.setRenderTarget(null)
-      renderer.render(film.scene, film.camera)
+      film.render(renderer)
       return
     }
     water.render(t, quality, p, motion.wet)
@@ -774,6 +805,8 @@ async function start() {
             position: p.toArray(),
             time: t,
             movieTime,
+            film: film?.id,
+            snackSeat,
             seated: motion.seat?.kind,
             airborne: motion.airborne,
             depth: motion.depth,
