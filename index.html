@@ -32,6 +32,7 @@
       <button id="map" title="Park map (Tab)" aria-label="Open park map">
         <canvas width="420" height="420"></canvas><span>N</span>
       </button>
+      <div id="countdown" role="status"></div>
       <div id="prompt" role="status" hidden></div>
       <div id="hints">
         <span><kbd>WASD</kbd> Move</span>
@@ -58,8 +59,15 @@
       <button class="close" aria-label="Close">×</button>
       <h1 id="popcorn-title">Cinema popcorn</h1>
       <p>Choose a flavor</p>
-      <div id="flavors"></div>
-      <button id="pop" disabled>POP!</button>
+      <div id="flavors" class="choices"></div>
+      <button id="pop" class="confirm" disabled>POP!</button>
+    </dialog>
+    <dialog id="bumper-menu" aria-labelledby="bumper-title">
+      <button class="close" aria-label="Close">×</button>
+      <h1 id="bumper-title">Capy Bumpers</h1>
+      <p>Choose your car color</p>
+      <div id="paints" class="choices"></div>
+      <button class="confirm" disabled>Start</button>
     </dialog>
     <dialog id="menu">
       <button class="close" aria-label="Close">×</button>

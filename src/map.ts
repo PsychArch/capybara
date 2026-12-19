@@ -1,6 +1,8 @@
+import { paints } from './bumpers.ts'
 import { island, river, groves, slide, orangeBucket } from './lagoon.ts'
 import {
   beds,
+  bumpers,
   rides,
   shop,
   cinema,
@@ -113,6 +115,25 @@ export function createMaps() {
     c.restore()
   }
   c.save()
+  c.translate(bumpers.x, bumpers.z)
+  c.fillStyle = '#59adaf'
+  c.fillRect(-bumpers.width / 2, -bumpers.depth / 2, bumpers.width, bumpers.depth)
+  draw(0, 0, 5.3, '#fff9e0', 'white')
+  for (const side of [-1, 1]) {
+    c.save()
+    c.translate(side * 2.1, 0)
+    c.rotate(side * 0.33)
+    draw(0, -1.35, 1.1, '#bb7134')
+    c.fillStyle = side < 0 ? paints.Pink : paints.Blue
+    c.beginPath()
+    c.roundRect(-1.92, -0.7, 3.84, 2.1, 0.9)
+    c.fill()
+    c.fillStyle = '#263052'
+    c.fillRect(-2.09, 1.06, 4.18, 0.65)
+    c.restore()
+  }
+  c.restore()
+  c.save()
   c.translate(coaster.x, coaster.z)
   draw(0, 0, 5, '#fff7db', 'white')
   c.fillStyle = '#207976'
@@ -169,16 +190,17 @@ export function createMaps() {
   return {
     small(p: Point, yaw: number) {
       const center = Math.min(56, Math.max(0, p.x - 12))
-      ctx.drawImage(art, 120 + center * 10, 166, 880, 880, 0, 0, 420, 420)
+      const centerZ = Math.min(12, Math.max(4.6, p.z - 16))
+      ctx.drawImage(art, 120 + center * 10, 120 + centerZ * 10, 880, 880, 0, 0, 420, 420)
       const x = ((p.x - center) * 420) / 88,
-        z = ((p.z - 4.6) * 420) / 88
+        z = ((p.z - centerZ) * 420) / 88
       const scale = Math.min(1, 185 / Math.max(0.01, Math.hypot(x, z)))
       player(ctx, 210 + x * scale, 210 + z * scale, yaw, 20)
     },
     large(p: Point, yaw: number) {
       const scale = 7
       const mapX = (x: number) => 280 + x * scale
-      const mapY = (z: number) => 313 + z * scale
+      const mapY = (z: number) => 266 + z * scale
       bc.drawImage(
         art,
         560 - (mapX(0) * 10) / scale,
@@ -199,6 +221,7 @@ export function createMaps() {
         [rides[1].name, mapX(-14), mapY(-9)],
         [rides[2].name, mapX(20), mapY(-14)],
         ['Citrus Rush Coaster', mapX(-27), mapY(11.5)],
+        [bumpers.name, mapX(bumpers.x), mapY(bumpers.z + bumpers.depth / 2 + 1)],
         [cinema.name, mapX(28), mapY(23)],
         ['Capy Creamery', mapX(10), mapY(19)],
         ['Lake Gardens', mapX(fountain.x), mapY(25)],
@@ -210,7 +233,7 @@ export function createMaps() {
         bc.fillStyle = '#713624'
         bc.fillText(name, x, y)
       }
-      for (const r of [...rides, coaster, cinema, slide]) {
+      for (const r of [...rides, coaster, cinema, slide, bumpers]) {
         const { x, z } = offset(r, 0, r.reach)
         bc.beginPath()
         bc.arc(mapX(x), mapY(z), 5, 0, circle)

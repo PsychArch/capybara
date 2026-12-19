@@ -11,7 +11,9 @@ import { park } from './park.ts'
 import { horizon } from './horizon.ts'
 import { occlusion, shadow } from './materials.ts'
 import { clamp, spawn, obstacles, distance, shop, counter, cinemaInteraction, popcornStand, offset } from './layout.ts'
-import { flavors, type Flavor } from './popcorn.ts'
+import { flavors } from './popcorn.ts'
+import { paints, type Paint } from './bumpers.ts'
+import { createBumpers, type Bumpers } from './bumperRide.ts'
 import { createMaps } from './map.ts'
 import { createGlowGrove, type GlowGrove } from './glowGrove.ts'
 import { landing, island } from './lagoon.ts'
@@ -53,11 +55,12 @@ async function start() {
   await loading(41, 'Polishing the carousel…')
   const slide = createGlowGrove(scene)
   const water = waterPlay(scene, audio)
-  const stations = [...createStations(scene), createExpress(scene), slide]
+  const bumpers = createBumpers(scene, audio)
+  const stations = [...createStations(scene), createExpress(scene), slide, bumpers]
   const motion = new Movement()
   let film: ReturnType<typeof createFilm> | undefined,
     movieTime = -1
-  type Attraction = Station | Express | GlowGrove
+  type Attraction = Station | Express | GlowGrove | Bumpers
   await loading(67, 'Welcoming the guests…')
   const crowd = createCrowd(scene)
   const hero = createCapybara(0, 'player'),
@@ -101,27 +104,60 @@ async function start() {
   function nearby() {
     return stations.find((r) => distance(r.entry, p) < 3.18)
   }
-  const flavorMenu = get<HTMLDialogElement>('popcorn')
-  const pop = get<HTMLButtonElement>('pop')
-  let selected: Flavor | undefined
-  const choices = flavors.map((flavor) => {
-    const button = document.createElement('button')
-    button.className = flavor
-    button.appendChild(document.createElement('span')).textContent = flavor
-    button.onclick = () => {
-      selected = flavor
-      choices.forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
-      pop.disabled = false
+  function choiceDialog<T extends string>(id: string, options: readonly T[], confirm: (value: T) => void) {
+    const dialog = get<HTMLDialogElement>(id)
+    const submit = dialog.querySelector<HTMLButtonElement>('.confirm')!
+    const list = dialog.querySelector('.choices')!
+    let selected: T | undefined
+    const choices = options.map((option) => {
+      const button = document.createElement('button')
+      button.className = option
+      button.appendChild(document.createElement('span')).textContent = option
+      button.onclick = () => {
+        selected = option
+        choices.forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
+        submit.disabled = false
+      }
+      list.append(button)
+      return button
+    })
+    dialog.querySelector<HTMLButtonElement>('.close')!.onclick = () => dialog.close()
+    submit.onclick = () => {
+      if (!dialog.open || !selected) return
+      dialog.close()
+      confirm(selected)
     }
-    get('flavors').append(button)
-    return button
-  })
-  flavorMenu.querySelector<HTMLButtonElement>('.close')!.onclick = () => flavorMenu.close()
-  pop.onclick = () => {
-    if (!flavorMenu.open || !selected) return
-    popcorn.start(selected)
-    flavorMenu.close()
+    return {
+      dialog,
+      show() {
+        keys.clear()
+        dragging = false
+        selected = undefined
+        submit.disabled = true
+        choices.forEach((b) => b.setAttribute('aria-pressed', 'false'))
+        dialog.showModal()
+      },
+    }
+  }
+  const flavorMenu = choiceDialog('popcorn', flavors, (flavor) => {
+    popcorn.start(flavor)
     watchingPopper = true
+  })
+  const carMenu = choiceDialog('bumper-menu', Object.keys(paints) as Paint[], (color) => {
+    bumpers.arrive(color)
+    board(bumpers)
+  })
+  for (const [name, color] of Object.entries(paints))
+    get('paints').querySelector<HTMLElement>('.' + name)!.style.setProperty('--paint', color)
+  const choosing = () => flavorMenu.dialog.open || carMenu.dialog.open
+  function board(station: Attraction) {
+    active = station
+    get('hud').classList.add('aboard')
+    startPos.copy(p)
+    rideYaw = ridePitch = 0
+    rideZoom = 1
+    waveUntil = -1
+    hero.setTreat()
   }
   function serve(snack: Treat) {
     audio.effect('treat')
@@ -152,27 +188,19 @@ async function start() {
     const seat = closestSeat(p)
     const cinema = cinemaInteraction(p)
     if (station) {
-      active = station
-      station.arrive()
-      get('hud').classList.add('aboard')
-      startPos.copy(p)
-      audio.effect('board')
-      rideYaw = ridePitch = 0
-      rideZoom = 1
-      waveUntil = -1
-      hero.setTreat()
+      if ('round' in station) carMenu.show()
+      else {
+        station.arrive()
+        audio.effect('board')
+        board(station)
+      }
     } else if (cinema === 'popcorn' && !treat) {
       const serving = popcorn.take()
       if (serving) {
         watchingPopper = false
         serve(serving)
       } else if (popcorn.machine.phase === 'idle') {
-        keys.clear()
-        dragging = false
-        selected = undefined
-        pop.disabled = true
-        choices.forEach((b) => b.setAttribute('aria-pressed', 'false'))
-        flavorMenu.showModal()
+        flavorMenu.show()
       }
     } else if (cinema === 'movie') {
       film ??= createFilm()
@@ -211,6 +239,10 @@ async function start() {
     const station = active
     p.set(station.entry.x, 0, station.entry.z)
     station.reset()
+    if (station === bumpers) {
+      keys.clear()
+      get('countdown').textContent = ''
+    }
     if ('ride' in station) station.ride.passengerView?.(false)
     cam.up.set(0, 1, 0)
     hero.root.rotation.set(0, 0, 0)
@@ -281,7 +313,7 @@ async function start() {
     .querySelectorAll<HTMLButtonElement>('#quality button')
     .forEach((el, i) => (el.onclick = () => setQuality(i)))
   addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || flavorMenu.open) return
+    if (e.altKey || e.ctrlKey || e.metaKey || choosing()) return
     if (e.repeat) {
       if (e.code === 'Tab' || e.code === 'Escape' || e.code === 'Space') e.preventDefault()
       return
@@ -397,10 +429,8 @@ async function start() {
     if (active) rideZoom = clamp(rideZoom + e.deltaY * 0.001, 0.69, 1.8)
     else zoom = clamp(zoom + e.deltaY * 0.004, 2.35, 10.2)
   }
-  function ground(dt: number): Pose {
-    const key = (...binding: string[]) => Number(binding.some((k) => keys.has(k)))
-    const u = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'),
-      v = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp')
+  const key = (...binding: string[]) => Number(binding.some((k) => keys.has(k)))
+  function ground(dt: number, u: number, v: number): Pose {
     const run = key('ShiftLeft', 'ShiftRight')
     if (eatingUntil > 0 && t >= eatingUntil) {
       treat = undefined
@@ -438,6 +468,11 @@ async function start() {
     return waveUntil > t ? 'wave' : 'idle'
   }
   function aboard(r: Attraction): Pose {
+    if ('round' in r) {
+      p.copy(anchor)
+      r.mount.getWorldQuaternion(rotation)
+      return r.round.cars[0].spin > 0.45 ? 'joy' : 'sit'
+    }
     if ('tunnel' in r) {
       p.lerpVectors(startPos, anchor, r.boarding)
       facing = slide.data.yaw + PI
@@ -476,6 +511,11 @@ async function start() {
       cam.position.set(from.x, 2.53, from.z)
       look.set(popcornStand.x, 1.99, popcornStand.z)
       cam.lookAt(look)
+      return
+    }
+    if (active && 'round' in active) {
+      hero.root.visible = !onboard
+      active.camera(cam, look, anchor, onboard, rideYaw, ridePitch, rideZoom)
       return
     }
     const seatedHeight = motion.seat?.kind === 'lounger' ? 1.58 : 1.32
@@ -568,6 +608,10 @@ async function start() {
     let label = ''
     if (movieTime >= 0) {
       label = movieTime < 4 ? '<kbd>Space</kbd> Pause <kbd>Esc</kbd> Leave cinema' : ''
+    } else if (active && 'round' in active) {
+      const countdown = get('countdown')
+      if (countdown.textContent !== active.round.countdown) countdown.textContent = active.round.countdown
+      label = '<kbd>W S</kbd> Drive <kbd>A D</kbd> Steer <kbd>C</kbd> Camera <kbd>Esc</kbd> Exit'
     } else if (active) {
       const waiting = active.phase === 'boarding' || active.phase === 'docking'
       const toggle = '<kbd>C</kbd> ' + (onboard ? 'Outside' : 'Rider view')
@@ -605,7 +649,7 @@ async function start() {
   }
   let wasInside = false
   function advance(dt: number) {
-    if (menu.open || flavorMenu.open) return
+    if (menu.open || choosing()) return
     if (movieTime >= 0) {
       movieTime += dt
       if (movieTime >= filmDuration) finishFilm()
@@ -616,7 +660,9 @@ async function start() {
     }
     t += dt
     popcorn.machine.step(dt, kernelPop)
-    for (const r of stations) r.update(t, dt, cam.position)
+    const u = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'),
+      v = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp')
+    for (const r of stations) r.update(t, dt, cam.position, -u, -v)
     let speed = 0
     if (active === slide && slide.tunnel && !wasInside) onboard = true
     wasInside = active === slide && slide.tunnel
@@ -626,8 +672,8 @@ async function start() {
       if (dt > 0) speed = anchor.distanceTo(p) / dt
       if (active.phase === 'running') exit(true)
     }
-    const pose = active ? aboard(active) : ground(dt)
-    if ((active?.data.kind === 'coaster' || active === slide) && active.boarding >= 0.84)
+    const pose = active ? aboard(active) : ground(dt, u, v)
+    if ((active?.data.kind === 'coaster' || active === slide || active === bumpers) && active.boarding >= 0.84)
       hero.root.quaternion.copy(rotation)
     else hero.root.rotation.y += angleDiff(facing, hero.root.rotation.y) * (1 - Math.exp(-dt * 16))
     audio.train(active?.data.kind === 'coaster' && active.phase === 'riding' ? speed : -1)
@@ -681,7 +727,7 @@ async function start() {
   function animate(now: number) {
     const elapsed = clamp((now - last) * 0.001, 0, 0.15)
     last = now
-    if (!menu.open && !flavorMenu.open) {
+    if (!menu.open && !choosing()) {
       const n = Math.ceil(elapsed * 45)
       for (let i = 0; i < n; i++) advance(elapsed / n)
       draw()
@@ -717,6 +763,7 @@ async function start() {
             rider: onboard,
             tunnel: wasInside,
             active: active?.data.kind,
+            cars: active === bumpers ? bumpers.round.cars : undefined,
             phase: active?.phase,
             quality,
             treat: treat === 'ice cream' ? treat : treat?.flavor,

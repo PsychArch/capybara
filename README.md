@@ -23,6 +23,10 @@ Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu L
 
 At the far side of the lagoon, press **E** by the **Glow Grove** tower. The lift takes you to an enclosed slide with glowing citrus windows. The view switches to the rider camera as you enter the tunnel. Press **C** to switch views or **Esc** to return to the tower. Finish the ride to splash down in the lagoon. The south beach has loungers for a rest.
 
+Head south from **Lake Gardens** between the flower beds to find **Capy Bumpers**. Press **E**, pick a car color and click **Start**. At **Go!**, use **W/S** to drive forward or reverse and **A/D** to steer. The arrow keys work too. Bump another capybara and both cars bounce apart and spin for a moment. Drive as long as you like, then press **Esc** to leave. You can pick a new color every ride.
+
+![Two capybaras bump cars under colorful lights on the lake](screenshots/capy-bumpers.jpg)
+
 Find **Citrus Rush** west of the carousel. Board the front car for a 125-meter ride above the lake. Press **C** for the view down the track.
 
 At the **Popcorn** stand beside the red curtains, press **E** and choose Chocolate, Strawberry or Plain. Press **POP!** to start the machine. When the light turns green, press **E** to pick up your bucket. It will be waiting if you walk away. Take it to your cinema seat or click to eat it in the park.

@@ -333,27 +333,31 @@ h2 {
   background: #209e90;
   color: white;
 }
+#bumper-menu,
 #popcorn {
   padding-inline: clamp(10px, 4vw, 30px);
   background:
     repeating-linear-gradient(90deg, #ed5244 0 24px, #fff4d5 24px 48px) top / 100% 13px no-repeat,
     #fff9e6;
 }
+#bumper-menu h1,
 #popcorn h1 {
   font-size: clamp(22px, 7vw, 34px);
   margin: 6px 0 0;
 }
+#bumper-menu p,
 #popcorn p {
   margin: 7px 0 18px;
 }
+#bumper-menu .close,
 #popcorn .close {
   top: 19px;
 }
-#flavors {
+.choices {
   display: flex;
   gap: 2%;
 }
-#flavors button {
+.choices button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -364,7 +368,7 @@ h2 {
   padding: 12px 0;
   font-size: clamp(12px, 3vw, 17px);
 }
-#flavors button[aria-pressed='true'] {
+.choices button[aria-pressed='true'] {
   background: #fff0bc;
   border-color: var(--coral);
   box-shadow: 0 3px #cd412b;
@@ -404,7 +408,7 @@ h2 {
 #flavors button span {
   order: 1;
 }
-#pop,
+.confirm,
 #resume {
   margin-top: 24px;
   font: 700 20px Fredoka;
@@ -414,12 +418,12 @@ h2 {
   color: white;
   box-shadow: 0 4px #b83c22;
 }
-#pop {
+.confirm {
   width: 72%;
   font-size: 30px;
   letter-spacing: 0.04em;
 }
-#pop:disabled {
+.confirm:disabled {
   opacity: 0.5;
   transform: none;
   cursor: default;
@@ -482,4 +486,30 @@ h2 {
   #hints span:nth-child(5) {
     display: none;
   }
+}
+
+#bumper-menu {
+  background:
+    repeating-conic-gradient(#22626e 0 25%, #fff9e6 0 50%) top / 20px 20px repeat-x,
+    #fff9e6;
+}
+#paints button::before {
+  content: '';
+  width: 2.9em;
+  height: 1.9em;
+  border-radius: 50% 50% 40% 40%;
+  margin: 0.45em 0 0.92em;
+  background: radial-gradient(ellipse at 29% 24%, #fffa 0 9%, transparent 11%), var(--paint);
+  box-shadow: inset 0 -0.25em #0002, 0 0.14em white, 0 0.48em 0 0.12em #263052;
+}
+#countdown {
+  position: absolute;
+  top: 12%;
+  width: 100%;
+  text-align: center;
+  font: 700 clamp(56px, 11vh, 120px)/1 Fredoka;
+  color: var(--milk);
+  -webkit-text-stroke: 0.12em #86354a;
+  paint-order: stroke fill;
+  text-shadow: 0 0.11em #ff6e67;
 }

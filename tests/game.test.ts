@@ -8,6 +8,7 @@ import { slide, waterAt } from '../src/lagoon.ts'
 import { createCrowd } from '../src/crowd.ts'
 import {
   coaster,
+  bumpers,
   cinemaDoor,
   constrain,
   distance,
@@ -21,7 +22,7 @@ import {
 
 test('all stations and both snack counters can be reached on foot', () => {
   const remaining = [
-    ...[...rides, coaster, slide].map((r) => offset(r, 0, r.reach)),
+    ...[...rides, coaster, slide, bumpers].map((r) => offset(r, 0, r.reach)),
     counter,
     popcornCounter,
     cinemaDoor,

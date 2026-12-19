@@ -4,6 +4,7 @@ import { Batch, occlusion, shadow, paving, soil } from './materials.ts'
 import {
   archZ,
   beds,
+  bumpers,
   chairs,
   cinema,
   cinemaLamp,
@@ -73,7 +74,9 @@ export function park(scene: T.Scene) {
           fence.rod(y > 0.5 ? 0xfff0bd : 0x32969c, 0.055, [px, y, pz], [px + dx / n, y, pz + dz / n])
     }
   }
-  rail(-32, 35, 64, 0, 36)
+  const gate = 2.35
+  rail(-32, 35, 32 + bumpers.x - gate, 0, 7)
+  rail(32, 35, bumpers.x + gate - 32, 0, 26)
   rail(-32, 35, 0, -23, 14)
   rail(-32, -1, 0, -14, 8)
   const side = island.bridgeWidth / 2
@@ -290,6 +293,7 @@ export function park(scene: T.Scene) {
     const x = i < 32 ? i * 2 - 31 : (i % 2 ? 1 : -1) * 31.7,
       z = i < 32 ? 35 : 34 - (i - 32)
     if ((x > 30 && Math.abs(z) < 4) || (x < -30 && z < 14) || (x > 30 && z > 6 && z < 23)) continue
+    if (z === 35 && Math.abs(x - bumpers.x) < bumpers.width / 2 + 1) continue
     leaves.add('ball', i % 2 ? 0x6caa48 : 0x92bf39, x, 0.36, z, 1.7, 1.12, 1.37)
     if (i % 3 === 0) garden.add('ball', i % 2 ? 0x337e54 : 0x519e56, x, 0.8, z, 1.09, 3 + rng() * 3, 1.18)
   }

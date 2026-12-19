@@ -8,6 +8,9 @@ export const rides = [
   { kind: 'cups', name: 'Hot Spring Teacups', x: 20, z: -5, yaw: -0.9, reach: 7.8, radius: 7 },
 ] as const
 export const coaster = { kind: 'coaster', name: 'Citrus Rush', x: -30, z: 4, yaw: Math.PI / 2, reach: 4 } as const
+export const bumpers = {
+  kind: 'bumpers', name: 'Capy Bumpers', x: -17, z: 43.5, yaw: Math.PI, reach: 10, width: 20, depth: 16,
+} as const
 export const cinema = { name: '5D Cinema', x: 27.6, z: 15, yaw: -Math.PI / 2, reach: 5.7 }
 export const cinemaDoor = offset(cinema, 0, cinema.reach)
 export const popcornStand = { ...offset(cinema, 4.95, 5.3), yaw: cinema.yaw }
@@ -28,7 +31,7 @@ export const trees = [
   [9.6, 23, 1.1],
   [-11, 28, 0.94],
   [16, 30, 1.22],
-  [-18, 32, 1.08],
+  [-28, 32, 1.08],
   [-25, 29, 1.24],
   [-9, -11, 0.81],
   [29, -11, 1.28],
@@ -41,9 +44,9 @@ export const trees = [
 export const beds = [
   [-7.9, 18, 3.4],
   [9.1, 23, 3.1],
-  [-12, 29, 4.1],
+  [-11, 29, 3.6],
   [17, 30, 4.5],
-  [-24, 31, 5],
+  [-25, 31, 4.7],
   [28, 26, 4.4],
   [-9, -12.2, 2.75],
   [29, -11, 3.7],
