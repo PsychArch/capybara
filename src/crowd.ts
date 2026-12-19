@@ -50,7 +50,7 @@ export function createCrowd(scene: T.Scene) {
       const w = body.height * 0.83
       body.root.add(shadow(shade, 0, 0, w, w * 0.86))
     }
-    if (cone) body.setTreat(true)
+    if (cone) body.setTreat('ice cream')
     scene.add(body.root)
     guests.push({
       body,
@@ -229,7 +229,7 @@ export function createCrowd(scene: T.Scene) {
     stop(-19.48, 9.82),
     stop(-22.24, 12.72, 0, 4, 'wave'),
   ])
-  visit(29, [stop(19.44, 20.16, 0.61), stop(22.43, 21.76, -1.16, 4), stop(19.23, 17.36), stop(18.24, 17.14, -0.9, 3)])
+  visit(29, [stop(18.44, 20.16, 0.61), stop(19.4, 22.16, -1.16, 4), stop(18.63, 17.36), stop(18.24, 17.14, -0.9, 3)])
 
   visit(171, [stop(-25.6, 6.1, -1.28, 6, 'wave'), stop(-25.5, 7.7, 0.61, 4, 'talk')])
   visit(172, [stop(-24.9, 7.6, 0.7, 4, 'talk'), stop(-24.1, 5.7, -0.64, 4)])
@@ -255,8 +255,8 @@ export function createCrowd(scene: T.Scene) {
         g.heading = target.yaw
         g.action = target.action
         g.next = (g.next + 1) % g.tour.length
-        if (target.action === 'eat') g.body.setTreat(true)
-        if (target.action === 'idle') g.body.setTreat(false)
+        if (target.action === 'eat') g.body.setTreat('ice cream')
+        if (target.action === 'idle') g.body.setTreat()
       } else {
         dx = ((target.x - p.x) * g.speed) / d
         dz = ((target.z - p.z) * g.speed) / d

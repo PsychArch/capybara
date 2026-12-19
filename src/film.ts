@@ -353,6 +353,9 @@ export function createFilm() {
     camera = new T.PerspectiveCamera(53, 1, 0.08, 310)
   scene.add(camera)
   const auditoriumUpdate = auditorium(camera)
+  // Keep the player's bucket in the foreground as the view moves through the curtains.
+  const armrest = new T.Group()
+  camera.add(armrest)
   const environment = panorama()
   const air = airCourse(),
     sea = coralSea(),
@@ -484,8 +487,13 @@ export function createFilm() {
       shower.instanceMatrix.needsUpdate = true
     }
     fx(t, water, night, hit)
-    auditoriumUpdate(intro - outro, t > 25, aspect, 3 * Math.tan((camera.fov * pi) / 360))
+    const halfHeight = Math.tan((camera.fov * pi) / 360)
+    auditoriumUpdate(intro - outro, t > 25, aspect, 3 * halfHeight)
+    const scale = halfHeight * Math.min(0.86, aspect * 0.7)
+    armrest.scale.setScalar(scale)
+    armrest.position.set(-0.68 * aspect * halfHeight, -halfHeight + scale * (0.045 - 0.21 * (intro - outro)), -1)
+    armrest.rotation.set(0.31, 0.24, 0.07 + 0.02 * motion)
   }
   update(0, 1.6)
-  return { scene, camera, update }
+  return { scene, camera, armrest, update }
 }

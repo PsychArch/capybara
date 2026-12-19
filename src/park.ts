@@ -6,6 +6,7 @@ import {
   beds,
   chairs,
   cinema,
+  cinemaLamp,
   benches,
   bins,
   carts,
@@ -14,11 +15,13 @@ import {
   random,
   rides,
   pierHalfWidth,
+  popcornStand,
   shop,
   signs,
   trees,
 } from './layout.ts'
 import { createCinema, createChair } from './cinema.ts'
+import { createPopcornStand } from './popcornStand.ts'
 import * as fixtures from './fixtures.ts'
 
 const tau = 2 * Math.PI,
@@ -134,6 +137,9 @@ export function park(scene: T.Scene) {
   }
   place(createCinema(), cinema.x, cinema.z, cinema.yaw)
   shade(cinema.x, cinema.z, 14, 18)
+  const popcorn = createPopcornStand()
+  place(popcorn.root, popcornStand.x, popcornStand.z, popcornStand.yaw)
+  shade(popcornStand.x, popcornStand.z, 3.7, 5.4)
   repeat(createChair, chairs, 1.2)
   repeat(fixtures.createBench, benches, 2.1)
   repeat(fixtures.createLamp, lamps, 1)
@@ -295,7 +301,7 @@ export function park(scene: T.Scene) {
     [-6.1, 10.5, 10.9, 6.3, 6.7],
     [-16, 11.5, -6.1, 10.5, 5.1],
     [10.9, 6.3, 18, 7, 5.1],
-    [21, 21, 18, 7, 5.1],
+    [...cinemaLamp, 18, 7, 5.1],
   ]) {
     const yaw = Math.atan2(z - z2, x2 - x)
     const at = (t: number) => [x + (x2 - x) * t, height - 1.07 * sin(t * Math.PI), z + (z2 - z) * t]
@@ -378,7 +384,8 @@ export function park(scene: T.Scene) {
   )
   dust.frustumCulled = false
   scene.add(dust)
-  return (time: number) => {
+  function draw(time: number) {
+    popcorn.draw()
     wind.value = time
     balloons.forEach((v, i) => {
       v.rotation.z = 0.063 * Math.sin(time * 0.88 + i)
@@ -392,4 +399,5 @@ export function park(scene: T.Scene) {
     }
     petals.attributes.position.needsUpdate = true
   }
+  return { draw, popcorn }
 }

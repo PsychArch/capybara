@@ -1,7 +1,7 @@
 import './style.css'
 import * as T from 'three'
 import { setup } from './render.ts'
-import { createCapybara, type Pose } from './characters.ts'
+import { createCapybara, type Pose, type Treat } from './characters.ts'
 import { createStations, type Station } from './stations.ts'
 import { createExpress, type Express } from './express.ts'
 import { createFilm, filmDuration } from './film.ts'
@@ -10,7 +10,8 @@ import { createCrowd } from './crowd.ts'
 import { park } from './park.ts'
 import { horizon } from './horizon.ts'
 import { occlusion, shadow } from './materials.ts'
-import { clamp, spawn, obstacles, distance, shop, counter, cinemaDoor, offset } from './layout.ts'
+import { clamp, spawn, obstacles, distance, shop, counter, cinemaInteraction, popcornStand, offset } from './layout.ts'
+import { flavors, type Flavor } from './popcorn.ts'
 import { createMaps } from './map.ts'
 import { createGlowGrove, type GlowGrove } from './glowGrove.ts'
 import { landing, island } from './lagoon.ts'
@@ -48,6 +49,7 @@ async function start() {
   await loading(17, 'Planting the mandarin trees…')
   const sky = horizon(scene)
   const world = park(scene)
+  const { popcorn } = world
   await loading(41, 'Polishing the carousel…')
   const slide = createGlowGrove(scene)
   const water = waterPlay(scene, audio)
@@ -75,7 +77,8 @@ async function start() {
     zoom = 4.98,
     facing = PI,
     muted = false,
-    treat = false
+    watchingPopper = false
+  let treat: Treat | undefined
   let active: Attraction | undefined,
     waveUntil = -1,
     splashUntil = -1,
@@ -98,7 +101,36 @@ async function start() {
   function nearby() {
     return stations.find((r) => distance(r.entry, p) < 3.18)
   }
+  const flavorMenu = get<HTMLDialogElement>('popcorn')
+  const pop = get<HTMLButtonElement>('pop')
+  let selected: Flavor | undefined
+  const choices = flavors.map((flavor) => {
+    const button = document.createElement('button')
+    button.className = flavor
+    button.appendChild(document.createElement('span')).textContent = flavor
+    button.onclick = () => {
+      selected = flavor
+      choices.forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
+      pop.disabled = false
+    }
+    get('flavors').append(button)
+    return button
+  })
+  flavorMenu.querySelector<HTMLButtonElement>('.close')!.onclick = () => flavorMenu.close()
+  pop.onclick = () => {
+    if (!flavorMenu.open || !selected) return
+    popcorn.start(selected)
+    flavorMenu.close()
+    watchingPopper = true
+  }
+  function serve(snack: Treat) {
+    audio.effect('treat')
+    treat = snack
+    hero.setTreat(treat)
+    facing = yaw + 0.48
+  }
   function finishFilm() {
+    if (treat && treat !== 'ice cream') hero.setTreat(treat)
     movieTime = -1
     audio.film(-1)
     get('hud').classList.remove('watching')
@@ -118,6 +150,7 @@ async function start() {
     motion.stop()
     const station = nearby()
     const seat = closestSeat(p)
+    const cinema = cinemaInteraction(p)
     if (station) {
       active = station
       station.arrive()
@@ -127,9 +160,28 @@ async function start() {
       rideYaw = ridePitch = 0
       rideZoom = 1
       waveUntil = -1
-      hero.setTreat(false)
-    } else if (distance(p, cinemaDoor) < 3) {
+      hero.setTreat()
+    } else if (cinema === 'popcorn' && !treat) {
+      const serving = popcorn.take()
+      if (serving) {
+        watchingPopper = false
+        serve(serving)
+      } else if (popcorn.machine.phase === 'idle') {
+        keys.clear()
+        dragging = false
+        selected = undefined
+        pop.disabled = true
+        choices.forEach((b) => b.setAttribute('aria-pressed', 'false'))
+        flavorMenu.showModal()
+      }
+    } else if (cinema === 'movie') {
       film ??= createFilm()
+      if (treat && treat !== 'ice cream') {
+        hero.setTreat()
+        treat.bucket.position.set(0, 0, 0)
+        treat.bucket.rotation.set(0, 0, 0)
+        film.armrest.add(treat.bucket)
+      }
       movieTime = 0
       get('hud').classList.add('watching')
       keys.clear()
@@ -143,11 +195,8 @@ async function start() {
       pitch = seat.kind === 'lounger' ? 0.07 : 0.038
       audio.effect('sit')
     } else if (distance(p, counter) < 3.4 && !treat) {
-      audio.effect('treat')
-      treat = true
-      hero.setTreat(true)
+      serve('ice cream')
       serveUntil = t + 1.75
-      facing = atan(cam.position.x - p.x, cam.position.z - p.z) + 0.48
     }
   }
   function eat() {
@@ -182,7 +231,7 @@ async function start() {
       water.splash(p, t, 1.92)
     }
     hero.root.rotation.y = facing
-    hero.setTreat(treat && !motion.wet)
+    hero.setTreat(motion.wet ? undefined : treat)
     audio.train(-1)
     audio.effect('leave')
   }
@@ -232,7 +281,7 @@ async function start() {
     .querySelectorAll<HTMLButtonElement>('#quality button')
     .forEach((el, i) => (el.onclick = () => setQuality(i)))
   addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.altKey || e.ctrlKey || e.metaKey || flavorMenu.open) return
     if (e.repeat) {
       if (e.code === 'Tab' || e.code === 'Escape' || e.code === 'Space') e.preventDefault()
       return
@@ -264,6 +313,7 @@ async function start() {
       return
     }
     if (e.code === 'Space') {
+      watchingPopper = false
       e.preventDefault()
       if (!active && eatingUntil < t) {
         if (motion.wet) {
@@ -302,6 +352,7 @@ async function start() {
       rideYaw = ridePitch = 0
     }
     if (e.code === 'KeyF' && !active && eatingUntil < t && !motion.airborne) {
+      watchingPopper = false
       const target = water.greet(p, t) ?? crowd.wave(p)
       waveUntil = t + 1.68
       audio.effect('wave')
@@ -322,6 +373,7 @@ async function start() {
   canvas.oncontextmenu = (e) => e.preventDefault()
   canvas.onpointermove = (e) => {
     if (!dragging) return
+    watchingPopper = false
     travel += Math.abs(e.movementX) + Math.abs(e.movementY)
     if (active) {
       rideYaw -= e.movementX * 0.006
@@ -341,6 +393,7 @@ async function start() {
   canvas.onwheel = (e) => {
     e.preventDefault()
     if (movieTime >= 0) return
+    watchingPopper = false
     if (active) rideZoom = clamp(rideZoom + e.deltaY * 0.001, 0.69, 1.8)
     else zoom = clamp(zoom + e.deltaY * 0.004, 2.35, 10.2)
   }
@@ -350,8 +403,8 @@ async function start() {
       v = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp')
     const run = key('ShiftLeft', 'ShiftRight')
     if (eatingUntil > 0 && t >= eatingUntil) {
-      treat = false
-      hero.setTreat(false)
+      treat = undefined
+      hero.setTreat()
       eatingUntil = -1
     }
     if (t < eatingUntil) return motion.seat ? 'sitEat' : 'eat'
@@ -361,7 +414,7 @@ async function start() {
     const wet = motion.wet
     motion.step(p, dt, x, z, !!run)
     if (wet !== motion.wet) {
-      hero.setTreat(treat && !motion.wet)
+      hero.setTreat(motion.wet ? undefined : treat)
       if (motion.wet) water.splash(p, t, jumping ? 1.43 : 0.58)
     }
     if (motion.wet) {
@@ -375,6 +428,7 @@ async function start() {
     if (motion.seat) return waveUntil > t ? 'sitWave' : 'sit'
     if (jumping && !motion.airborne) audio.effect('land')
     if (u || v) {
+      watchingPopper = false
       facing = atan(x, z)
       waveUntil = -1
     }
@@ -416,6 +470,14 @@ async function start() {
     return r.phase === 'riding' && sin(t * 1.7) > 0.15 ? 'joy' : 'sit'
   }
   function camera() {
+    hero.root.visible = !watchingPopper
+    if (watchingPopper) {
+      const from = offset(popcornStand, 0, Math.max(3.05, 3.2 / cam.aspect))
+      cam.position.set(from.x, 2.53, from.z)
+      look.set(popcornStand.x, 1.99, popcornStand.z)
+      cam.lookAt(look)
+      return
+    }
     const seatedHeight = motion.seat?.kind === 'lounger' ? 1.58 : 1.32
     const h = motion.wet ? (motion.tube ? 1.28 : 1.12) : motion.seat ? seatedHeight : 1.9 + (active ? 0 : p.y * 0.41)
     let d = motion.seat ? Math.min(zoom, 4.05) : zoom
@@ -501,6 +563,8 @@ async function start() {
   }
   function hints() {
     const station = nearby()
+    const cinema = cinemaInteraction(p)
+    const eatPrompt = treat ? '<kbd>Click</kbd> Eat ' + (treat === 'ice cream' ? treat : treat.flavor + ' popcorn') : ''
     let label = ''
     if (movieTime >= 0) {
       label = movieTime < 4 ? '<kbd>Space</kbd> Pause <kbd>Esc</kbd> Leave cinema' : ''
@@ -515,11 +579,19 @@ async function start() {
     } else if (motion.wet)
       label = '<kbd>E</kbd> ' + (motion.tube ? 'Leave tube' : 'Float in tube') + ' <kbd>Space</kbd> Splash'
     else if (t < eatingUntil || motion.airborne) label = ''
-    else if (motion.seat) label = '<kbd>E</kbd> Stand up' + (treat ? ' <kbd>Click</kbd> Eat ice cream' : '')
+    else if (motion.seat) label = '<kbd>E</kbd> Stand up' + (eatPrompt ? ' ' + eatPrompt : '')
     else if (station) label = '<kbd>E</kbd> Ride ' + station.data.name
-    else if (distance(p, cinemaDoor) < 3) label = '<kbd>E</kbd> Watch Star Skipper · 5D Cinema'
+    else if (cinema === 'popcorn' && !treat) {
+      const { phase, flavor } = popcorn.machine
+      label =
+        phase === 'idle'
+          ? '<kbd>E</kbd> Make popcorn'
+          : phase === 'popping'
+            ? 'Popping ' + flavor + ' popcorn…'
+            : '<kbd>E</kbd> Pick up ' + flavor + ' popcorn'
+    } else if (cinema === 'movie') label = '<kbd>E</kbd> Watch Star Skipper · 5D Cinema'
     else if (closestSeat(p)) label = '<kbd>E</kbd> Sit down'
-    else if (treat) label = '<kbd>Click</kbd> Eat ice cream'
+    else if (treat) label = eatPrompt
     else if (distance(counter, p) < 3.4) label = '<kbd>E</kbd> Get capy ice cream'
     if (label !== prevPrompt) {
       get('hud').classList.toggle('swimming', motion.wet)
@@ -528,9 +600,12 @@ async function start() {
       prevPrompt = label
     }
   }
+  function kernelPop() {
+    if (distance(p, popcornStand) < 10) audio.effect('pop')
+  }
   let wasInside = false
   function advance(dt: number) {
-    if (menu.open) return
+    if (menu.open || flavorMenu.open) return
     if (movieTime >= 0) {
       movieTime += dt
       if (movieTime >= filmDuration) finishFilm()
@@ -540,6 +615,7 @@ async function start() {
       }
     }
     t += dt
+    popcorn.machine.step(dt, kernelPop)
     for (const r of stations) r.update(t, dt, cam.position)
     let speed = 0
     if (active === slide && slide.tunnel && !wasInside) onboard = true
@@ -561,7 +637,7 @@ async function start() {
     water.tick(t, dt, cam.position, p, motion.wet, motion.tube)
     hero.setWet(motion.depth)
     hero.update(t, dt, pose, 0)
-    foot.visible = !motion.wet && ((!active && !motion.seat) || p.y < 0.2)
+    foot.visible = !watchingPopper && !motion.wet && ((!active && !motion.seat) || p.y < 0.2)
     const size = motion.airborne ? 1 - 0.34 * p.y : 1
     foot.scale.set(1.37 * size, 1.25 * size, 1)
     foot.position.set(p.x, 0.032, p.z)
@@ -590,7 +666,7 @@ async function start() {
       return
     }
     water.render(t, quality, p, motion.wet)
-    world(t)
+    world.draw(t)
     sky(t, cam, quality > 0 && !(wasInside && onboard))
     map.small(p, bearing())
     hints()
@@ -605,7 +681,7 @@ async function start() {
   function animate(now: number) {
     const elapsed = clamp((now - last) * 0.001, 0, 0.15)
     last = now
-    if (!menu.open) {
+    if (!menu.open && !flavorMenu.open) {
       const n = Math.ceil(elapsed * 45)
       for (let i = 0; i < n; i++) advance(elapsed / n)
       draw()
@@ -616,6 +692,7 @@ async function start() {
     Object.assign(window, {
       parkTest: {
         go(x: number, z: number, heading = 0, tilt = 0.043, dist = 5.15) {
+          watchingPopper = false
           motion.stand(p)
           motion.stop()
           p.set(x, 0, z)
@@ -642,7 +719,9 @@ async function start() {
             active: active?.data.kind,
             phase: active?.phase,
             quality,
-            treat,
+            treat: treat === 'ice cream' ? treat : treat?.flavor,
+            popcorn: popcorn.machine.phase,
+            atSeat: !!film?.armrest.children.length,
             muted,
             prompt: prevPrompt,
             calls: renderer.info.render.calls,

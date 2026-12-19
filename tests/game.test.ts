@@ -6,10 +6,26 @@ import { createCapybara } from '../src/characters.ts'
 import { createStations, nextSeat } from '../src/stations.ts'
 import { slide, waterAt } from '../src/lagoon.ts'
 import { createCrowd } from '../src/crowd.ts'
-import { coaster, cinemaDoor, constrain, distance, rides, offset, spawn, counter, obstacles } from '../src/layout.ts'
+import {
+  coaster,
+  cinemaDoor,
+  constrain,
+  distance,
+  rides,
+  offset,
+  spawn,
+  counter,
+  popcornCounter,
+  obstacles,
+} from '../src/layout.ts'
 
-test('all stations and the snack counter can be reached on foot', () => {
-  const remaining = [...[...rides, coaster, slide].map((r) => offset(r, 0, r.reach)), counter, cinemaDoor]
+test('all stations and both snack counters can be reached on foot', () => {
+  const remaining = [
+    ...[...rides, coaster, slide].map((r) => offset(r, 0, r.reach)),
+    counter,
+    popcornCounter,
+    cinemaDoor,
+  ]
   const pending = [spawn],
     seen = new Set<string>()
   while (pending.length && remaining.length) {
@@ -110,9 +126,9 @@ test('the avenue leads onto the bridge and its side rails stop lateral movement'
 
 test('the player can pick up a cone, eat and return to walking', () => {
   const hero = createCapybara(0, 'player')
-  hero.setTreat(true)
+  hero.setTreat('ice cream')
   for (let i = 0; i < 150; i++) hero.update(i / 60, 1 / 60, i < 128 ? 'eat' : 'walk', 2)
-  hero.setTreat(false)
+  hero.setTreat()
   hero.root.updateMatrixWorld()
   hero.root.traverse((o) => assert.ok(o.matrixWorld.elements.every(Number.isFinite)))
 })

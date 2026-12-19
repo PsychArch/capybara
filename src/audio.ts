@@ -2,7 +2,7 @@ import { river, landing } from './lagoon.ts'
 import { filmDuration } from './film.ts'
 import { counter, fountain, type Point, random, rides } from './layout.ts'
 
-type Effect = 'splash' | 'bell' | 'jump' | 'land' | 'sit' | 'wave' | 'eat' | 'treat' | 'board' | 'leave'
+type Effect = 'pop' | 'splash' | 'bell' | 'jump' | 'land' | 'sit' | 'wave' | 'eat' | 'treat' | 'board' | 'leave'
 type Voice = { point: Point; radius: number; volume: number; gain: GainNode; pan: StereoPannerNode }
 type Clip = ReturnType<AudioBuffer['getChannelData']>
 const sr = 16000
@@ -350,6 +350,13 @@ export class ParkAudio {
       }),
     )
     this.effects.set(
+      'pop',
+      render(0.076, (b) => {
+        note(b, 0, 360, 1060, 0.062, 0.24, 0.001, 5)
+        note(b, 0, 1760, 580, 0.024, 0.11, 0.001, 6)
+      }),
+    )
+    this.effects.set(
       'splash',
       render(0.69, (b) => {
         noise(b, 913, 0.62, 0.48)
@@ -481,7 +488,7 @@ export class ParkAudio {
     source.start()
   }
   effect(name: Effect) {
-    this.play(name)
+    this.play(name, name === 'pop' ? 0.7 + Math.random() * 0.65 : 1)
   }
   update(
     timeSeconds: number,

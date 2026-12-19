@@ -333,6 +333,78 @@ h2 {
   background: #209e90;
   color: white;
 }
+#popcorn {
+  padding-inline: clamp(10px, 4vw, 30px);
+  background:
+    repeating-linear-gradient(90deg, #ed5244 0 24px, #fff4d5 24px 48px) top / 100% 13px no-repeat,
+    #fff9e6;
+}
+#popcorn h1 {
+  font-size: clamp(22px, 7vw, 34px);
+  margin: 6px 0 0;
+}
+#popcorn p {
+  margin: 7px 0 18px;
+}
+#popcorn .close {
+  top: 19px;
+}
+#flavors {
+  display: flex;
+  gap: 2%;
+}
+#flavors button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  background: white;
+  border: 3px solid #f4d49f;
+  border-radius: 19px;
+  padding: 12px 0;
+  font-size: clamp(12px, 3vw, 17px);
+}
+#flavors button[aria-pressed='true'] {
+  background: #fff0bc;
+  border-color: var(--coral);
+  box-shadow: 0 3px #cd412b;
+}
+#flavors button::before {
+  content: '';
+  display: block;
+  width: 1.18em;
+  height: 1.18em;
+  margin: 0.65em auto 0;
+  border-radius: 50%;
+  background: currentColor;
+  color: #ffbd39;
+  box-shadow:
+    -1em 0,
+    -0.58em -0.56em,
+    0.26em -0.72em,
+    1em -0.21em,
+    0.55em 0.21em;
+}
+#flavors .Chocolate::before {
+  color: #8e452b;
+}
+#flavors .Strawberry::before {
+  color: #ff7194;
+}
+#flavors button::after {
+  content: '';
+  display: block;
+  width: 3.4em;
+  height: 2.6em;
+  margin: 0 auto 0.62em;
+  background: repeating-linear-gradient(90deg, #ed5244 0 14.3%, #fff4d5 14.3% 28.6%);
+  border-block: 0.19em solid #b43636;
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+}
+#flavors button span {
+  order: 1;
+}
+#pop,
 #resume {
   margin-top: 24px;
   font: 700 20px Fredoka;
@@ -341,6 +413,16 @@ h2 {
   background: var(--coral);
   color: white;
   box-shadow: 0 4px #b83c22;
+}
+#pop {
+  width: 72%;
+  font-size: 30px;
+  letter-spacing: 0.04em;
+}
+#pop:disabled {
+  opacity: 0.5;
+  transform: none;
+  cursor: default;
 }
 #parkmap canvas {
   width: 100%;

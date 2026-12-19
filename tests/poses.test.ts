@@ -5,7 +5,7 @@ import { createCapybara, jumpDuration, landingDuration, type Pose } from '../src
 
 function playerRig() {
   const player = createCapybara(0, 'player')
-  player.setTreat(true)
+  player.setTreat('ice cream')
   const mesh = player.root.getObjectByProperty('isSkinnedMesh', true) as T.SkinnedMesh
   const { 0: body, 1: head, 9: freeElbow, 14: leftAnkle, 15: rightAnkle } = mesh.skeleton.bones
   const cone = body.children.find((o) => o instanceof T.Group)!

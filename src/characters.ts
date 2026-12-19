@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { Flavor } from './popcorn.ts'
 import {
   Breton,
   Cloth,
@@ -14,6 +15,7 @@ import {
   Waffle,
 } from './character-sculpt.ts'
 
+export type Treat = 'ice cream' | { flavor: Flavor; bucket: T.Group }
 export type Pose =
   | 'idle'
   | 'swim'
@@ -595,7 +597,7 @@ export function createCapybara(seed: number, role: Role = 'guest') {
     wetMaterial.color.setRGB(1 - 0.25 * depth, 1 - 0.25 * depth, 1 - 0.19 * depth)
     skinned.material = depth > 0 ? wetMaterial : dollMaterial
   }
-  let cone: T.Group | undefined
+  let cone: T.Group | undefined, held: T.Group | undefined
   let last = -Infinity,
     step = phase,
     prev: Pose = 'idle',
@@ -607,19 +609,17 @@ export function createCapybara(seed: number, role: Role = 'guest') {
     previousZ = 0,
     standingUp = false,
     carried = false
-  function setTreat(visible: boolean) {
-    if (visible && !cone) {
-      cone = createCone()
-      body.add(cone)
-    }
-    if (cone) cone.visible = visible
+  function setTreat(treat?: Treat) {
+    held?.removeFromParent()
+    held = treat === 'ice cream' ? (cone ??= createCone()) : treat?.bucket
+    if (held) body.add(held)
   }
   function update(t: number, dt: number, pose: Pose, distance: number) {
-    const fresh = pose !== prev || !!cone?.visible !== carried
+    const fresh = pose !== prev || !!held !== carried
     if (!fresh && t >= last && distance > 10 && t - last < (distance > 23 ? 0.12 : 0.055)) return
     if (fresh) {
       if (pose !== prev) gesture = t
-      carried = !!cone?.visible
+      carried = !!held
       if (t - last < 0.18 && distance < 14) {
         transition = t
         standingUp = isSeated(prev) && !isSeated(pose)
@@ -712,7 +712,7 @@ export function createCapybara(seed: number, role: Role = 'guest') {
       bones[Leg + i].rotation.x = thigh - lean
       bones[Knee + i].rotation.x = knee
       bones[Ankle + i].rotation.x = sitting ? 0.09 : -thigh - knee + 0.13 * passing + (0.51 - f * 0.24) * tuck
-      const holding = i === 0 && cone?.visible
+      const holding = i === 0 && held
       if (swimming) {
         const stroke = paddle + i * Math.PI
         bones[Leg + i].rotation.x = 0.32 + 0.38 * sin(stroke)
@@ -725,7 +725,8 @@ export function createCapybara(seed: number, role: Role = 'guest') {
         )
         elbow.rotation.set(-0.45 + 0.36 * cos(stroke), 0, 0)
       } else if (holding) {
-        arm.rotation.set(-1.06 - sip * 0.156 - lean, -0.18 + sip * 0.584, -0.17 * tuck, 'YXZ')
+        const bucketLift = held !== cone ? 0.34 * (1 - sip) : 0
+        arm.rotation.set(-1.06 - bucketLift - sip * 0.156 - lean, -0.18 + sip * 0.584, -0.17 * tuck, 'YXZ')
         elbow.rotation.set(-0.32, 0, 0)
       } else if (pose === 'jump' || pose === 'land') {
         arm.rotation.set(-0.07 - 0.39 * tuck - 0.71 * absorb, 0, f * (0.09 + 1.65 * tuck + 0.51 * absorb), 'ZXY')
@@ -757,7 +758,7 @@ export function createCapybara(seed: number, role: Role = 'guest') {
         body.position.z += (previousZ - body.position.z) * blend
       }
     }
-    if (cone?.visible) {
+    if (held) {
       const arm = bones[Arm],
         elbow = bones[Elbow]
       palm
@@ -766,9 +767,15 @@ export function createCapybara(seed: number, role: Role = 'guest') {
         .add(elbow.position)
         .applyQuaternion(arm.quaternion)
         .add(arm.position)
-      cone.position.copy(palm)
-      cone.position.y -= 0.054
-      cone.rotation.set(0.37 + sip * 0.55 - body.rotation.x, -0.05, 0.03)
+      held.position.copy(palm)
+      if (held === cone) {
+        held.position.y -= 0.054
+        held.rotation.set(0.37 + sip * 0.55 - body.rotation.x, -0.05, 0.03)
+      } else {
+        held.position.x -= 0.13 * (1 - sip)
+        held.position.z += 0.09
+        held.rotation.set(0.08 + sip * 0.56 - body.rotation.x, -0.35, 0.04)
+      }
     }
   }
   update(0, 0, 'idle', d.player ? 0 : 35)

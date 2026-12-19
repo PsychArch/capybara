@@ -1,5 +1,16 @@
 import { island, river, groves, slide, orangeBucket } from './lagoon.ts'
-import { beds, rides, shop, cinema, coaster, fountain, pierHalfWidth, type Point, offset } from './layout.ts'
+import {
+  beds,
+  rides,
+  shop,
+  cinema,
+  popcornStand,
+  coaster,
+  fountain,
+  pierHalfWidth,
+  type Point,
+  offset,
+} from './layout.ts'
 
 const circle = Math.PI * 2
 export function createMaps() {
@@ -119,6 +130,15 @@ export function createMaps() {
   c.textAlign = 'center'
   c.font = '700 4.8px Fredoka'
   c.fillText('5D', cinema.x, cinema.z + 1.51)
+  c.save()
+  c.translate(popcornStand.x, popcornStand.z)
+  draw(0, 0, 2.36, '#fff9e0', 'white', 0.32)
+  for (let i = -2; i <= 2; i++) {
+    c.fillStyle = i % 2 ? 'white' : '#dc392e'
+    c.fillRect(i * 0.53 - 0.27, -0.63, 0.54, 2.23)
+    draw(i * 0.53, -0.83 - (i % 2 ? 0.27 : 0), 0.55, '#ffb62b')
+  }
+  c.restore()
   draw(shop.x, shop.z, 4.8, '#fff9e0', 'white')
   c.fillStyle = '#ce7226'
   c.beginPath()

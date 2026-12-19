@@ -10,6 +10,12 @@ export const rides = [
 export const coaster = { kind: 'coaster', name: 'Citrus Rush', x: -30, z: 4, yaw: Math.PI / 2, reach: 4 } as const
 export const cinema = { name: '5D Cinema', x: 27.6, z: 15, yaw: -Math.PI / 2, reach: 5.7 }
 export const cinemaDoor = offset(cinema, 0, cinema.reach)
+export const popcornStand = { ...offset(cinema, 4.95, 5.3), yaw: cinema.yaw }
+export const popcornCounter = offset(popcornStand, 0, 1.75)
+export function cinemaInteraction(p: Point) {
+  if (distance(p, cinemaDoor) < 3) return 'movie'
+  if (distance(p, popcornCounter) < 2.1) return 'popcorn'
+}
 export const shop = { x: 11.4, z: 12, yaw: -0.82 }
 export function offset(c: Point & { yaw: number }, x: number, z: number) {
   return { x: c.x + x * Math.cos(c.yaw) + z * Math.sin(c.yaw), z: c.z + z * Math.cos(c.yaw) - x * Math.sin(c.yaw) }
@@ -77,6 +83,7 @@ export const seatedVisitors = [
   [3, 47, -0.49, 0],
   [8, 46, 0.49, 0],
 ]
+export const cinemaLamp = [20.6, 22.65]
 export const lamps = [
   [-5.8, 21.3],
   [7.22, 21.8],
@@ -88,7 +95,7 @@ export const lamps = [
   [12, -14.5],
   [-16, 11.5],
   [-24, 24],
-  [21, 21],
+  cinemaLamp,
   [-25.4, 10.4],
   [-25.4, -1.3],
   [18, 7],
@@ -154,6 +161,7 @@ for (let z = -5.3; z <= 5.4; z += 0.9) {
     { x: cinema.x + 1.85, z: cinema.z + z, r: 2.25, h: 9 },
   )
 }
+for (const x of [-0.93, 0, 0.93]) obstacles.push({ ...offset(popcornStand, x, 0), r: 0.86, h: 3.36 })
 obstacles.push({ ...fountain, r: 3.55, h: 3.75 })
 for (const r of rides.slice(1)) obstacles.push({ x: r.x, z: r.z, r: r.radius, h: 12 })
 for (let i = -4; i <= 4; i++) obstacles.push({ ...offset(shop, i, 0), r: 2.75, h: 7 })
