@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Vector3 } from 'three'
-import { constrain, distance, flying, practiceArea, practice, promenade } from '../src/layout.ts'
+import { constrain, distance, flying, practiceArea, practice, bumpers, offset, archZ, trapezeDeck, popcornCounter } from '../src/layout.ts'
 import { grip, high, launchHeight, liftX, low, overhead, podium, TrapezeRun } from '../src/trapeze.ts'
 import { createCapybara } from '../src/characters.ts'
 
@@ -12,8 +12,11 @@ function ropeLength(run: TrapezeRun, rig: typeof high) {
   return Math.hypot(paws.x - rig.x - grip.reach, paws.y + overhead - grip.height - rig.y)
 }
 
-test('walk straight from the park to practice, across to the ladder, and back out', () => {
-  const p = at(promenade)
+test('walk from popcorn past bumpers to practice, the ladder and back inside the gate', () => {
+  const p = at(popcornCounter)
+  const cars = offset(bumpers, 0, bumpers.reach)
+  assert.ok(bumpers.z + bumpers.depth / 2 < archZ && trapezeDeck.back < archZ)
+  assert.ok(Math.abs(bumpers.x + bumpers.width / 2 - trapezeDeck.left) < 1)
   function walk(x: number, z: number, steps: number) {
     for (let i = 0; i < steps; i++) {
       p.x += x
@@ -21,7 +24,12 @@ test('walk straight from the park to practice, across to the ladder, and back ou
       constrain(p)
     }
   }
-  walk(0, 0.1, 160)
+  walk(-0.05, 0, 22)
+  walk(0, 0.05, 111)
+  walk(-0.05, 0, 19)
+  assert.ok(distance(p, cars) < 0.01)
+  walk(0.1, 0, 145)
+  walk(0, 0.1, 55)
   assert.ok(distance(p, practice) < 0.01)
   walk(0.1, 0, 64)
   assert.ok(distance(p, flying) < 0.01)
@@ -30,8 +38,9 @@ test('walk straight from the park to practice, across to the ladder, and back ou
   walk(0.1, 0, 70)
   assert.ok(p.x < practiceArea.right)
   p.copy(at(practice))
-  walk(0, -0.1, 160)
-  assert.ok(distance(p, promenade) < 0.01)
+  walk(0, -0.1, 55)
+  walk(-0.1, 0, 145)
+  assert.ok(distance(p, cars) < 0.01)
 })
 
 test('practice swings both ways close to the mat and ends at its own entrance', () => {

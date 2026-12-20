@@ -6,10 +6,10 @@ const { sin, cos, PI } = Math
 const ease = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 export const overhead = 2.08
 export const grip = { height: 1.07, reach: 0.23 }
-export const high = { x: 16, y: 12.6, z: 46, length: 9 }
-export const low = { x: practice.x, y: 4.6, z: 45, length: 2.18 }
+export const high = { x: practice.x + 16, y: 12.6, z: practice.z + 7, length: 9 }
+export const low = { x: practice.x, y: 4.6, z: practice.z + 6, length: 2.18 }
 export const elevatorName = 'Cloud Elevator'
-const liftZ = 41.7
+const liftZ = practice.z + 2.7
 const amplitude = 1.2,
   omega = 0.98
 export const launchHeight = high.y - overhead - high.length * cos(amplitude)

@@ -21,19 +21,19 @@ Choose the boy or girl capybara. At the arch, walk up to **Tickets** on the left
 
 Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu Lagoon**. Turn right at the blue wave sign for the **Capy Changing Room**. Press **E** at a matching cubby (green for boys, pink for girls) to put on your swimsuit, cap and goggles. Press **E** under the shower at the bridge end, then swim or ride Glow Grove. Shower again, press **E** at a towel bench to dry off and return to your cubby for park clothes.
 
-Wade into the pool to swim. Press **E** to float in an orange-slice tube or get out. Follow the fruit into the lazy river for a 50-second lap. Listen for the bell by the giant orange on the north bend. Press **Space** to splash nearby swimmers.
+Use the gap in the low pool fence facing the bridge to swim or return to shore. Press **E** to float in an orange-slice tube or get out. Follow the fruit into the lazy river for a 50-second lap. Listen for the bell by the giant orange on the north bend. Press **Space** to splash nearby swimmers.
 
 ![A capybara at Yuzu Lagoon with the citrus groves and Glow Grove waterslide](screenshots/yuzu-lagoon.jpg)
 
 At the far side of the lagoon, press **E** by the **Glow Grove** tower. The lift takes you to an enclosed slide with glowing citrus windows. The view switches to the rider camera as you enter the tunnel. Press **C** to switch views or **Esc** to return to the tower. Finish the ride to splash down in the lagoon. The south beach has loungers for a rest.
 
-Walk south through the park arch to **Flying Capybara**. Press **E** on the teal circle to try the low practice swing, or walk east to the red circle and press **E** to climb the ladder. The trapeze swings and releases you automatically. Press **C** for the rider's view.
+Inside the park, follow the promenade south of the 5D Cinema past Capy Bumpers to **Flying Capybara**. Press **E** on the teal circle to try the low practice swing, or walk east to the red circle and press **E** to climb the ladder. The trapeze swings and releases you automatically. Press **C** for the rider's view.
 
 ![A capybara swinging high over the lake on the flying trapeze](screenshots/flying-capybara.jpg)
 
-Once seated on the low platform, press **F** to wave at the other capybaras or **E** to hop down. Press **E** again to take the **Cloud Elevator** back to practice. You can ride again or walk north through the arch.
+Once seated on the low platform, press **F** to wave at the other capybaras or **E** to hop down. Press **E** again to take the **Cloud Elevator** back to practice. You can ride again or walk back toward the cinema.
 
-Head south from **Lake Gardens** between the flower beds to find **Capy Bumpers**. Press **E**, pick a car color and click **Start**. At **Go!**, use **W/S** to drive forward or reverse and **A/D** to steer. The arrow keys work too. Bump another capybara and both cars bounce apart and spin for a moment. Drive as long as you like, then press **Esc** to leave. You can pick a new color every ride.
+Find **Capy Bumpers** beside the practice swing, south of the popcorn stand. Press **E**, pick a car color and click **Start**. At **Go!**, use **W/S** to drive forward or reverse and **A/D** to steer. The arrow keys work too. Bump another capybara and both cars bounce apart and spin for a moment. Drive as long as you like, then press **Esc** to leave. You can pick a new color every ride.
 
 ![Two capybaras bump cars under colorful lights on the lake](screenshots/capy-bumpers.jpg)
 

@@ -1,7 +1,7 @@
 import type { Point } from './layout.ts'
 
 export const island = { left: 40, right: 72, halfLength: 20, bridgeWidth: 4, name: 'Yuzu Lagoon' }
-export const river = { x: 54, z: 0, rx: 10, rz: 13, width: 0.22, period: 50 }
+export const river = { x: 54, z: 0, rx: 9, rz: 13, width: 0.22, period: 50 }
 export const groves = [-7.4, 7.4]
 export const orangeBucket = { x: 54, z: -9.4, period: 25 }
 export const slide = { kind: 'slide', name: 'Glow Grove', x: 69, z: 8, yaw: Math.PI, reach: 3 } as const
@@ -36,6 +36,12 @@ const unit = (x: number) => Math.min(1, Math.max(0, x))
 export function riverPoint(angle: number, radius = 1) {
   return { x: river.x + river.rx * radius * Math.cos(angle), z: river.z + river.rz * radius * Math.sin(angle) }
 }
+
+// Leave a two-way opening facing the bridge. Render and collide against
+// the same short chords, just outside the shallow edge.
+export const poolFence = Array.from({ length: 65 }, (_, i) =>
+  riverPoint(-Math.PI + 0.24 + (i / 64) * (2 * Math.PI - 0.38), 1 + river.width + 0.012),
+)
 
 // The same ellipse drives the painted shore, map, drift and guest paths.
 // Rotate in normalized space so the current never pushes a swimmer onto land.

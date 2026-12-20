@@ -1,4 +1,4 @@
-import { room, arches, supports, groveRadius, island, palms, groves, river, slide, loungers } from './lagoon.ts'
+import { poolFence, room, arches, supports, groveRadius, island, palms, groves, river, slide, loungers } from './lagoon.ts'
 export type Point = { x: number; z: number }
 export type RideName = 'wheel' | 'carousel' | 'cups'
 export const promenade = { x: 0, z: 23 }
@@ -9,12 +9,12 @@ export const rides = [
 ] as const
 export const coaster = { kind: 'coaster', name: 'Citrus Rush', x: -30, z: 4, yaw: Math.PI / 2, reach: 4 } as const
 export const bumpers = {
-  kind: 'bumpers', name: 'Capy Bumpers', x: -17, z: 43.5, yaw: Math.PI, reach: 10, width: 20, depth: 16,
+  kind: 'bumpers', name: 'Capy Bumpers', x: 18.5, z: 35.5, yaw: Math.PI, reach: 10, width: 20, depth: 16,
 } as const
-export const flying = { kind: 'trapeze', name: 'Flying Capybara', x: 6.4, z: 39, yaw: Math.PI } as const
-export const practice = { name: 'Practice Swing', x: 0, z: flying.z }
-export const trapezeDeck = { left: -4, right: 32, front: 35, back: 49 }
-export const practiceArea = { ...trapezeDeck, right: 11, back: 40.5 }
+export const flying = { kind: 'trapeze', name: 'Flying Capybara', x: 39.4, z: 31, yaw: Math.PI } as const
+export const practice = { name: 'Practice Swing', x: 33, z: flying.z }
+export const trapezeDeck = { left: 29, right: 65, front: 27, back: 41 }
+export const practiceArea = { ...trapezeDeck, right: 44, back: 32.5 }
 export const entryRadius = 3.18
 export const cinema = { name: '5D Cinema', x: 27.6, z: 15, yaw: -Math.PI / 2, reach: 5.7 }
 export const cinemaDoor = offset(cinema, 0, cinema.reach)
@@ -35,13 +35,12 @@ export const trees = [
   [-9, 18, 1.03],
   [9.6, 23, 1.1],
   [-11, 28, 0.94],
-  [16, 30, 1.22],
+  [-17, 30, 1.22],
   [-28, 32, 1.08],
   [-25, 29, 1.24],
   [-9, -11, 0.81],
   [29, -11, 1.28],
   [28, 5, 0.85],
-  [28, 26, 0.98],
   [-30, 23, 0.96],
   [-18, -12, 1.2],
   [11, -11, 0.9],
@@ -50,9 +49,8 @@ export const beds = [
   [-7.9, 18, 3.4],
   [9.1, 23, 3.1],
   [-11, 29, 3.6],
-  [17, 30, 4.5],
+  [-17, 30, 2.5],
   [-25, 31, 4.7],
-  [28, 26, 4.4],
   [-9, -12.2, 2.75],
   [29, -11, 3.7],
   [28, 5, 3.2],
@@ -67,7 +65,7 @@ export const benches = [
   [-26.7, 18, Math.PI / 2],
   [4.8, 23, -Math.PI / 2],
   [-5.3, 14, 1.9],
-  [17, 25, Math.PI],
+  [-5.6, 37, Math.PI / 2],
   [18.3, 12.2, -Math.PI / 2],
   [-13, -13, 0],
   [7, -13.25, 0],
@@ -114,7 +112,7 @@ export const lamps = [
 ]
 export const carts = [
   [-11.5, 11.8, 1.1],
-  [20, 26, -2.5],
+  [5.7, 37, -2.5],
 ]
 export const signs = [
   [-4.87, 16.97, 0.35],
@@ -129,7 +127,7 @@ export const bins = [
   [11, -5],
   [-1.8, -14],
 ]
-export const archZ = 31
+export const archZ = 45
 export const spawn = { x: 0, z: archZ + 3.3 }
 export const desks = [{ x: -2.1, z: archZ }, { x: 2.1, z: archZ }]
 export type Obstacle = Point & { r: number; h: number }
@@ -139,7 +137,7 @@ function circles(list: readonly number[][], r: number, h: number, bed = false) {
   for (const [x, z, s] of list) obstacles.push({ x, z, r: bed ? s : r, h })
 }
 circles(palms, 0.46, 6)
-// Camera occlusion is handled by the cutaway in main.
+// The camera handles the cubbies as a single building.
 for (let i = -9; i <= 9; i++)
   obstacles.push({ x: room.front - 0.58, z: room.z + i * 0.41, r: 0.66, h: 0 })
 for (const arch of arches)
@@ -191,6 +189,23 @@ export function constrain(p: Point, radius = 0.42) {
     p.x = o.x + (d ? x / d : 1) * r
     p.z = o.z + (d ? z / d : 0) * r
   }
+  if (p.x > island.left && p.z < island.halfLength + 1) {
+    for (let i = 1; i < poolFence.length; i++) {
+      const a = poolFence[i - 1], b = poolFence[i]
+      const dx = b.x - a.x, dz = b.z - a.z
+      const t = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz))
+      const x = p.x - a.x - t * dx, z = p.z - a.z - t * dz
+      const d = Math.hypot(x, z)
+      if (d > 0 && d < radius + 0.08) {
+        p.x += x * ((radius + 0.08) / d - 1)
+        p.z += z * ((radius + 0.08) / d - 1)
+      }
+    }
+  }
+  if (p.z > 21.5) {
+    constrainSouth(p, radius)
+    return
+  }
   // Resolve each bridge corner against the nearer edge. A movement step is
   // shorter than the player's radius, even when sprinting diagonally.
   const end = 32 - radius,
@@ -214,17 +229,30 @@ export function constrain(p: Point, radius = 0.42) {
     else p.z = -15 + radius
   }
   p.z = Math.max(p.z, pier.z + 4.7 + radius)
-  constrainSouth(p, radius)
 }
+// Project to the nearest connected strip of walkable paving. The court and
+// trapeze share a promenade, separated from the lagoon by open lake.
 function constrainSouth(p: Point, radius: number) {
-  const edge = practiceArea.front - radius
-  if (p.z <= edge) return
-  const left = practiceArea.left + radius, right = practiceArea.right - radius
-  if (Math.max(left - p.x, p.x - right) > p.z - edge) p.z = edge
-  else {
-    p.x = clamp(p.x, left, right)
-    p.z = Math.min(p.z, practiceArea.back - radius)
+  let best = Infinity, x = p.x, z = p.z
+  function strip(left: number, right: number, front: number, back: number) {
+    const u = clamp(p.x, left + radius, right - radius)
+    const v = clamp(p.z, front + radius, back - radius)
+    const d = (p.x - u) ** 2 + (p.z - v) ** 2
+    if (d < best) {
+      best = d
+      x = u
+      z = v
+    }
   }
+  strip(-32, 8, 20, 35)
+  strip(-32, 32, 20, practiceArea.front)
+  strip(8, practiceArea.right, 23, practiceArea.front)
+  strip(practiceArea.left, practiceArea.right, 23, practiceArea.back)
+  strip(-8, 8, 32, archZ - 1)
+  strip(-0.99, 0.99, archZ - 2, archZ + 2)
+  strip(-3.2, 3.2, archZ + 1, archZ + 4)
+  p.x = x
+  p.z = z
 }
 export const cycleDuration = { wheel: 40, carousel: 21, cups: 18 }
 export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(b, n))
