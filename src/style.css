@@ -693,3 +693,42 @@ body:has(#snack-seats[open]) #hud {
 .swimming #prompt {
   bottom: 5%;
 }
+
+#ticket {
+  position: absolute;
+  top: 22%;
+  left: 3%;
+  padding: 8px 12px;
+  background: #fff1bf;
+  border: 3px solid #f58b48;
+  border-radius: 6px;
+  color: #185855;
+  font: bold 16px Fredoka, sans-serif;
+  transform: rotate(-5deg);
+  animation: handover .45s ease-out;
+}
+#ticket::after {
+  content: '★';
+  position: absolute;
+  left: 100%;
+  top: -3px;
+  padding: 8px;
+  background: #ffcc65;
+  border: 3px solid #f58b48;
+  border-left: 2px dashed #965431;
+}
+#ticket.stub::after {
+  animation: tear .7s ease-in forwards;
+}
+#ticket.stub {
+  border-right-style: dashed;
+}
+@keyframes handover {
+  from { transform: translate(24vw, 16vh) scale(1.7); }
+}
+@keyframes tear {
+  to { transform: translate(60px, 80px) rotate(65deg); opacity: 0; }
+}
+.watching #ticket {
+  display: none;
+}

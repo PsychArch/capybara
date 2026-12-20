@@ -1,3 +1,5 @@
+import { Admission } from './admission.ts'
+import { createGate } from './gate.ts'
 import './style.css'
 import * as T from 'three'
 import { setup } from './render.ts'
@@ -56,6 +58,9 @@ async function start() {
   await loading(17, 'Planting the mandarin trees…')
   const sky = horizon(scene)
   const world = park(scene)
+  const admission = new Admission()
+  const updateGate = createGate(scene)
+  let welcomeUntil = -1
   const { popcorn } = world
   await loading(41, 'Polishing the carousel…')
   const slide = createGlowGrove(scene)
@@ -228,6 +233,19 @@ async function start() {
       return
     }
     if (active || eatingUntil > t || motion.airborne || movieTime >= 0) return
+    if (admission.pass !== 'stub') {
+      const action = admission.interact(p)
+      if (!action) return
+      const paper = get('ticket')
+      paper.hidden = false
+      paper.textContent = action === 'buy' ? 'Park ticket' : 'Ticket stub ✓'
+      if (action === 'check') {
+        paper.classList.add('stub')
+        welcomeUntil = t + 3
+      }
+      audio.effect('wave')
+      return
+    }
     if (motion.seat) {
       motion.stand(p)
       return
@@ -522,6 +540,7 @@ async function start() {
     const jumping = motion.airborne
     const wet = motion.wet
     motion.step(p, dt, x, z, !!run)
+    admission.constrain(p)
     // Keep the suit's shoulders above the opaque waterline even at the bottom of a stroke.
     if (swimsuit && motion.wet && !motion.tube) p.y += 0.24 * motion.depth
     if (wet !== motion.wet) {
@@ -721,6 +740,7 @@ async function start() {
     else if (motion.wet)
       label = '<kbd>E</kbd> ' + (motion.tube ? 'Leave tube' : 'Float in tube') + ' <kbd>Space</kbd> Splash'
     else if (t < eatingUntil || motion.airborne) label = ''
+    else if (admission.pass !== 'stub') label = admission.prompt(p)
     else if (motion.seat) label = '<kbd>E</kbd> Stand up' + (eatPrompt ? ' ' + eatPrompt : '')
     else if (cubbyAt(p) !== undefined)
       label = '<kbd>E</kbd> ' + (swimsuit ? 'Change back into park clothes' : 'Change into swimsuit')
@@ -739,6 +759,7 @@ async function start() {
     else if (closestSeat(p)) label = '<kbd>E</kbd> Sit down'
     else if (treat) label = eatPrompt
     else if (distance(counter, p) < 3.4) label = '<kbd>E</kbd> Get capy ice cream'
+    if (!label && t < welcomeUntil) label = 'Ticket checked! Keep your stub · Choose any ride'
     if (label !== prevPrompt) {
       get('hud').classList.toggle('swimming', motion.wet)
       get('hud').classList.toggle('at-cubby', !!changing || cubbyAt(p) !== undefined)
@@ -789,6 +810,7 @@ async function start() {
     foot.scale.set(1.37 * size, 1.25 * size, 1)
     foot.position.set(p.x, 0.032, p.z)
     crowd.update(t, dt, cam.position, p)
+    updateGate(t, dt, cam.position, admission.pass === 'stub', admission.pass === 'none')
     vendor.update(
       t,
       dt,

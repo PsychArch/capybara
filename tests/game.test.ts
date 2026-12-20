@@ -16,7 +16,7 @@ import {
   distance,
   rides,
   offset,
-  spawn,
+  promenade,
   counter,
   popcornCounter,
   obstacles,
@@ -31,7 +31,7 @@ test('all stations and both snack counters can be reached on foot', () => {
     flying,
     practice,
   ]
-  const pending = [spawn],
+  const pending = [promenade],
     seen = new Set<string>()
   while (pending.length && remaining.length) {
     const p = pending.pop()!
@@ -103,7 +103,7 @@ test('boarding, interrupted trips, a second booking and automatic exits', () => 
 test('nearby guests reply to a wave, distant guests do not', () => {
   const scene = new T.Scene(),
     crowd = createCrowd(scene)
-  const p = new T.Vector3(spawn.x, 0, spawn.z)
+  const p = new T.Vector3(promenade.x, 0, promenade.z)
   assert.ok(crowd.wave(p))
   assert.equal(crowd.wave(new T.Vector3(80, 0, 80)), null)
   for (let i = 0; i < 500; i++) crowd.update(i / 20, 0.05, p, p)
@@ -114,7 +114,7 @@ test('nearby guests reply to a wave, distant guests do not', () => {
 })
 
 test('the avenue leads onto the bridge and its side rails stop lateral movement', () => {
-  const pos = { ...spawn }
+  const pos = { ...promenade }
   for (let i = 0; i < 450; i++) {
     pos.z -= 0.1
     constrain(pos)
