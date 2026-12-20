@@ -101,6 +101,8 @@ async function start() {
   let washUntil = 0
   // The bank is too narrow for the usual camera collision distance.
   const cabinBounds = new T.Box3().setFromObject(cabins)
+  // The shower and its overhead sign are separate from the opaque cubbies.
+  cabinBounds.min.z = room.z - 3 * room.bay
   const sight = new T.Ray()
   let changing: { z: number; start: number; from: T.Vector3; suit: boolean } | undefined
   const water = waterPlay(scene, audio)
@@ -655,7 +657,6 @@ async function start() {
     return r.phase === 'riding' && sin(t * 1.7) > 0.15 ? 'joy' : 'sit'
   }
   function camera() {
-    cabins.visible = true
     if (changing) {
       cam.position.set(room.front + 5, 2, changing.z)
       cam.lookAt(room.front, 1.55, changing.z)
@@ -697,12 +698,15 @@ async function start() {
       p.z + distance * cos(yaw),
     )
     look.set(p.x, aim, p.z)
-    // Cut away the building when the camera backs into it on the narrow bank.
+    // Keep the room intact. Raise an obstructed view over the bank without
+    // changing the heading used by the movement controls.
     if (!active && p.x > 30) {
       sight.set(cam.position, temp.subVectors(look, cam.position).normalize())
       const hit = sight.intersectBox(cabinBounds, temp)
-      if (cabinBounds.containsPoint(cam.position) || (hit && hit.distanceTo(cam.position) < distance))
-        cabins.visible = false
+      if (cabinBounds.containsPoint(cam.position) || (hit && hit.distanceTo(cam.position) < distance)) {
+        const reach = sin(yaw) < 0 ? clamp((p.x - room.front - 0.3) * 0.8, 0.15, 1.8) : 1.8
+        cam.position.set(p.x + reach * sin(yaw) + 0.75 * cos(yaw) ** 2, 6, p.z + reach * cos(yaw))
+      }
     }
     if (active) {
       const r = active
@@ -861,7 +865,7 @@ async function start() {
     foot.scale.set(1.37 * size, 1.25 * size, 1)
     foot.position.set(p.x, 0.032, p.z)
     crowd.update(t, dt, cam.position, p)
-    updateGate(t, dt, cam.position, admission.pass === 'stub', admission.pass === 'none')
+    updateGate(t, dt, cam.position, admission.pass === 'stub', admission.pass === 'none', admission.open)
     vendor.update(
       t,
       dt,

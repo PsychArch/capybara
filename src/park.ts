@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { island } from './lagoon.ts'
+import { island, poolFence } from './lagoon.ts'
 import { Batch, occlusion, shadow, paving, soil } from './materials.ts'
 import {
   archZ,
@@ -35,14 +35,27 @@ export function park(scene: T.Scene) {
   const rng = random(107)
   const ao = occlusion()
   const shade = (x: number, z: number, w: number, d: number) => scene.add(shadow(ao, x, z, w, d))
-  const floor = new T.Mesh(new T.PlaneGeometry(64, 51), paving())
+  const floor = new T.Mesh(new T.PlaneGeometry(64, 42.5), paving())
+  floor.material.map!.repeat.y = 42.5 / 6.4
   floor.rotation.x = -Math.PI / 2
-  floor.position.z = 10
+  floor.position.z = 5.75
   floor.receiveShadow = true
   scene.add(floor)
   const base = new Batch(),
     fence = new Batch()
-  base.add('cube', 0xb78c65, 0, -0.56, 10, 64, 1.1, 51)
+  base.add('cube', 0xb78c65, 0, -0.56, 5.75, 64, 1.1, 42.5)
+  // Extend the paving only under the entrance and the cinema promenade.
+  for (const [x, z, w, d] of [[-12, 31, 40, 8], [0, 42, 16, 14], [38, 25, 12, 4]]) {
+    base.add('cube', 0xb78c65, x, -0.56, z, w, 1.1, d)
+    const tiles = new T.Mesh(new T.PlaneGeometry(w, d), floor.material.clone())
+    const map = floor.material.map!.clone()
+    map.repeat.set(w / 6.4, d / 6.4)
+    tiles.material.map = tiles.material.bumpMap = map
+    tiles.rotation.x = -Math.PI / 2
+    tiles.position.set(x, 0, z)
+    tiles.receiveShadow = true
+    scene.add(tiles)
+  }
   const wheel = rides[0]
   base.add('cube', 0x854631, wheel.x, -0.53, wheel.z, 14, 0.96, 9.6)
   for (let n = 0; n < 40; n++) {
@@ -75,15 +88,28 @@ export function park(scene: T.Scene) {
           fence.rod(y > 0.5 ? 0xfff0bd : 0x32969c, 0.055, [px, y, pz], [px + dx / n, y, pz + dz / n])
     }
   }
-  const gate = 2.35
-  rail(-32, 35, 32 + bumpers.x - gate, 0, 7)
-  rail(bumpers.x + gate, 35, practiceArea.left - bumpers.x - gate, 0, 6)
-  rail(32, 35, practiceArea.right - 32, 0, 13)
-  for (const x of [practiceArea.left, practiceArea.right]) rail(x, practiceArea.front, 0, practiceArea.back - practiceArea.front, 4)
+  rail(-32, 35, 24, 0, 14)
+  for (const s of [-1, 1]) {
+    rail(s * 8, s > 0 ? 27 : 35, 0, s > 0 ? 18 : 10, s > 0 ? 11 : 6)
+    rail(s * 8, archZ - 1, -s * 7, 0, 4)
+    rail(s, archZ - 1, 0, 1, 1)
+  }
+  rail(8, practiceArea.front, bumpers.x - 10, 0, 5)
+  rail(bumpers.x + 2, practiceArea.front, practiceArea.left - bumpers.x - 2, 0, 5)
+  rail(32, 23, practiceArea.right - 32, 0, 7)
+  rail(practiceArea.right, 23, 0, practiceArea.back - 23, 6)
+  rail(practiceArea.left, practiceArea.front, 0, practiceArea.back - practiceArea.front, 4)
+  for (const [i, post] of poolFence.entries()) {
+    const next = poolFence[i + 1]
+    fence.add('twig', 0x176b71, post.x, 0.32, post.z, 0.075, 0.64, 0.075)
+    fence.add('bud', 0xffb431, post.x, 0.68, post.z, 0.11, 0.11, 0.11)
+    if (next) for (const y of [0.24, 0.55])
+      fence.rod(y > 0.4 ? 0xfff0bd : 0x32969c, 0.048, [post.x, y, post.z], [next.x, y, next.z])
+  }
   rail(-32, 35, 0, -23, 14)
   rail(-32, -1, 0, -14, 8)
   const side = island.bridgeWidth / 2
-  rail(32, 35, 0, side - 35, 19)
+  rail(32, 23, 0, side - 23, 12)
   rail(32, -15, 0, 15 - side, 8)
   for (const sign of [-1, 1]) {
     rail(32, sign * side, island.left - 32, 0, 5)
@@ -296,13 +322,13 @@ export function park(scene: T.Scene) {
     const x = i < 32 ? i * 2 - 31 : (i % 2 ? 1 : -1) * 31.7,
       z = i < 32 ? 35 : 34 - (i - 32)
     if ((x > 30 && Math.abs(z) < 4) || (x < -30 && z < 14) || (x > 30 && z > 6 && z < 23)) continue
-    if (z === 35 && (Math.abs(x - bumpers.x) < bumpers.width / 2 + 1 || (x >= practiceArea.left - 1 && x <= practiceArea.right + 1))) continue
+    if ((z === 35 && x > -9) || (x > 30 && z >= 23)) continue
     leaves.add('ball', i % 2 ? 0x6caa48 : 0x92bf39, x, 0.36, z, 1.7, 1.12, 1.37)
     if (i % 3 === 0) garden.add('ball', i % 2 ? 0x337e54 : 0x519e56, x, 0.8, z, 1.09, 3 + rng() * 3, 1.18)
   }
   for (const [x, z, x2, z2, height] of [
-    [-7, 31, -5.8, 21.3, 6.2],
-    [7, 31, 7.22, 21.8, 6.2],
+    [-7, archZ, -5.8, 21.3, 6.2],
+    [7, archZ, 7.22, 21.8, 6.2],
     [-5.8, 21.3, -6.1, 10.5, 5.6],
     [7.22, 21.8, 10.9, 6.3, 5.6],
     [-6.1, 10.5, 10.9, 6.3, 6.7],

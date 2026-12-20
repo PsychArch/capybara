@@ -3,8 +3,18 @@ import { archZ, clamp, desks, distance, type Point } from './layout.ts'
 export class Admission {
   pass: 'none' | 'ticket' | 'stub' = 'none'
 
+  open = false
+  private inside = false
+
   constrain(p: Point) {
-    if (this.pass === 'stub') return
+    if (this.pass === 'stub') {
+      // Keep the entrance open through a pause or reversal in the doorway.
+      // A stub also opens it on the way out, before reaching the rail.
+      if (p.z < archZ - 1) this.inside = true
+      if (p.z > archZ + 1.6) this.inside = false
+      this.open = !this.inside || (p.z > archZ - 0.9 && Math.abs(p.x) < 1.5)
+      return
+    }
     p.x = clamp(p.x, -2.75, 2.75)
     p.z = clamp(p.z, archZ + 1.4, archZ + 3.5)
   }
@@ -19,7 +29,10 @@ export class Admission {
   interact(p: Point) {
     const action = this.action(p)
     if (action === 'buy') this.pass = 'ticket'
-    if (action === 'check') this.pass = 'stub'
+    if (action === 'check') {
+      this.pass = 'stub'
+      this.open = true
+    }
     return action
   }
 

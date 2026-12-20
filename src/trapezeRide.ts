@@ -96,14 +96,14 @@ function buildStage(lamps: T.Material[]) {
       'grain',
     )
   for (const { x, z } of [practice, flying]) {
-    k.cyl([x, 0.006, z], 1.42, 1.42, 0.012, x ? rose : p.teal, undefined, 40)
+    k.cyl([x, 0.006, z], 1.42, 1.42, 0.012, x === flying.x ? rose : p.teal, undefined, 40)
     k.hoop([x, 0.016, z], 1.29, 0.025, p.cream, flat, 40)
     for (const side of [-1, 1]) k.box([x + side * 0.26, 0.02, z], [0.72, 0.012, 0.2], p.cream, 0, [0, side * 0.71, 0])
   }
   // The two mats share a striped edge and gold stitching.
   for (const [x, z, width, color] of [
-    [0, low.z, 7.4, p.teal],
-    [17, high.z, 22, violet],
+    [low.x, low.z, 7.4, p.teal],
+    [high.x + 1, high.z, 22, violet],
   ] as const) {
     k.box([x, 0.05, z], [width, 0.1, 4.74], color, 0.05, undefined, 'twill')
     for (const s of [-1, 1]) {
@@ -153,8 +153,8 @@ function buildStage(lamps: T.Material[]) {
   sign(k, [low.x, low.y + 1.46, low.z + 1.84], practice.name, 4.72, p.dark)
   sign(k, [high.x, high.y + 1.13, high.z + 1.84], flying.name, 10, rose)
   for (const side of [-1, 1]) {
-    cloud(k, [high.x + side * 6.48, high.y + 1.1, 48], 2.15, pastels[side + 1])
-    cloud(k, [low.x + side * 2.78, low.y + 1.1, 47], 0.88, p.paper)
+    cloud(k, [high.x + side * 6.48, high.y + 1.1, high.z + 2], 2.15, pastels[side + 1])
+    cloud(k, [low.x + side * 2.78, low.y + 1.1, low.z + 2], 0.88, p.paper)
   }
   // Ladder and takeoff ledge.
   const y = launchHeight,
@@ -176,10 +176,10 @@ function buildStage(lamps: T.Material[]) {
     const a = (j / 18 - 1) * 1.2
     const x = high.x + 10.75 * sin(a),
       y = high.y - 10.75 * cos(a)
-    arch.push([x, y, 48])
-    k.ellipse([x, y, 47.89], [0.21, 0.21, 0.18], lamps[j % lamps.length])
-    if (j % 3 === 0) k.hoop([x, y, 47.88], 0.32, 0.039, p.butter)
-    k.ellipse([6.7 + j * 0.54, 0.21, 48], [0.17, 0.17, 0.17], lamps[(36 - j) % lamps.length])
+    arch.push([x, y, high.z + 2])
+    k.ellipse([x, y, high.z + 1.89], [0.21, 0.21, 0.18], lamps[j % lamps.length])
+    if (j % 3 === 0) k.hoop([x, y, high.z + 1.88], 0.32, 0.039, p.butter)
+    k.ellipse([practice.x + 6.7 + j * 0.54, 0.21, high.z + 2], [0.17, 0.17, 0.17], lamps[(36 - j) % lamps.length])
   }
   k.pipe(arch, 0.115, ink)
   for (const [h, r, color] of [

@@ -1,5 +1,5 @@
 import { paints } from './bumpers.ts'
-import { island, river, groves, slide, orangeBucket } from './lagoon.ts'
+import { island, poolFence, river, groves, slide, orangeBucket } from './lagoon.ts'
 import {
   beds,
   bumpers,
@@ -48,7 +48,10 @@ export function createMaps() {
       c.fillRect(i, j + Math.cos(i), 1.8, 0.22)
     }
   c.beginPath()
-  c.roundRect(-32, -15, 64, 50, 4)
+  c.rect(-32, -15, 64, 42)
+  c.rect(-32, 27, 40, 8)
+  c.rect(-8, 35, 16, 14)
+  c.rect(32, 23, practice.x + 11 - 32, 4)
   c.rect(-5, -31, 14, 10)
   c.rect(rides[0].x - pierHalfWidth, -22, 2 * pierHalfWidth, 8)
   c.fillStyle = '#fae4a7'
@@ -63,6 +66,11 @@ export function createMaps() {
   c.fill()
   c.strokeStyle = '#fff5ce'
   c.lineWidth = 0.54
+  c.stroke()
+  c.beginPath()
+  for (const post of poolFence) c.lineTo(post.x, post.z)
+  c.strokeStyle = '#176b71'
+  c.lineWidth = 0.38
   c.stroke()
   for (const z of groves) draw(river.x, z, 3.1, '#93c94b', '#429d68', 0.4)
   draw(orangeBucket.x, orangeBucket.z, 2, '#ff8615', '#fff6cf', 0.5)
@@ -140,8 +148,8 @@ export function createMaps() {
   c.fillStyle = '#f1bf81'
   const { left, right, front, back } = trapezeDeck
   c.fillRect(left, front, right - left, back - front)
-  draw(practice.x, 44, 3.1, '#44b3a9', '#fff9e0', 0.42)
-  c.translate(16, 43)
+  draw(practice.x, practice.z + 5, 3.1, '#44b3a9', '#fff9e0', 0.42)
+  c.translate(practice.x + 16, practice.z + 4)
   draw(0, 0, 5.24, '#fff9e0', 'white')
   c.rotate(-0.36)
   c.fillStyle = '#393767'
@@ -240,7 +248,7 @@ export function createMaps() {
         [rides[2].name, mapX(20), mapY(-14)],
         ['Citrus Rush Coaster', mapX(-27), mapY(11.5)],
         [bumpers.name, mapX(bumpers.x), mapY(bumpers.z + bumpers.depth / 2 + 1)],
-        [flying.name, mapX(15), mapY(52)],
+        [flying.name, mapX(practice.x + 16), mapY(back + 3)],
         [cinema.name, mapX(28), mapY(23)],
         ['Capy Creamery', mapX(10), mapY(19)],
         ['Lake Gardens', mapX(fountain.x), mapY(25)],

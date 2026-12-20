@@ -36,7 +36,7 @@ test('wading, floating, paddling onto shore and jumping back in', () => {
   const move = (frames: number, x: number) => {
     for (let i = 0; i < frames; i++) motion.step(p, 1 / 60, x, 0, false)
   }
-  move(24, 1)
+  move(46, 1)
   assert.ok(motion.depth > 0 && motion.depth < 1)
   move(36, 1)
   assert.equal(motion.depth, 1)
@@ -49,11 +49,11 @@ test('wading, floating, paddling onto shore and jumping back in', () => {
   move(1, 0)
   assert.ok(motion.wet && !motion.tube)
   motion.toggleTube()
-  move(100, -1)
+  move(112, -1)
   assert.ok(!motion.wet && !motion.tube)
   assert.equal(p.y, 0)
   assert.ok(motion.jump())
-  move(50, 1)
+  move(80, 1)
   assert.ok(!motion.airborne && motion.wet)
 })
 
@@ -121,10 +121,8 @@ test('the dry approach from the bridge reaches every cubby and leaves a path to 
     const visitor = new Vector3(room.front + 0.75, 0, z)
     const motion = new Movement()
     for (let i = 0; i < 120; i++) motion.step(visitor, 1 / 60, 1, 0, false)
-    assert.ok(motion.wet)
+    assert.equal(motion.wet, false)
     assert.equal(cubbyAt(visitor), undefined)
-    motion.toggleTube()
-    assert.ok(motion.tube)
   }
 })
 
@@ -161,3 +159,40 @@ for (const girl of [false, true]) {
     assert.equal(day.swimsuit, false)
   })
 }
+
+test('diagonal movement after rinsing stays dry all the way to the girls’ wing', () => {
+  const motion = new Movement()
+  const p = new Vector3(shower.x, 0, shower.z)
+  const day = new SwimDay(true)
+  day.change(true)
+  day.swim()
+  day.finishWash('shower')
+  function walk(x: number, z: number, done: () => boolean) {
+    for (let i = 0; i < 200 && !done(); i++) {
+      motion.step(p, 1 / 45, x, z, true)
+      assert.equal(motion.depth, 0)
+    }
+    assert.ok(done())
+  }
+  walk(1, 1, () => p.z >= 6)
+  walk(-1, 0, () => p.x <= 42.2)
+  walk(0, 1, () => p.z >= 11.7)
+  assert.equal(day.interaction(p)?.action, 'dry')
+  day.finishWash('dry')
+  walk(0, -1, () => p.z <= 10.6)
+  assert.equal(day.interaction(p)?.action, 'change')
+})
+
+test('the east rail stops swimmers, the west gap lets them out and the slide landing leads back to the bridge', () => {
+  for (const sign of [-1, 1]) {
+    const motion = new Movement()
+    const p = new Vector3(54 + sign * 8, 0, 0)
+    for (let i = 0; i < 100; i++) motion.step(p, 1 / 45, sign, 0, true)
+    if (sign === 1) assert.ok(motion.wet)
+    else assert.ok(!motion.wet && p.x < 42)
+  }
+  const p = new Vector3(landing.x, 0, landing.z)
+  const motion = new Movement()
+  for (let i = 0; i < 180 && p.x > 42; i++) motion.step(p, 1 / 45, -1, 0, true)
+  assert.ok(p.x <= 42 && !motion.wet)
+})
