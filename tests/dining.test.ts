@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BirthdayTag, desserts, drinks, frozen, portion, shakes, SnackWindow, snacks, Tray } from '../src/dining.ts'
+import { birthday, BirthdayTag, desserts, drinks, frozen, mains, napkins, portion, shakes, SnackWindow, snacks, toppings, Tray } from '../src/dining.ts'
+import { displayMeta, menuArt, napkinArt } from '../src/menuArt.ts'
 import { constrain, diningAt, snackWindow, tables } from '../src/layout.ts'
 import { waterAt } from '../src/lagoon.ts'
 
@@ -87,4 +88,38 @@ test('birthday tag is optional, stays dry and cannot score repeatedly on the sam
     assert.deepEqual(check, point)
     assert.equal(waterAt(point).depth, 0)
   }
+})
+
+test('every menu item, topping, shake flavor and napkin has bespoke inline SVG artwork', () => {
+  const fallback = menuArt('__unknown_item__')
+  const items = [
+    ...mains,
+    ...desserts,
+    ...snacks,
+    ...drinks,
+    ...shakes,
+    ...frozen,
+    ...toppings,
+    birthday,
+    'waiter',
+    'party',
+  ]
+  for (const name of items) {
+    const svg = menuArt(name)
+    assert.match(svg, /^<svg class="food-art[^"]*" viewBox="0 0 96 96"/)
+    assert.match(svg, /<\/svg>$/)
+    assert.notEqual(svg, fallback, `Missing bespoke artwork for ${name}`)
+  }
+  assert.notEqual(menuArt('Ice cream cone', { topping: 'Plain' }), menuArt('Ice cream cone', { topping: 'Sprinkles' }))
+  assert.notEqual(menuArt('Ice cream cup', { topping: 'Plain' }), menuArt('Ice cream cup', { topping: 'Chocolate chips' }))
+  assert.notEqual(menuArt('Milkshake (cold)', { flavor: 'Chocolate' }), menuArt('Milkshake (cold)', { flavor: 'Strawberry' }))
+  assert.notEqual(menuArt('Milkshake (cold)', { flavor: 'Vanilla' }), menuArt('Milkshake (cold)', { flavor: 'Chocolate' }))
+  assert.notEqual(menuArt(birthday, { lit: true }), menuArt(birthday, { lit: false }))
+  for (const color of Object.keys(napkins) as Array<keyof typeof napkins>) {
+    const svg = napkinArt(color)
+    assert.ok(svg.includes(napkins[color]), `Napkin ${color} should use its swatch color`)
+  }
+  assert.deepEqual(displayMeta('Hot chocolate (hot)'), { title: 'Hot chocolate', badge: 'HOT', tone: 'hot' })
+  assert.deepEqual(displayMeta('Milkshake (cold)'), { title: 'Milkshake', badge: 'COLD', tone: 'cold' })
+  assert.deepEqual(displayMeta('Hamburger'), { title: 'Hamburger' })
 })
