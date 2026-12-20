@@ -17,7 +17,9 @@ Open `dist/index.html` in a desktop browser with hardware acceleration and WebGL
 
 ## Around the park
 
-Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu Lagoon**. Wade into the pool to swim. Press **E** to float in an orange-slice tube or get out. Follow the fruit into the lazy river for a 50-second lap. Listen for the bell by the giant orange on the north bend. Press **Space** to splash nearby swimmers.
+Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu Lagoon**. Turn right at the blue wave sign for the **Capy Changing Room**. Press **E** at any curtained cubby to put on a blue swimsuit with yellow dots. Use a cubby again to change back.
+
+Wade into the pool to swim. Press **E** to float in an orange-slice tube or get out. Follow the fruit into the lazy river for a 50-second lap. Listen for the bell by the giant orange on the north bend. Press **Space** to splash nearby swimmers.
 
 ![A capybara at Yuzu Lagoon with the citrus groves and Glow Grove waterslide](screenshots/yuzu-lagoon.jpg)
 

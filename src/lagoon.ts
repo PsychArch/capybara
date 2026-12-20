@@ -66,3 +66,11 @@ export function bucketCycle(t: number) {
     pour: unit((time - 21.35) * 4) * unit((23.4 - time) * 3),
   }
 }
+
+// The doors face east, towards the pool. Each wing ends in a towel bench.
+export const room = { front: 41.4, z: 8.4, bay: 1.4 }
+export const cubbies = [-1.5, -0.5, 0.5, 1.5].map((i) => room.z + i * room.bay)
+export function cubbyAt(p: Point) {
+  if (p.x < room.front || p.x > room.front + 1.55 || waterAt(p).depth) return
+  return cubbies.find((z) => Math.abs(z - p.z) <= room.bay / 2)
+}

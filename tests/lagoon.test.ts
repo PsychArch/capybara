@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { constrain, distance, offset } from '../src/layout.ts'
-import { bucketCycle, island, landing, river, riverPoint, slide, waterAt } from '../src/lagoon.ts'
+import { room, cubbies, cubbyAt, bucketCycle, island, landing, river, riverPoint, slide, waterAt } from '../src/lagoon.ts'
 import { Movement } from '../src/motion.ts'
 import { slideDuration, slidePose } from '../src/glowGrove.ts'
 
@@ -101,4 +101,29 @@ test('the lift, banked flume and splashdown form a continuous route with a dry e
   }
   assert.ok(distance(prev.position, landing) < 0.001)
   assert.equal(waterAt(prev.position).depth, 1)
+})
+
+test('the dry approach from the bridge reaches every cubby and leaves a path to the beach', () => {
+  const p = new Vector3(41.55, 0, 0)
+  assert.equal(cubbyAt(p), undefined)
+  for (const z of [...cubbies, 12.8]) {
+    for (let i = 0; i < 150 && p.z < z; i++) {
+      const x = Math.min(room.front + 0.75, 41.55 + p.z * 0.14)
+      p.x = x
+      p.z = Math.min(z, p.z + 0.05)
+      constrain(p)
+      assert.equal(p.x, x)
+      assert.equal(waterAt(p).depth, 0)
+    }
+    assert.equal(cubbyAt(p), z === 12.8 ? undefined : z)
+  }
+  for (const z of cubbies) {
+    const visitor = new Vector3(room.front + 0.75, 0, z)
+    const motion = new Movement()
+    for (let i = 0; i < 120; i++) motion.step(visitor, 1 / 60, 1, 0, false)
+    assert.ok(motion.wet)
+    assert.equal(cubbyAt(visitor), undefined)
+    motion.toggleTube()
+    assert.ok(motion.tube)
+  }
 })

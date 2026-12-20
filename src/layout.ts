@@ -1,4 +1,4 @@
-import { arches, supports, groveRadius, island, palms, groves, river, slide, loungers } from './lagoon.ts'
+import { room, arches, supports, groveRadius, island, palms, groves, river, slide, loungers } from './lagoon.ts'
 export type Point = { x: number; z: number }
 export type RideName = 'wheel' | 'carousel' | 'cups'
 export const spawn = { x: 0, z: 23 }
@@ -136,6 +136,9 @@ function circles(list: readonly number[][], r: number, h: number, bed = false) {
   for (const [x, z, s] of list) obstacles.push({ x, z, r: bed ? s : r, h })
 }
 circles(palms, 0.46, 6)
+// Camera occlusion is handled by the cutaway in main.
+for (let i = -9; i <= 9; i++)
+  obstacles.push({ x: room.front - 0.58, z: room.z + i * 0.41, r: 0.66, h: 0 })
 for (const arch of arches)
   for (const side of [-1, 1]) obstacles.push({ ...offset(arch, side * 2.54, 0), r: 0.145, h: 2.35 })
 for (const { x, z } of supports) obstacles.push({ x, z, r: 0.24, h: 10 })
