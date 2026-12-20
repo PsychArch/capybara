@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "capybara",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist-web" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "capy.psycharch.com", "custom_domain": true }
+  ]
+}

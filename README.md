@@ -6,11 +6,11 @@ Explore a lakeside amusement park as a capybara, ride the roller coaster, float 
 
 ## Play offline
 
-From the project directory, use Node.js 26 and npm to build the game.
+From the project directory, use Node.js 26 and pnpm to build the game.
 
 ```sh
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build
 ```
 
 Open `dist/index.html` in a desktop browser with hardware acceleration and WebGL 2 enabled. You can copy that file to a different computer and play offline. Sound begins with the first click or keystroke.
@@ -79,9 +79,19 @@ High is the default. Balanced reduces shadow resolution and skips reflections an
 
 ## Development
 
-After `npm ci`, run `npm run dev` for a local Vite server. Run `npm test` for movement, crowd, character and ride simulations. The offline build type-checks the source and embeds license notices in the portable HTML file. `npm run preview` serves the result locally.
+After `pnpm install --frozen-lockfile`, run `pnpm run dev` for a local Vite server. Run `pnpm test` for movement, crowd, character and ride simulations. The offline build type-checks the source and embeds license notices in the portable HTML file. `pnpm run preview` serves the result locally.
 
-To serve the game under `/capybara/`, run `npm run build:vps` and publish the contents of `dist-vps/` at that path. This build keeps scripts, fonts and images in separate files.
+To serve the game under `/capybara/`, run `pnpm run build:vps` and publish the contents of `dist-vps/` at that path. This build keeps scripts, fonts and images in separate files.
+
+## Production
+
+Run `pnpm build:web` to type-check and build the site at the domain root in `dist-web/`. This checks local asset references and includes third-party licenses. Run `pnpm exec wrangler deploy --dry-run` to validate the Cloudflare configuration without publishing.
+
+Pull requests run **Check** without production credentials. Pushes to `main` (except Markdown and screenshot-only changes) trigger **Deploy Capybara**. It runs the same checks, publishes the tested directory to [capy.psycharch.com](https://capy.psycharch.com), and compares the live files with the build. Use **Actions → Deploy Capybara → Run workflow** on `main` to retry or publish manually.
+
+Before the first deployment, restrict the GitHub `production` environment to the `main` branch. Set its `CLOUDFLARE_ACCOUNT_ID` variable to the account owning `psycharch.com` and its `CLOUDFLARE_API_TOKEN` secret to a dedicated Workers deployment token scoped to that account and zone. Wrangler manages the custom domain. Allow time for the first TLS certificate, then open the site on a WebGL 2 desktop browser and confirm the park loads and responds to input.
+
+A failed live check can occur after publication. For rollback, select the last known good version by commit SHA in the Cloudflare **capybara** Worker's deployment history and roll back to it. Revert the faulty change on `main` before the next deployment.
 
 The world uses meters, seconds and a Y-up coordinate system. Layout data drives placement, traversal, sound and maps. The character generator builds skinned meshes with a packed procedural fabric and fur texture. Rides animate around seat anchors. The station controller handles occupied seats, timing, boarding and exits. Web Audio synthesizes the park's music and effects.
 

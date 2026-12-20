@@ -9,10 +9,11 @@ const licenses = await Promise.all(
   ),
 )
 // Keep hosted assets separate for sites with a strict Content Security Policy.
-const hosted = process.argv.includes('--hosted')
-const root = resolve(hosted ? 'dist-vps' : 'dist')
+const web = process.argv.includes('--web')
+const hosted = web || process.argv.includes('--hosted')
+const root = resolve(web ? 'dist-web' : hosted ? 'dist-vps' : 'dist')
 await build({
-  base: hosted ? '/capybara/' : './',
+  base: web ? '/' : hosted ? '/capybara/' : './',
   build: { outDir: root, assetsInlineLimit: hosted ? 0 : 128000, chunkSizeWarningLimit: 950, modulePreload: false },
 })
 if (hosted) {
