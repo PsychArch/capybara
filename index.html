@@ -9,6 +9,13 @@
   </head>
   <body>
     <canvas id="game" aria-label="Capybara Amusement Park 3D game"></canvas>
+    <dialog id="players" aria-labelledby="choose">
+      <h1 id="choose">Choose your capybara</h1>
+      <form method="dialog">
+        <button value="boy"><canvas width="320" height="380"></canvas>Boy</button>
+        <button value="girl"><canvas width="320" height="380"></canvas>Girl</button>
+      </form>
+    </dialog>
     <div id="subtitles" hidden></div>
     <div id="hud">
       <div id="logo" aria-label="Capybara Amusement Park">

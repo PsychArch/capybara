@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { room, cubbies } from './lagoon.ts'
+import { room, cubbies, shower } from './lagoon.ts'
 import { Art, cream, mint, teal, pine, gold, brass, coral, peach, pi } from './rideArt.ts'
 import { print } from './fixtureKit.ts'
 import { text } from './parkLettering.ts'
@@ -40,11 +40,17 @@ export function changingRoom(scene: T.Group) {
     const center = z - 3 * bay + (i + 0.5) * bay / 4
     b.block(i % 2 ? cream : teal, front - 0.51, 2.82, center, 1.64, 0.16, bay / 4)
   }
+  const badge = (name: string) => print(512, 160, (ctx) => text(ctx, name, 256, 80, 128, '#fff9df', 470))
+  board(shower.x, 2.29, shower.z, pi / 2, 1.28, 0.4, badge('Shower'), blue)
+  b.block(mint, shower.x, 0.025, shower.z, 1.32, 0.05, 1.28)
+  b.pipe(brass, [[40.61, 0, shower.z], [40.61, 2.17, shower.z], [shower.x, 2.17, shower.z]], 0.055)
+  b.ell(teal, shower.x, 2.04, shower.z, 0.26, 0.08, 0.26)
   for (const side of [-1, 1]) {
     const name = side < 0 ? 'Boys' : 'Girls'
     const label = print(640, 160, (ctx) => text(ctx, name, 320, 80, 146, '#fff9df', 580))
     board(front + 0.04, 2.49, z + side * bay, pi / 2, 2.67, 0.52, label, side < 0 ? pine : 0xaf3556)
     const bench = z + side * 2.5 * bay
+    board(front, 1.94, bench, pi / 2, 1.2, 0.38, badge('Towels'), pine)
     b.frame(front - 0.34, 0, bench, pi / 2, () => {
       b.block(brass, 0, 0.51, 0, 1.26, 0.12, 0.66)
       b.block(pine, 0, 1.62, -0.51, 1.23, 0.18, 0.09)
@@ -71,7 +77,26 @@ export function changingRoom(scene: T.Group) {
     scene.add(curtain)
     curtains.set(center, curtain)
   }
-  return (center: number, open: number) => {
-    curtains.get(center)!.scale.z = 1 - 0.92 * open
+  const spray = new T.Group()
+  for (let i = 0; i < 24; i++)
+    b.ell(0x64dfff, Math.sin(i * 2.4) * 0.39, i / 14, Math.cos(i * 2.4) * 0.39, 0.032, 0.105, 0.032)
+  b.build(spray)
+  scene.add(spray)
+  const towel = new T.Group()
+  b.block(cream, 0, 0, 0, 0.84, 0.58, 0.6)
+  for (const y of [-0.21, 0.21]) b.block(teal, 0, y, 0, 0.85, 0.055, 0.61)
+  b.build(towel)
+  scene.add(towel)
+  spray.visible = towel.visible = false
+  return {
+    curtain(center: number, open: number) {
+      curtains.get(center)!.scale.z = 1 - 0.92 * open
+    },
+    wash(action: string, p: T.Vector3, t: number) {
+      spray.visible = action === 'shower'
+      spray.position.set(p.x, 0.36 - (t * 2 % 0.3), p.z)
+      towel.visible = action === 'dry'
+      towel.position.set(p.x, 0.72 + Math.sin(t * 15) * 0.14, p.z)
+    },
   }
 }

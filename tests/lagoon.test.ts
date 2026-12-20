@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { constrain, distance, offset } from '../src/layout.ts'
-import { room, cubbies, cubbyAt, bucketCycle, island, landing, river, riverPoint, slide, waterAt } from '../src/lagoon.ts'
+import { SwimDay, shower, room, cubbies, cubbyAt, bucketCycle, island, landing, river, riverPoint, slide, waterAt } from '../src/lagoon.ts'
 import { Movement } from '../src/motion.ts'
 import { slideDuration, slidePose } from '../src/glowGrove.ts'
 
@@ -127,3 +127,37 @@ test('the dry approach from the bridge reaches every cubby and leaves a path to 
     assert.ok(motion.tube)
   }
 })
+
+for (const girl of [false, true]) {
+  test((girl ? 'girl' : 'boy') + ' uses both matching cubbies and dries off after a swim', () => {
+    const day = new SwimDay(girl)
+    const x = room.front + 0.6
+    const bench = { x, z: room.z + (girl ? 2.5 : -2.5) * room.bay }
+    for (const z of cubbies) {
+      const spot = day.interaction({ x, z })
+      if ((z > room.z) === girl) assert.equal(spot?.action, 'change')
+      else {
+        assert.equal(spot?.action, undefined)
+        assert.match(spot!.label, girl ? /Girls/ : /Boys/)
+      }
+    }
+    const door = { x, z: cubbies[girl ? 2 : 1] }
+    assert.equal(day.interaction(shower)?.action, undefined)
+    day.change(true)
+    assert.equal(day.interaction(shower)?.action, 'shower')
+    day.finishWash('shower')
+    assert.equal(day.interaction(bench)?.action, undefined)
+    day.swim()
+    assert.equal(day.interaction(door)?.action, undefined)
+    assert.equal(day.interaction(bench)?.action, undefined)
+    assert.equal(day.interaction(shower)?.action, 'shower')
+    day.finishWash('shower')
+    assert.equal(day.interaction(door)?.action, undefined)
+    assert.equal(day.interaction(bench)?.action, 'dry')
+    day.finishWash('dry')
+    assert.equal(day.interaction(door)?.action, 'change')
+    day.change(false)
+    day.swim()
+    assert.equal(day.swimsuit, false)
+  })
+}
