@@ -1,7 +1,7 @@
 import { room, arches, supports, groveRadius, island, palms, groves, river, slide, loungers } from './lagoon.ts'
 export type Point = { x: number; z: number }
 export type RideName = 'wheel' | 'carousel' | 'cups'
-export const spawn = { x: 0, z: 23 }
+export const promenade = { x: 0, z: 23 }
 export const rides = [
   { kind: 'wheel', name: 'Mandarin Sky Wheel', x: 2, z: -26, yaw: 0, reach: 5.25, radius: 14 },
   { kind: 'carousel', name: 'Lily Pond Carousel', x: -15, z: 0, yaw: 0.94, reach: 8.75, radius: 8 },
@@ -130,8 +130,11 @@ export const bins = [
   [-1.8, -14],
 ]
 export const archZ = 31
+export const spawn = { x: 0, z: archZ + 3.3 }
+export const desks = [{ x: -2.1, z: archZ }, { x: 2.1, z: archZ }]
 export type Obstacle = Point & { r: number; h: number }
 export const obstacles: Obstacle[] = []
+for (const desk of desks) obstacles.push({ ...desk, r: 0.95, h: 1.8 })
 function circles(list: readonly number[][], r: number, h: number, bed = false) {
   for (const [x, z, s] of list) obstacles.push({ x, z, r: bed ? s : r, h })
 }

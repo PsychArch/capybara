@@ -17,6 +17,8 @@ Open `dist/index.html` in a desktop browser with hardware acceleration and WebGL
 
 ## Around the park
 
+At the arch, walk up to **Tickets** on the left and press **E** to buy a paper ticket. Take it to **Check In** on the right and press **E** again. The checker tears off a piece. Keep your stub and enjoy any attraction for the rest of your visit.
+
 Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu Lagoon**. Turn right at the blue wave sign for the **Capy Changing Room**. Press **E** at any curtained cubby to put on a blue swimsuit with yellow dots. Use a cubby again to change back.
 
 Wade into the pool to swim. Press **E** to float in an orange-slice tube or get out. Follow the fruit into the lazy river for a 50-second lap. Listen for the bell by the giant orange on the north bend. Press **Space** to splash nearby swimmers.

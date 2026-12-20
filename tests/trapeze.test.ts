@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Vector3 } from 'three'
-import { constrain, distance, flying, practiceArea, practice, spawn } from '../src/layout.ts'
+import { constrain, distance, flying, practiceArea, practice, promenade } from '../src/layout.ts'
 import { grip, high, launchHeight, liftX, low, overhead, podium, TrapezeRun } from '../src/trapeze.ts'
 import { createCapybara } from '../src/characters.ts'
 
@@ -13,7 +13,7 @@ function ropeLength(run: TrapezeRun, rig: typeof high) {
 }
 
 test('walk straight from the park to practice, across to the ladder, and back out', () => {
-  const p = at(spawn)
+  const p = at(promenade)
   function walk(x: number, z: number, steps: number) {
     for (let i = 0; i < steps; i++) {
       p.x += x
@@ -31,7 +31,7 @@ test('walk straight from the park to practice, across to the ladder, and back ou
   assert.ok(p.x < practiceArea.right)
   p.copy(at(practice))
   walk(0, -0.1, 160)
-  assert.ok(distance(p, spawn) < 0.01)
+  assert.ok(distance(p, promenade) < 0.01)
 })
 
 test('practice swings both ways close to the mat and ends at its own entrance', () => {
