@@ -3,6 +3,8 @@ import type { Flavor } from './popcorn.ts'
 import {
   Breton,
   Polka,
+  GreenDots,
+  WhiteDots,
   Cloth,
   dice,
   dollMaterial,
@@ -136,7 +138,7 @@ function daisy(s: Sculpt, joint: number, [x, y, z]: Point, r: number) {
   s.form(joint, Golden, [x, y, z], [r * 0.31, r * 0.31, r * 0.24], { detail: 0.5 })
 }
 
-function face(s: Sculpt, d: Outfit) {
+function face(s: Sculpt, d: Outfit, goggles?: number) {
   const { fur, muzzle, paw, mood, elder, glasses } = d
   const { q } = s
   // Broad forehead, low cheeks, a long squared-off bridge and barrel muzzle.
@@ -221,37 +223,37 @@ function face(s: Sculpt, d: Outfit) {
             true,
           )
       }
-      if (glasses) {
+      if (glasses || goggles) {
         const path: Point[] = []
         for (let a = 0; a <= 24; ++a) {
           const ang = (a * Math.PI) / 12
           path.push([x + 0.114 * Math.cos(ang), y + 0.099 * Math.sin(ang), 0.443 - f * 0.068 * Math.cos(ang)])
         }
-        s.cord(Head, Espresso, path, 0.011)
+        s.cord(Head, goggles ?? Espresso, path, goggles ? 0.026 : 0.011)
         s.cord(
           Head,
-          Espresso,
+          goggles ?? Espresso,
           [
             [0.363 * f, y, 0.375],
             [0.43 * f, y, 0.215],
             [0.41 * f, y - 0.026, -0.035],
           ],
-          0.009,
+          goggles ? 0.021 : 0.009,
           true,
         )
       }
     }
   }
-  if (q && glasses)
+  if (q && (glasses || goggles))
     s.cord(
       Head,
-      Espresso,
+      goggles ?? Espresso,
       [
         [-0.132, 1.29, 0.51],
         [0, 1.345, 0.541],
         [0.132, 1.29, 0.51],
       ],
-      0.009,
+      goggles ? 0.021 : 0.009,
       true,
     )
   if (q) {
@@ -285,7 +287,7 @@ function headwear(s: Sculpt, d: Outfit) {
     { q } = s
   if (hat === 1 || hat === 7 || hat === 8) {
     const straw = hat === 1
-    const crown = straw ? 0xf7bd58 : hat === 7 ? Cream : pants
+    const crown = player && d.outfit === 4 ? 0x923ee4 : straw ? 0xf7bd58 : hat === 7 ? Cream : pants
     const finish = straw ? Straw : Cloth
     s.form(Head, crown, [0, 1.607, -0.032], [0.353, 0.104, 0.31], {
       exponent: 0.49,
@@ -352,10 +354,11 @@ function headwear(s: Sculpt, d: Outfit) {
   }
 }
 
-function apparel(s: Sculpt, d: Outfit, swimming: boolean) {
+function apparel(s: Sculpt, d: Outfit, swimming: boolean, girl: boolean) {
   const { fur, paw, shirt, pants, trim, bag, outfit } = d
   const { q } = s
-  const fabric = swimming ? Polka : outfit === 1 ? Gingham : outfit === 0 || outfit === 3 ? Breton : Cloth
+  const dots = girl ? WhiteDots : Polka
+  const fabric = swimming ? dots : outfit === 1 ? Gingham : outfit === 0 || outfit === 3 ? Breton : Cloth
   s.form(Body, shirt, [0, 0.685, 0], [0.317, 0.354, 0.25], {
     finish: fabric,
     taper: -0.14,
@@ -379,7 +382,7 @@ function apparel(s: Sculpt, d: Outfit, swimming: boolean) {
     })
     if (q) daisy(s, Body, [0.124, 0.67, 0.244], 0.065)
   } else {
-    s.form(Body, pants, [0, 0.494, 0], [0.333, 0.204, 0.277], { finish: swimming ? Polka : Cloth, exponent: 0.64, detail: 1.38 })
+    s.form(Body, pants, [0, 0.494, 0], [0.333, 0.204, 0.277], { finish: swimming ? dots : Cloth, exponent: 0.64, detail: 1.38 })
     if (outfit === 0 || outfit === 1) {
       s.form(Body, pants, [0, 0.707, 0.176], [0.217, 0.169, 0.103], { exponent: 0.53, finish: Cloth, shadow: 0.17 })
       if (q) {
@@ -432,10 +435,11 @@ function apparel(s: Sculpt, d: Outfit, swimming: boolean) {
       for (let k = -1; k <= 1; k++) {
         s.form(Elbow + i, Espresso, [f * 0.377 + k * 0.041, 0.426, 0.079], [0.018, 0.026, 0.027], { detail: 0.51 })
       }
-    s.form(Knee + i, fur, [f * 0.148, 0.206, 0], [0.113, 0.142, 0.117], { finish: Fur })
+    if (girl && dress) s.form(Knee + i, 0xffffff, [f * 0.148, 0.265, 0], [0.126, 0.17, 0.134], { finish: Cloth })
+    else s.form(Knee + i, fur, [f * 0.148, 0.206, 0], [0.113, 0.142, 0.117], { finish: Fur })
     if (!dress)
       s.form(Leg + i, pants, [f * 0.148, 0.329, 0], [0.134, 0.124, 0.149], { finish: Cloth, exponent: 0.65 })
-    s.form(Ankle + i, trim, [f * 0.148, 0.092, 0.046], [0.125, 0.087, 0.182], { exponent: 0.72, finish: Leather })
+    s.form(Ankle + i, girl && dress ? 0x181624 : trim, [f * 0.148, 0.092, 0.046], [0.125, 0.087, 0.182], { exponent: 0.72, finish: Leather })
     s.form(Ankle + i, Cream, [f * 0.148, 0.038, 0.046], [0.129, 0.035, 0.184], { exponent: 0.59 })
     if (q) {
       s.form(Ankle + i, Cream, [f * 0.148, 0.184, 0], [0.117, 0.054, 0.123], { finish: Cloth, exponent: 0.7 })
@@ -543,7 +547,7 @@ export function createCone(): T.Group {
   return cone
 }
 
-export function createCapybara(seed: number, role: Role = 'guest') {
+export function createCapybara(seed: number, role: Role = 'guest', girl = false) {
   const d = wardrobe(seed, role),
     phase = d.phase
   const root = new T.Group()
@@ -580,10 +584,17 @@ export function createCapybara(seed: number, role: Role = 'guest') {
     const slot = swimming ? 3 : level
     if (levels[slot]) return levels[slot]
     const s = new Sculpt(level)
-    face(s, d)
-    headwear(s, d)
-    const outfit = swimming ? { ...d, bag: false, outfit: 3, shirt: 0x0665ea, pants: 0x0665ea, trim: 0xffda33 } : d
-    apparel(s, outfit, swimming)
+    const suit = girl ? 0xff519c : 0x0665ea
+    const outfit = swimming
+      ? { ...d, bag: false, outfit: 3, shirt: suit, pants: suit, trim: girl ? 0xffffff : 0xffda33 }
+      : girl ? { ...d, bag: false, outfit: 4, shirt: 0x2983ec, pants: 0x2983ec, trim: 0xffffff } : d
+    face(s, d, swimming ? (girl ? 0xffb800 : 0x00b454) : undefined)
+    if (swimming) {
+      s.form(Head, girl ? 0x1674ff : 0xffdc19, [0, 1.448, 0.025], [0.435, 0.222, 0.393], {
+        exponent: 0.84, taper: -0.21, detail: 1.9, finish: girl ? WhiteDots : GreenDots,
+      })
+    } else headwear(s, outfit)
+    apparel(s, outfit, swimming, girl)
     return (levels[slot] = s.mesh())
   }
   let level = d.player ? 2 : 0

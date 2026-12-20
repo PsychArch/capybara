@@ -23,7 +23,7 @@ import { practiceAt } from './trapeze.ts'
 import { createMaps } from './map.ts'
 import { createGlowGrove, type GlowGrove } from './glowGrove.ts'
 import { changingRoom } from './changingRoom.ts'
-import { landing, island, room, cubbyAt } from './lagoon.ts'
+import { landing, island, room, cubbyAt, SwimDay, shower, type Wash } from './lagoon.ts'
 import { waterPlay } from './waterPlay.ts'
 import { ParkAudio } from './audio.ts'
 
@@ -40,9 +40,39 @@ async function loading(n: number, detail: string) {
   document.querySelector('progress')!.value = n
   await frame()
 }
+async function choosePlayer(renderer: T.WebGLRenderer) {
+  const picker = get<HTMLDialogElement>('players')
+  const studio = new T.Scene()
+  studio.background = new T.Color(0xbdeee8)
+  const light = new T.DirectionalLight(0xffedd2, 2.2)
+  light.position.set(-3, 5, 4)
+  studio.add(light, new T.HemisphereLight(0xffffff, 0xffdfbf, 2))
+  const portrait = new T.OrthographicCamera(-0.9, 0.9, 1.069, -1.069, 0.1, 10)
+  portrait.position.set(0, 1.4, 4)
+  portrait.lookAt(0, 0.94, 0)
+  const players = [createCapybara(0, 'player'), createCapybara(0, 'player', true)]
+  renderer.setSize(320, 380, false)
+  picker.querySelectorAll('canvas').forEach((card, i) => {
+    const model = players[i].root
+    model.rotation.y = i ? -0.32 : 0.32
+    studio.add(model)
+    renderer.render(studio, portrait)
+    card.getContext('2d')!.drawImage(renderer.domElement, 0, 0, card.width, card.height)
+    studio.remove(model)
+  })
+  picker.oncancel = (e) => e.preventDefault()
+  await new Promise<void>((resolve) => {
+    picker.onclose = () => resolve()
+    picker.showModal()
+  })
+  const girl = picker.returnValue === 'girl'
+  return { hero: players[Number(girl)], day: new SwimDay(girl) }
+}
+
 async function start() {
   await Promise.all([document.fonts.load('700 36px Fredoka'), document.fonts.load('900 22px Nunito')])
   const { scene, cam, configure, render, renderer } = setup(canvas)
+  const { hero, day } = await choosePlayer(renderer)
   const audio = new ParkAudio()
   const map = createMaps()
   let quality = 1
@@ -66,12 +96,13 @@ async function start() {
   const slide = createGlowGrove(scene)
   const cabins = new T.Group()
   scene.add(cabins)
-  const curtain = changingRoom(cabins)
+  const { curtain, wash } = changingRoom(cabins)
+  let washing: Wash | '' = ''
+  let washUntil = 0
   // The bank is too narrow for the usual camera collision distance.
   const cabinBounds = new T.Box3().setFromObject(cabins)
   const sight = new T.Ray()
   let changing: { z: number; start: number; from: T.Vector3; suit: boolean } | undefined
-  let swimsuit = false
   const water = waterPlay(scene, audio)
   const bumpers = createBumpers(scene, audio)
   const trapeze = createTrapeze(scene, audio)
@@ -85,8 +116,7 @@ async function start() {
   type Attraction = Station | Express | GlowGrove | Bumpers | Trapeze
   await loading(67, 'Welcoming the guests…')
   const crowd = createCrowd(scene)
-  const hero = createCapybara(0, 'player'),
-    vendor = createCapybara(40, 'vendor')
+  const vendor = createCapybara(40, 'vendor')
   const p = hero.root.position
   const employee = offset(shop, 0, 1.68)
   vendor.root.position.set(employee.x, 0.12, employee.z)
@@ -256,9 +286,20 @@ async function start() {
       return
     }
     motion.stop()
-    const z = cubbyAt(p)
-    if (z !== undefined) {
-      changing = { z, start: t, from: p.clone(), suit: !swimsuit }
+    const spot = day.interaction(p)
+    if (spot) {
+      if (!spot.action) return
+      if (spot.action !== 'change') {
+        washing = spot.action
+        washUntil = t + 1.45
+        if (washing === 'shower') {
+          p.set(shower.x, 0, shower.z)
+          audio.effect('splash')
+        } else shakeUntil = t + 0.8
+        return
+      }
+      const z = spot.z
+      changing = { z, start: t, from: p.clone(), suit: !day.swimsuit }
       waveUntil = -1
       keys.clear()
       dragging = false
@@ -420,7 +461,7 @@ async function start() {
       }
       return
     }
-    if (changing && ['KeyE', 'KeyF', 'Space'].includes(e.code)) return
+    if ((changing || washing) && ['KeyE', 'KeyF', 'Space'].includes(e.code)) return
     if (e.code === 'Space') {
       watchingPopper = false
       e.preventDefault()
@@ -512,6 +553,14 @@ async function start() {
   }
   const key = (...binding: string[]) => Number(binding.some((k) => keys.has(k)))
   function ground(dt: number, u: number, v: number): Pose {
+    if (washing) {
+      if (t >= washUntil) {
+        day.finishWash(washing)
+        washing = ''
+      }
+      wash(washing, p, t)
+      return 'idle'
+    }
     if (changing) {
       const { z, start, from, suit } = changing
       const elapsed = t - start
@@ -519,8 +568,8 @@ async function start() {
       const phase = Math.min(elapsed, 2.2 - elapsed)
       const inside = clamp((phase - 0.2) / 0.48, 0, 1)
       curtain(z, clamp(Math.min(phase, 0.9 - phase) / 0.2, 0, 1))
-      if (elapsed >= 1.1 && swimsuit !== suit) {
-        swimsuit = suit
+      if (elapsed >= 1.1 && day.swimsuit !== suit) {
+        day.change(suit)
         hero.setSwimsuit(suit)
         facing = PI / 2
       }
@@ -542,7 +591,7 @@ async function start() {
     motion.step(p, dt, x, z, !!run)
     admission.constrain(p)
     // Keep the suit's shoulders above the opaque waterline even at the bottom of a stroke.
-    if (swimsuit && motion.wet && !motion.tube) p.y += 0.24 * motion.depth
+    if (day.swimsuit && motion.wet && !motion.tube) p.y += 0.24 * motion.depth
     if (wet !== motion.wet) {
       hero.setTreat(motion.wet ? undefined : treat)
       if (motion.wet) water.splash(p, t, jumping ? 1.43 : 0.58)
@@ -716,6 +765,7 @@ async function start() {
     cam.lookAt(look)
   }
   function hints() {
+    const spot = day.interaction(p)
     const station = nearby()
     const cinema = cinemaInteraction(p)
     const eatPrompt = treat ? '<kbd>Click</kbd> Eat ' + (treat === 'ice cream' ? treat : treat.flavor + ' popcorn') : ''
@@ -736,14 +786,14 @@ async function start() {
         : active.phase === 'riding'
           ? active.data.name + ' ' + toggle + ' <kbd>Esc</kbd> Exit'
           : 'Arriving at ' + active.data.name
-    } else if (changing) label = 'Changing…'
+    } else if (washing) label = washing === 'dry' ? 'Drying off…' : 'Showering…'
+    else if (changing) label = 'Changing…'
     else if (motion.wet)
       label = '<kbd>E</kbd> ' + (motion.tube ? 'Leave tube' : 'Float in tube') + ' <kbd>Space</kbd> Splash'
     else if (t < eatingUntil || motion.airborne) label = ''
     else if (admission.pass !== 'stub') label = admission.prompt(p)
     else if (motion.seat) label = '<kbd>E</kbd> Stand up' + (eatPrompt ? ' ' + eatPrompt : '')
-    else if (cubbyAt(p) !== undefined)
-      label = '<kbd>E</kbd> ' + (swimsuit ? 'Change back into park clothes' : 'Change into swimsuit')
+    else if (spot) label = (spot.action ? '<kbd>E</kbd> ' : '') + spot.label
     else if (station === trapeze)
       label = practiceAt(p) ? '<kbd>E</kbd> Try the practice swing' : '<kbd>E</kbd> Climb · ' + station.data.name
     else if (station) label = '<kbd>E</kbd> Ride ' + station.data.name
@@ -803,7 +853,8 @@ async function start() {
     else if (!active) hero.root.rotation.z = 0
     camera()
     water.tick(t, dt, cam.position, p, motion.wet, motion.tube)
-    hero.setWet(motion.depth)
+    if (motion.depth >= 0.58) day.swim()
+    hero.setWet(washing === 'shower' || day.stage === 'rinsed' ? 1 : motion.depth)
     hero.update(t, dt, pose, 0)
     foot.visible = !changing && !watchingPopper && !motion.wet && ((!active && !motion.seat) || p.y < 0.2)
     const size = motion.airborne ? 1 - 0.34 * p.y : 1
@@ -889,7 +940,8 @@ async function start() {
             airborne: motion.airborne,
             depth: motion.depth,
             floating: motion.tube,
-            swimsuit,
+            swimsuit: day.swimsuit,
+            stage: day.stage,
             rider: onboard,
             tunnel: wasInside,
             active: active?.data.kind,

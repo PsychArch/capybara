@@ -9,7 +9,9 @@ export const Fur = 1,
   Breton = 6,
   Gingham = 7,
   Waffle = 8,
-  Polka = 9
+  Polka = 9,
+  WhiteDots = 10,
+  GreenDots = 11
 const TAU = Math.PI * 2
 
 export function dice(seed: number) {
@@ -92,7 +94,8 @@ dollMaterial.onBeforeCompile = (shader) => {
       vec2 tile = st * vec2(4., 2.7);
       tile.x += .5 * mod(floor(tile.y), 2.);
       float radius = length(fract(tile) - .5);
-      diffuseColor.rgb = mix(vec3(1., .79, .025), diffuseColor.rgb, smoothstep(.21, .28, radius));
+      vec3 dots = k > 10.5 ? vec3(.005, .45, .09) : k > 9.5 ? vec3(1.) : vec3(1., .79, .025);
+      diffuseColor.rgb = mix(dots, diffuseColor.rgb, smoothstep(.21, .28, radius));
       relief = grain.g*.2;
     } else if (k > 7.5) {
       vec2 grooves = abs(fract(vec2(st.x+st.y, st.x-st.y)*4.0)-.5);
