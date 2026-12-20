@@ -16,6 +16,7 @@ test('the queue holds until a seller issues a ticket and a different capy checks
   }
   walk(0, -0.1)
   assert.ok(p.z > archZ)
+  assert.equal(gate.interact(p), undefined)
   walk(0.1, 0)
   assert.ok(p.x < 3 && p.x > desks[1].x)
   assert.equal(gate.interact(p), undefined)

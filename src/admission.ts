@@ -12,6 +12,7 @@ export class Admission {
   action(p: Point) {
     if (this.pass === 'stub') return
     const selling = this.pass === 'none'
+    if (selling ? p.x > -0.55 : p.x < 0.55) return
     if (distance(p, desks[selling ? 0 : 1]) < 2.6) return selling ? 'buy' : 'check'
   }
 
