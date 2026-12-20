@@ -59,3 +59,19 @@ test('seated gestures keep hips in place and standing returns the feet to ground
   update('idle', 1 / 60)
   for (const ankle of ankles) assert.ok(at(ankle).y > 0.12)
 })
+
+test('the swimsuit stays on the same rig through swimming, floating and returning to land', () => {
+  const hero = createCapybara(0, 'player')
+  const mesh = hero.root.getObjectByProperty('isSkinnedMesh', true) as T.SkinnedMesh
+  const clothes = mesh.geometry
+  hero.setSwimsuit(true)
+  const suit = mesh.geometry
+  assert.notEqual(suit, clothes)
+  for (const pose of ['swim', 'sit', 'walk'] as const) {
+    hero.setWet(pose === 'walk' ? 0 : 1)
+    hero.update(1, 0.1, pose, 0)
+    assert.equal(mesh.geometry, suit)
+  }
+  hero.setSwimsuit(false)
+  assert.equal(mesh.geometry, clothes)
+})

@@ -20,7 +20,8 @@ import { createTrapeze, type Trapeze } from './trapezeRide.ts'
 import { practiceAt } from './trapeze.ts'
 import { createMaps } from './map.ts'
 import { createGlowGrove, type GlowGrove } from './glowGrove.ts'
-import { landing, island } from './lagoon.ts'
+import { changingRoom } from './changingRoom.ts'
+import { landing, island, room, cubbyAt } from './lagoon.ts'
 import { waterPlay } from './waterPlay.ts'
 import { ParkAudio } from './audio.ts'
 
@@ -58,6 +59,14 @@ async function start() {
   const { popcorn } = world
   await loading(41, 'Polishing the carousel…')
   const slide = createGlowGrove(scene)
+  const cabins = new T.Group()
+  scene.add(cabins)
+  const curtain = changingRoom(cabins)
+  // The bank is too narrow for the usual camera collision distance.
+  const cabinBounds = new T.Box3().setFromObject(cabins)
+  const sight = new T.Ray()
+  let changing: { z: number; start: number; from: T.Vector3; suit: boolean } | undefined
+  let swimsuit = false
   const water = waterPlay(scene, audio)
   const bumpers = createBumpers(scene, audio)
   const trapeze = createTrapeze(scene, audio)
@@ -229,6 +238,17 @@ async function start() {
       return
     }
     motion.stop()
+    const z = cubbyAt(p)
+    if (z !== undefined) {
+      changing = { z, start: t, from: p.clone(), suit: !swimsuit }
+      waveUntil = -1
+      keys.clear()
+      dragging = false
+      yaw = PI / 2
+      pitch = 0.1
+      facing = -PI / 2
+      return
+    }
     const station = nearby()
     const seat = closestSeat(p)
     const cinema = cinemaInteraction(p)
@@ -382,6 +402,7 @@ async function start() {
       }
       return
     }
+    if (changing && ['KeyE', 'KeyF', 'Space'].includes(e.code)) return
     if (e.code === 'Space') {
       watchingPopper = false
       e.preventDefault()
@@ -439,7 +460,7 @@ async function start() {
     dragging = false
   })
   canvas.onpointerdown = (e) => {
-    if (movieTime >= 0 || (e.button !== 0 && e.button !== 2)) return
+    if (changing || movieTime >= 0 || (e.button !== 0 && e.button !== 2)) return
     dragging = true
     travel = 0
     canvas.setPointerCapture(e.pointerId)
@@ -473,6 +494,22 @@ async function start() {
   }
   const key = (...binding: string[]) => Number(binding.some((k) => keys.has(k)))
   function ground(dt: number, u: number, v: number): Pose {
+    if (changing) {
+      const { z, start, from, suit } = changing
+      const elapsed = t - start
+      // Mirror the entry on exit. Only switch geometry behind a closed curtain.
+      const phase = Math.min(elapsed, 2.2 - elapsed)
+      const inside = clamp((phase - 0.2) / 0.48, 0, 1)
+      curtain(z, clamp(Math.min(phase, 0.9 - phase) / 0.2, 0, 1))
+      if (elapsed >= 1.1 && swimsuit !== suit) {
+        swimsuit = suit
+        hero.setSwimsuit(suit)
+        facing = PI / 2
+      }
+      p.set(room.front - 0.65, 0, z).lerp(from, 1 - inside)
+      if (elapsed >= 2.2) changing = undefined
+      return inside > 0 && inside < 1 ? 'walk' : 'idle'
+    }
     const run = key('ShiftLeft', 'ShiftRight')
     if (eatingUntil > 0 && t >= eatingUntil) {
       treat = undefined
@@ -485,6 +522,8 @@ async function start() {
     const jumping = motion.airborne
     const wet = motion.wet
     motion.step(p, dt, x, z, !!run)
+    // Keep the suit's shoulders above the opaque waterline even at the bottom of a stroke.
+    if (swimsuit && motion.wet && !motion.tube) p.y += 0.24 * motion.depth
     if (wet !== motion.wet) {
       hero.setTreat(motion.wet ? undefined : treat)
       if (motion.wet) water.splash(p, t, jumping ? 1.43 : 0.58)
@@ -548,6 +587,12 @@ async function start() {
     return r.phase === 'riding' && sin(t * 1.7) > 0.15 ? 'joy' : 'sit'
   }
   function camera() {
+    cabins.visible = true
+    if (changing) {
+      cam.position.set(room.front + 5, 2, changing.z)
+      cam.lookAt(room.front, 1.55, changing.z)
+      return
+    }
     hero.root.visible = !watchingPopper
     if (watchingPopper) {
       const from = offset(popcornStand, 0, Math.max(3.05, 3.2 / cam.aspect))
@@ -584,6 +629,13 @@ async function start() {
       p.z + distance * cos(yaw),
     )
     look.set(p.x, aim, p.z)
+    // Cut away the building when the camera backs into it on the narrow bank.
+    if (!active && p.x > 30) {
+      sight.set(cam.position, temp.subVectors(look, cam.position).normalize())
+      const hit = sight.intersectBox(cabinBounds, temp)
+      if (cabinBounds.containsPoint(cam.position) || (hit && hit.distanceTo(cam.position) < distance))
+        cabins.visible = false
+    }
     if (active) {
       const r = active
       const first = onboard && r.phase === 'riding'
@@ -665,10 +717,13 @@ async function start() {
         : active.phase === 'riding'
           ? active.data.name + ' ' + toggle + ' <kbd>Esc</kbd> Exit'
           : 'Arriving at ' + active.data.name
-    } else if (motion.wet)
+    } else if (changing) label = 'Changing…'
+    else if (motion.wet)
       label = '<kbd>E</kbd> ' + (motion.tube ? 'Leave tube' : 'Float in tube') + ' <kbd>Space</kbd> Splash'
     else if (t < eatingUntil || motion.airborne) label = ''
     else if (motion.seat) label = '<kbd>E</kbd> Stand up' + (eatPrompt ? ' ' + eatPrompt : '')
+    else if (cubbyAt(p) !== undefined)
+      label = '<kbd>E</kbd> ' + (swimsuit ? 'Change back into park clothes' : 'Change into swimsuit')
     else if (station === trapeze)
       label = practiceAt(p) ? '<kbd>E</kbd> Try the practice swing' : '<kbd>E</kbd> Climb · ' + station.data.name
     else if (station) label = '<kbd>E</kbd> Ride ' + station.data.name
@@ -686,6 +741,7 @@ async function start() {
     else if (distance(counter, p) < 3.4) label = '<kbd>E</kbd> Get capy ice cream'
     if (label !== prevPrompt) {
       get('hud').classList.toggle('swimming', motion.wet)
+      get('hud').classList.toggle('at-cubby', !!changing || cubbyAt(p) !== undefined)
       get('prompt').hidden = !label
       get('prompt').innerHTML = label
       prevPrompt = label
@@ -728,7 +784,7 @@ async function start() {
     water.tick(t, dt, cam.position, p, motion.wet, motion.tube)
     hero.setWet(motion.depth)
     hero.update(t, dt, pose, 0)
-    foot.visible = !watchingPopper && !motion.wet && ((!active && !motion.seat) || p.y < 0.2)
+    foot.visible = !changing && !watchingPopper && !motion.wet && ((!active && !motion.seat) || p.y < 0.2)
     const size = motion.airborne ? 1 - 0.34 * p.y : 1
     foot.scale.set(1.37 * size, 1.25 * size, 1)
     foot.position.set(p.x, 0.032, p.z)
@@ -811,6 +867,7 @@ async function start() {
             airborne: motion.airborne,
             depth: motion.depth,
             floating: motion.tube,
+            swimsuit,
             rider: onboard,
             tunnel: wasInside,
             active: active?.data.kind,

@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Flavor } from './popcorn.ts'
 import {
   Breton,
+  Polka,
   Cloth,
   dice,
   dollMaterial,
@@ -351,10 +352,10 @@ function headwear(s: Sculpt, d: Outfit) {
   }
 }
 
-function apparel(s: Sculpt, d: Outfit) {
+function apparel(s: Sculpt, d: Outfit, swimming: boolean) {
   const { fur, paw, shirt, pants, trim, bag, outfit } = d
   const { q } = s
-  const fabric = outfit === 1 ? Gingham : outfit === 0 || outfit === 3 ? Breton : Cloth
+  const fabric = swimming ? Polka : outfit === 1 ? Gingham : outfit === 0 || outfit === 3 ? Breton : Cloth
   s.form(Body, shirt, [0, 0.685, 0], [0.317, 0.354, 0.25], {
     finish: fabric,
     taper: -0.14,
@@ -378,7 +379,7 @@ function apparel(s: Sculpt, d: Outfit) {
     })
     if (q) daisy(s, Body, [0.124, 0.67, 0.244], 0.065)
   } else {
-    s.form(Body, pants, [0, 0.494, 0], [0.333, 0.204, 0.277], { finish: Cloth, exponent: 0.64, detail: 1.38 })
+    s.form(Body, pants, [0, 0.494, 0], [0.333, 0.204, 0.277], { finish: swimming ? Polka : Cloth, exponent: 0.64, detail: 1.38 })
     if (outfit === 0 || outfit === 1) {
       s.form(Body, pants, [0, 0.707, 0.176], [0.217, 0.169, 0.103], { exponent: 0.53, finish: Cloth, shadow: 0.17 })
       if (q) {
@@ -575,13 +576,15 @@ export function createCapybara(seed: number, role: Role = 'guest') {
     bones[Ankle + i].position.y = -shinLength
   }
   const levels: T.BufferGeometry[] = []
-  function model(level: number) {
-    if (levels[level]) return levels[level]
+  function model(level: number, swimming = false) {
+    const slot = swimming ? 3 : level
+    if (levels[slot]) return levels[slot]
     const s = new Sculpt(level)
     face(s, d)
     headwear(s, d)
-    apparel(s, d)
-    return (levels[level] = s.mesh())
+    const outfit = swimming ? { ...d, bag: false, outfit: 3, shirt: 0x0665ea, pants: 0x0665ea, trim: 0xffda33 } : d
+    apparel(s, outfit, swimming)
+    return (levels[slot] = s.mesh())
   }
   let level = d.player ? 2 : 0
   const skinned = new T.SkinnedMesh(model(level), dollMaterial)
@@ -796,5 +799,8 @@ export function createCapybara(seed: number, role: Role = 'guest') {
   }
   update(0, 0, 'idle', d.player ? 0 : 35)
   last = -Infinity
-  return { root, height, update, setTreat, setWet }
+  function setSwimsuit(enabled: boolean) {
+    if (d.player) skinned.geometry = model(level, enabled)
+  }
+  return { root, height, update, setTreat, setWet, setSwimsuit }
 }

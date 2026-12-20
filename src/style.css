@@ -685,3 +685,11 @@ h2 {
 body:has(#snack-seats[open]) #hud {
   display: none;
 }
+
+.at-cubby #hints {
+  display: none;
+}
+.at-cubby #prompt,
+.swimming #prompt {
+  bottom: 5%;
+}

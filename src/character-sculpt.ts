@@ -8,7 +8,8 @@ export const Fur = 1,
   Leather = 5,
   Breton = 6,
   Gingham = 7,
-  Waffle = 8
+  Waffle = 8,
+  Polka = 9
 const TAU = Math.PI * 2
 
 export function dice(seed: number) {
@@ -87,7 +88,13 @@ dollMaterial.onBeforeCompile = (shader) => {
     float k = swatchCoord.z;
     vec4 grain = texture2D(swatch, st) - 0.5;
     float relief = 0.;
-    if (k > 7.5) {
+    if (k > 8.5) {
+      vec2 tile = st * vec2(4., 2.7);
+      tile.x += .5 * mod(floor(tile.y), 2.);
+      float radius = length(fract(tile) - .5);
+      diffuseColor.rgb = mix(vec3(1., .79, .025), diffuseColor.rgb, smoothstep(.21, .28, radius));
+      relief = grain.g*.2;
+    } else if (k > 7.5) {
       vec2 grooves = abs(fract(vec2(st.x+st.y, st.x-st.y)*4.0)-.5);
       relief = .33 - smoothstep(.31,.48, max(grooves.x,grooves.y))*.62 + grain.a*.2;
     } else if (k > 5.5) {
