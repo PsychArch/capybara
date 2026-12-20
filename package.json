@@ -7,7 +7,8 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && node scripts/build.mjs",
     "preview": "vite preview --host 127.0.0.1",
-    "build:vps": "tsc --noEmit && node scripts/build.mjs --hosted"
+    "build:vps": "tsc --noEmit && node scripts/build.mjs --hosted",
+    "build:web": "tsc --noEmit && node scripts/build.mjs --web && node scripts/verify-web.mjs"
   },
   "type": "module",
   "dependencies": {
@@ -18,7 +19,9 @@
   "devDependencies": {
     "@types/three": "^0.187.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "wrangler": "4.173.1"
   },
-  "private": true
+  "private": true,
+  "packageManager": "pnpm@12.29.0"
 }
