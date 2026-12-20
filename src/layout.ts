@@ -211,6 +211,16 @@ export function constrain(p: Point, radius = 0.42) {
   const end = 32 - radius,
     start = island.left + radius,
     side = island.bridgeWidth / 2 - radius
+  if (p.z < -island.bridgeWidth / 2 && p.z >= -14 && p.x > end && p.x < start) {
+    // Enter from the crosswalk. The old north bridge rail still separates the two paths.
+    p.z = clamp(p.z, -14 + radius, -island.bridgeWidth / 2 - radius)
+    if (p.z < -6 + radius) {
+      if (p.x < 32) p.x = end
+      else if (p.x > island.left) p.x = start
+      else p.x = clamp(p.x, 32 + radius, island.left - radius)
+    }
+    return
+  }
   if (p.x > end && p.x < start && Math.abs(p.z) > side) {
     if (Math.min(p.x - end, start - p.x) < Math.abs(p.z) - side) p.x = p.x < (start + end) / 2 ? end : start
     else p.z = Math.sign(p.z) * side
@@ -261,4 +271,23 @@ export function random(seed: number) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return seed / 4294967296
   }
+}
+
+// The dining deck opens onto both banks just north of the bridge rail.
+export const tables = [
+  { x: 34.2, z: -11.45, name: 'Indoor' },
+  { x: 34.2, z: -7.35, name: 'Patio' },
+  { x: 37.8, z: -7.35, name: 'Patio' },
+]
+export const snackWindow = { x: 38, z: -9.45 }
+export function diningAt(p: Point) {
+  if (distance(p, snackWindow) < 1.23) return 'window'
+  return tables.find(table => distance(p, table) < 1.92)
+}
+for (const table of tables) {
+  obstacles.push({ ...table, r: 0.66, h: 0.9 }, { x: table.x, z: table.z - 1, r: 0.43, h: 1 })
+}
+for (let x = 32; x <= 40; x += 0.5) {
+  obstacles.push({ x, z: -13.7, r: 0.16, h: 4 })
+  if (x >= 37) obstacles.push({ x, z: -10.38, r: 0.22, h: 3.3 })
 }

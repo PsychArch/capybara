@@ -110,10 +110,11 @@ export function park(scene: T.Scene) {
   rail(-32, -1, 0, -14, 8)
   const side = island.bridgeWidth / 2
   rail(32, 23, 0, side - 23, 12)
-  rail(32, -15, 0, 15 - side, 8)
+  rail(32, -15, 0, 9, 6)
   for (const sign of [-1, 1]) {
     rail(32, sign * side, island.left - 32, 0, 5)
-    rail(island.left, sign * side, 0, sign * (island.halfLength - side), 10)
+    const edge = sign < 0 ? 6 : side
+    rail(island.left, sign * edge, 0, sign * (island.halfLength - edge), 10)
     rail(island.left, sign * island.halfLength, island.right - island.left, 0, 19)
   }
   rail(island.right, -island.halfLength, 0, island.halfLength * 2, 23)
@@ -321,7 +322,7 @@ export function park(scene: T.Scene) {
   for (let i = 0; i < 80; i++) {
     const x = i < 32 ? i * 2 - 31 : (i % 2 ? 1 : -1) * 31.7,
       z = i < 32 ? 35 : 34 - (i - 32)
-    if ((x > 30 && Math.abs(z) < 4) || (x < -30 && z < 14) || (x > 30 && z > 6 && z < 23)) continue
+    if ((x > 30 && z < 4) || (x < -30 && z < 14) || (x > 30 && z > 6 && z < 23)) continue
     if ((z === 35 && x > -9) || (x > 30 && z >= 23)) continue
     leaves.add('ball', i % 2 ? 0x6caa48 : 0x92bf39, x, 0.36, z, 1.7, 1.12, 1.37)
     if (i % 3 === 0) garden.add('ball', i % 2 ? 0x337e54 : 0x519e56, x, 0.8, z, 1.09, 3 + rng() * 3, 1.18)

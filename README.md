@@ -54,7 +54,17 @@ Enter the **5D Cinema** east of the creamery with **E** at the red curtains. Pic
 
 In Candy World, choose a donut, cookie, cupcake or chocolate seat. Press **Space** to pause or resume. The film ends in the lobby, or you can press **Esc** to return early. Choose another show or select **Back to the park**.
 
+### Dining at the lagoon
+
+Follow the path just north of the wooden bridge, entering from either bank. At **Capy Restaurant**, approach a table indoors or under a striped umbrella and press **E** to sit. Your waiter brings a single menu. Choose food and a drink, then use the bite and sip buttons. Change the tray napkin whenever you like. Finish both to choose dessert or **No thanks**.
+
+Choose **Pretend birthday** on the menu or at dessert. Blow out the candles with the button, finish your cake and invite friends to play. Run up to the two capybaras on the dry deck to tag them. Go around the bridge rail on the lagoon bank and through the usual pool opening to swim together. Press **Space** to splash. Use **T** or the party button to end the game.
+
+At the **Capy Snack Window**, press **E** to order one snack, one drink or both. When your number is ready, return to the window and press **E** again. At **Capy Creamery** on the promenade, choose a cone or cup with optional toppings, or an ice pop. Use the takeaway buttons, **B** to bite or **N** to sip. Clicking the scene eats food first. On a touch screen use the arrows to move, drag to turn and tap **E** to interact.
+
 You can sit in the capybara café chairs or take a free place on a park bench. Wave or enjoy a cone while seated. Press **E** or move to stand up.
+
+### More rides and controls
 
 Follow the promenade past the carousel and creamery to the bridge. The wheel boards on the far side of the bridge. Approach the opening in a ride's railing and press **E** when the prompt appears. The ride brings a vacant seat around and lets you off after a full circuit. Try the rider camera as the wheel climbs above the treetops.
 

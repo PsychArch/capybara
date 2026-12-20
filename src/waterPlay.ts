@@ -1,3 +1,4 @@
+import { BirthdayTag } from './dining.ts'
 import * as T from 'three'
 import { createCapybara, type Pose } from './characters.ts'
 import { floatRing, lagoonArt } from './lagoonArt.ts'
@@ -7,6 +8,7 @@ import { Art, cream, orange, leaf, pi, tau, sin, cos } from './rideArt.ts'
 import type { ParkAudio } from './audio.ts'
 
 export function waterPlay(scene: T.Scene, audio: ParkAudio) {
+  const tag = new BirthdayTag()
   const draw = lagoonArt(scene)
   const tube = floatRing()
   tube.visible = false
@@ -65,7 +67,7 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
     }
     if (!friend) return null
     if (play) {
-      if (!friend.response && sin(7 * t) > -0.38) friend.response = t + 0.52
+      if (!friend.response && (tag.active || sin(7 * t) > -0.38)) friend.response = t + 0.52
     } else friend.greeting = t + 1.82
     return friend.position.clone()
   }
@@ -88,7 +90,19 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
       const a = angle + (i * tau) / 9
       let yaw = Math.atan2(-river.rx * sin(a), river.rz * cos(a))
       let target = riverPoint(a, 1 + 0.058 * sin(3 * a + i))
-      if (i < 2) {
+      const chasing = i < 2 && tag.active && !wet
+      if (chasing) {
+        target = tag.friend(i, t)
+        yaw = cos(t * 0.81 + i * pi) > 0 ? pi / 2 : -pi / 2
+        if (tag.touch(t, i, p)) {
+          audio.effect('bell')
+          g.greeting = t + 0.85
+        }
+      } else if (i < 2 && tag.active) {
+        const near = { x: p.x + (i ? 1.45 : -1.45), z: p.z + (i ? 0.6 : -0.6) }
+        target = waterAt(near).depth > 0.6 ? near : { x: p.x, z: p.z }
+        yaw = Math.atan2(p.x - target.x, p.z - target.z)
+      } else if (i < 2) {
         target = { x: 50 + i * 2.22 + 0.73 * sin(t + i), z: 1.6 + 0.84 * cos(t + i * 4) }
         yaw = i ? -pi / 2 : pi / 2
       } else if (i === 9 || i === 10) {
@@ -133,7 +147,7 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
       body.root.rotation.y = wave ? Math.atan2(p.x - position.x, p.z - position.z) : yaw
       if (g.response && t >= g.response && t - dt < g.response) splash(position, t, 0.87)
       if (g.response && t >= g.response + 0.46) g.response = 0
-      let pose: Pose = depth < 0.6 ? 'walk' : 'swim'
+      let pose: Pose = chasing ? 'run' : depth < 0.6 ? 'walk' : 'swim'
       if (ring || beach) pose = wave ? 'sitWave' : i % 4 === 0 || beach ? 'sleep' : 'sit'
       else if (wave) pose = 'wave'
       else if (g.response && t >= g.response) pose = 'splash'
@@ -203,5 +217,5 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
     wings.instanceMatrix.needsUpdate = drops.instanceMatrix.needsUpdate = wakes.instanceMatrix.needsUpdate = true
   }
   const trail: (Point & { time: number })[] = []
-  return { tick, render, greet, splash }
+  return { tick, render, greet, splash, tag }
 }

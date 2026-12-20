@@ -58,6 +58,7 @@ export function createMaps() {
   c.fill()
   c.beginPath()
   c.roundRect(island.left, -island.halfLength, island.right - island.left, island.halfLength * 2, 4)
+  c.rect(32, -14, 8, 12)
   c.rect(32, -island.bridgeWidth / 2, island.left - 32, island.bridgeWidth)
   c.fill()
   c.beginPath()
@@ -250,6 +251,7 @@ export function createMaps() {
         [bumpers.name, mapX(bumpers.x), mapY(bumpers.z + bumpers.depth / 2 + 1)],
         [flying.name, mapX(practice.x + 16), mapY(back + 3)],
         [cinema.name, mapX(28), mapY(23)],
+        ['Capy Restaurant', mapX(36), mapY(-15)],
         ['Capy Creamery', mapX(10), mapY(19)],
         ['Lake Gardens', mapX(fountain.x), mapY(25)],
         [island.name, mapX(river.x), mapY(-22)],

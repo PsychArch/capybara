@@ -17,7 +17,12 @@
       </form>
     </dialog>
     <div id="subtitles" hidden></div>
+    <dialog id="dining" aria-label="Dining"></dialog>
     <div id="hud">
+      <div id="receipt" role="status"></div>
+      <button id="party" hidden title="End party (T)"></button>
+      <div id="pack" hidden></div>
+      <div id="touch"><button data-key="KeyA">←</button><button data-key="KeyW">↑</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button data-key="KeyE">E</button><button data-key="Space">Jump</button></div>
       <div id="logo" aria-label="Capybara Amusement Park">
         <img src="./capy.svg" alt="" />
         <div><b data-title="Capybara">Capybara</b><small>AMUSEMENT PARK</small></div>
@@ -101,6 +106,8 @@
           <div><kbd>E</kbd> Interact or float</div>
           <div><kbd>F</kbd> Wave</div>
           <div><kbd>Click</kbd> Eat a treat</div>
+          <div><kbd>B</kbd> Bite <kbd>N</kbd> Sip</div>
+          <div><kbd>T</kbd> End party</div>
           <div><kbd>Tab</kbd> Park map</div>
           <div><kbd>P</kbd> Hide HUD</div>
           <div><kbd>Space</kbd> Jump or splash

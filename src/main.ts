@@ -1,3 +1,5 @@
+import { createRestaurant } from './restaurant.ts'
+import { diningAt } from './layout.ts'
 import { Admission } from './admission.ts'
 import { createGate } from './gate.ts'
 import './style.css'
@@ -136,6 +138,19 @@ async function start() {
     muted = false,
     watchingPopper = false
   let treat: Treat | undefined
+  let takeaway: T.Group | undefined
+  const dining = createRestaurant(scene, audio, item => {
+    takeaway = item
+    hero.setTreat(item)
+    if (distance(p, counter) < 3.4) serveUntil = t + 1.75
+  }, () => {
+    cam.clearViewOffset()
+    motion.stand(p)
+    // Step into the aisle beside the table.
+    p.x = 36
+    yaw = PI
+    pitch = 0.14
+  }, () => water.tag.start())
   let active: Attraction | undefined,
     waveUntil = -1,
     splashUntil = -1,
@@ -310,6 +325,18 @@ async function start() {
       facing = -PI / 2
       return
     }
+    const service = diningAt(p)
+    if (service && !treat && !takeaway) {
+      keys.clear()
+      dragging = false
+      if (service !== 'window') {
+        motion.sit(p, { x: service.x, z: service.z - 1, height: 0.54, yaw: 0, kind: 'chair' })
+        facing = 0
+        audio.effect('sit')
+      }
+      dining.open(service)
+      return
+    }
     const station = nearby()
     const seat = closestSeat(p)
     const cinema = cinemaInteraction(p)
@@ -320,7 +347,7 @@ async function start() {
         audio.effect('board')
         board(station)
       }
-    } else if (cinema === 'popcorn' && !treat) {
+    } else if (cinema === 'popcorn' && !treat && !takeaway) {
       const serving = popcorn.take()
       if (serving) {
         watchingPopper = false
@@ -340,12 +367,17 @@ async function start() {
       yaw = seat.kind === 'lounger' ? 0.13 : seat.yaw + 0.45
       pitch = seat.kind === 'lounger' ? 0.07 : 0.038
       audio.effect('sit')
-    } else if (distance(p, counter) < 3.4 && !treat) {
-      serve('ice cream')
-      serveUntil = t + 1.75
+    } else if (distance(p, counter) < 3.4 && !treat && !takeaway) {
+      keys.clear()
+      dragging = false
+      dining.open('creamery')
     }
   }
   function eat() {
+    if (takeaway && !motion.wet && !active && !motion.airborne && movieTime < 0 && !washing && !changing) {
+      dining.take(dining.first)
+      return
+    }
     if (motion.wet || active || !treat || eatingUntil > t || motion.airborne || movieTime >= 0) return
     eatingUntil = t + 2.16
     if (!motion.seat) facing = atan(cam.position.x - p.x, cam.position.z - p.z) + 0.58
@@ -382,7 +414,7 @@ async function start() {
       water.splash(p, t, 1.92)
     }
     hero.root.rotation.y = facing
-    hero.setTreat(motion.wet ? undefined : treat)
+    hero.setTreat(motion.wet ? undefined : takeaway ?? treat)
     audio.train(-1)
     audio.effect('leave')
   }
@@ -432,6 +464,11 @@ async function start() {
     .querySelectorAll<HTMLButtonElement>('#quality button')
     .forEach((el, i) => (el.onclick = () => setQuality(i)))
   addEventListener('keydown', (e) => {
+    if (dining.dialog.open) {
+      if (e.code === 'KeyM' && !e.repeat) mute()
+      return
+    }
+    if (e.code === 'Space' && e.target instanceof HTMLButtonElement && dining.pack.contains(e.target)) return
     if (e.altKey || e.ctrlKey || e.metaKey || choosing()) return
     if (e.repeat) {
       if (e.code === 'Tab' || e.code === 'Escape' || e.code === 'Space') e.preventDefault()
@@ -484,6 +521,12 @@ async function start() {
       }
       return
     }
+    if (e.code === 'KeyB' || e.code === 'KeyN') {
+      if (takeaway && !motion.wet && !active && !motion.airborne && !changing && !washing)
+        dining.take(e.code === 'KeyB' ? 'food' : 'drink')
+      return
+    }
+    if (e.code === 'KeyT') water.tag.active = false
     keys.add(e.code)
     if (e.code === 'Tab') {
       e.preventDefault()
@@ -520,6 +563,14 @@ async function start() {
     keys.clear()
     dragging = false
   })
+  for (const button of document.querySelectorAll<HTMLButtonElement>('#touch button')) {
+    const code = button.dataset.key!
+    button.onpointerdown = e => {
+      button.setPointerCapture(e.pointerId)
+      window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+    }
+    button.onlostpointercapture = () => keys.delete(code)
+  }
   canvas.onpointerdown = (e) => {
     if (changing || movieTime >= 0 || (e.button !== 0 && e.button !== 2)) return
     dragging = true
@@ -595,7 +646,7 @@ async function start() {
     // Keep the suit's shoulders above the opaque waterline even at the bottom of a stroke.
     if (day.swimsuit && motion.wet && !motion.tube) p.y += 0.24 * motion.depth
     if (wet !== motion.wet) {
-      hero.setTreat(motion.wet ? undefined : treat)
+      hero.setTreat(motion.wet ? undefined : takeaway ?? treat)
       if (motion.wet) water.splash(p, t, jumping ? 1.43 : 0.58)
     }
     if (motion.wet) {
@@ -657,6 +708,16 @@ async function start() {
     return r.phase === 'riding' && sin(t * 1.7) > 0.15 ? 'joy' : 'sit'
   }
   function camera() {
+    if (dining.seated) {
+      const side = p.x < 36 ? 1 : -1
+      const compact = innerWidth <= 760 || innerHeight <= 500
+      const portrait = cam.aspect < 0.8
+      cam.setViewOffset(innerWidth, innerHeight, compact ? 0 : 215, compact ? innerHeight * 0.19 : 0, innerWidth, innerHeight)
+      cam.position.set(p.x - side * 1.38, 2.68, p.z + (portrait ? 5.5 : 3.75))
+      look.set(p.x + side * 0.42, 0.85, p.z + 0.56)
+      cam.lookAt(look)
+      return
+    }
     if (changing) {
       cam.position.set(room.front + 5, 2, changing.z)
       cam.lookAt(room.front, 1.55, changing.z)
@@ -772,7 +833,8 @@ async function start() {
     const spot = day.interaction(p)
     const station = nearby()
     const cinema = cinemaInteraction(p)
-    const eatPrompt = treat ? '<kbd>Click</kbd> Eat ' + (treat === 'ice cream' ? treat : treat.flavor + ' popcorn') : ''
+    const service = diningAt(p)
+    const eatPrompt = takeaway ? '<kbd>B</kbd> Bite · <kbd>N</kbd> Sip' : treat ? '<kbd>Click</kbd> Eat ' + (treat === 'ice cream' ? treat : treat.flavor + ' popcorn') : ''
     let label = ''
     if (movieTime >= 0) {
       label = movieTime < 4 ? '<kbd>Space</kbd> Pause <kbd>Esc</kbd> Back to lobby' : ''
@@ -798,10 +860,12 @@ async function start() {
     else if (admission.pass !== 'stub') label = admission.prompt(p)
     else if (motion.seat) label = '<kbd>E</kbd> Stand up' + (eatPrompt ? ' ' + eatPrompt : '')
     else if (spot) label = (spot.action ? '<kbd>E</kbd> ' : '') + spot.label
+    else if (service && !treat && !takeaway)
+      label = '<kbd>E</kbd> ' + (service === 'window' ? dining.pickup : 'Sit · ' + service.name + ' table')
     else if (station === trapeze)
       label = practiceAt(p) ? '<kbd>E</kbd> Try the practice swing' : '<kbd>E</kbd> Climb · ' + station.data.name
     else if (station) label = '<kbd>E</kbd> Ride ' + station.data.name
-    else if (cinema === 'popcorn' && !treat) {
+    else if (cinema === 'popcorn' && !treat && !takeaway) {
       const { phase, flavor } = popcorn.machine
       label =
         phase === 'idle'
@@ -811,9 +875,18 @@ async function start() {
             : '<kbd>E</kbd> Pick up ' + flavor + ' popcorn'
     } else if (cinema === 'movie') label = '<kbd>E</kbd> Enter 5D Cinema'
     else if (closestSeat(p)) label = '<kbd>E</kbd> Sit down'
-    else if (treat) label = eatPrompt
-    else if (distance(counter, p) < 3.4) label = '<kbd>E</kbd> Get capy ice cream'
+    else if (treat || takeaway) label = eatPrompt
+    else if (distance(counter, p) < 3.4) label = '<kbd>E</kbd> Capy Creamery'
     if (!label && t < welcomeUntil) label = 'Ticket checked! Keep your stub · Choose any ride'
+    dining.pack.hidden = !takeaway || !!active || motion.wet || movieTime >= 0 || !!washing || !!changing || motion.airborne
+    const jump = get('touch').lastElementChild!
+    const action = motion.wet ? 'Splash' : 'Jump'
+    if (jump.textContent !== action) jump.textContent = action
+    const party = get('party')
+    party.hidden = !water.tag.active || !!active || movieTime >= 0
+    const message = motion.wet ? 'Splash with friends' : 'Tag on the deck · ' + water.tag.score
+    if (!party.hidden && party.textContent !== message) party.textContent = message
+    if (dining.dialog.open) label = ''
     if (label !== prevPrompt) {
       get('hud').classList.toggle('swimming', motion.wet)
       get('hud').classList.toggle('at-cubby', !!changing || cubbyAt(p) !== undefined)
@@ -822,6 +895,7 @@ async function start() {
       prevPrompt = label
     }
   }
+  get('party').onclick = () => { water.tag.active = false }
   function kernelPop() {
     if (distance(p, popcornStand) < 10) audio.effect('pop')
   }
@@ -835,6 +909,7 @@ async function start() {
       return
     }
     t += dt
+    dining.tick(t, dt, cam.position)
     popcorn.machine.step(dt, kernelPop)
     const u = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'),
       v = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp')
@@ -859,7 +934,7 @@ async function start() {
     water.tick(t, dt, cam.position, p, motion.wet, motion.tube)
     if (motion.depth >= 0.58) day.swim()
     hero.setWet(washing === 'shower' || day.stage === 'rinsed' ? 1 : motion.depth)
-    hero.update(t, dt, pose, 0)
+    hero.update(t, dt, dining.biting ? (motion.seat ? 'sitEat' : 'eat') : pose, 0)
     foot.visible = !changing && !watchingPopper && !motion.wet && ((!active && !motion.seat) || p.y < 0.2)
     const size = motion.airborne ? 1 - 0.34 * p.y : 1
     foot.scale.set(1.37 * size, 1.25 * size, 1)
@@ -940,6 +1015,7 @@ async function start() {
             movieTime,
             film: film?.id,
             snackSeat,
+            tags: water.tag.score,
             seated: motion.seat?.kind,
             airborne: motion.airborne,
             depth: motion.depth,

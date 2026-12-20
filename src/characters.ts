@@ -625,9 +625,9 @@ export function createCapybara(seed: number, role: Role = 'guest', girl = false)
     previousZ = 0,
     standingUp = false,
     carried = false
-  function setTreat(treat?: Treat) {
+  function setTreat(treat?: Treat | T.Group) {
     held?.removeFromParent()
-    held = treat === 'ice cream' ? (cone ??= createCone()) : treat?.bucket
+    held = treat instanceof T.Group ? treat : treat === 'ice cream' ? (cone ??= createCone()) : treat?.bucket
     if (held) body.add(held)
   }
   function update(t: number, dt: number, pose: Pose, distance: number) {
