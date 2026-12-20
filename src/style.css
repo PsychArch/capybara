@@ -757,3 +757,64 @@ body:has(#snack-seats[open]) #hud {
   margin-bottom: 6px;
   border-radius: 18px;
 }
+
+#dining {
+  width: min(410px, 95vw);
+  padding: 16px;
+  margin: auto 3vw auto auto;
+  max-height: 92dvh;
+  border-radius: 24px;
+}
+#dining::backdrop { background: #391e171a; backdrop-filter: none }
+#dining h2 { margin: 0 0 10px; font-size: 25px; color: #954137 }
+#dining label:not([hidden]) { display: grid; gap: 3px; text-align: left; margin: 7px }
+#dining select, #dining button, #pack button, #receipt:not(:empty), #party, #touch button {
+  border: 2px solid white;
+  border-radius: 16px;
+  font: 700 17px Fredoka;
+  color: var(--choc);
+  background: #ffda82;
+  padding: 9px 12px;
+  min-height: 44px;
+  margin: 3px;
+  box-shadow: 0 3px #94462466;
+}
+#dining select { background: white; width: 100%; border-color: #e4ca99 }
+#dining button:disabled { opacity: 0.5; cursor: default }
+#dining footer button { background: transparent; box-shadow: none; border: none; font-size: 15px }
+#dining button[data-kind], #pack button {
+  background: linear-gradient(to right, #9deacc var(--left), #fff7df var(--left));
+}
+#pack, #receipt, #party { position: absolute; left: 50%; transform: translateX(-50%); text-align: center }
+#pack { bottom: 18%; width: min(95%, 620px) }
+#receipt, #party { top: 12%; width: max-content; max-width: 90vw }
+#party { top: 21% }
+#party::after { content: '  ×' }
+#touch { display: none }
+@media (pointer: coarse) {
+  #touch { display: flex; position: absolute; bottom: 6px; width: 100%; justify-content: center }
+  #touch button { touch-action: none; min-width: 42px; padding: 6px; margin: 2px }
+  #hints { display: none }
+  #pack { bottom: 28% }
+  #prompt { bottom: 16%; white-space: normal; width: max-content; max-width: 96vw }
+}
+@media (max-width: 760px), (max-height: 500px) {
+  #dining { margin: auto auto 10px; max-height: 55dvh; padding: 9px }
+  #dining h2 { font-size: 20px }
+  #pack { bottom: 32% }
+  #logo { display: none }
+  #players { width: 96vw }
+  #players button { min-width: 0 }
+  #players canvas { width: 100% }
+}
+body:has(#dining[open]) #hud { visibility: hidden }
+@media (pointer: coarse) {
+  #map { top: 10px; left: 10px; bottom: auto; width: 65px }
+  #ticket { top: 86px; padding: 6px; font-size: 13px }
+  #ticket::after { padding: 6px }
+  #receipt:not(:empty) { top: 14%; font-size: 15px }
+  #party { top: 22%; font-size: 15px }
+  #hud #prompt { bottom: 65px }
+  #pack { bottom: 125px }
+  #pack button { font-size: 15px }
+}

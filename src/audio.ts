@@ -2,7 +2,7 @@ import { river, landing } from './lagoon.ts'
 import { films, type FilmId } from './screenings.ts'
 import { counter, fountain, type Point, random, rides } from './layout.ts'
 
-type Effect = 'bump' | 'tick' | 'pop' | 'splash' | 'bell' | 'jump' | 'land' | 'sit' | 'wave' | 'eat' | 'treat' | 'board' | 'leave'
+type Effect = 'birthday' | 'bump' | 'tick' | 'pop' | 'splash' | 'bell' | 'jump' | 'land' | 'sit' | 'wave' | 'eat' | 'treat' | 'board' | 'leave'
 type Voice = { point: Point; radius: number; volume: number; gain: GainNode; pan: StereoPannerNode }
 type Clip = ReturnType<AudioBuffer['getChannelData']>
 const sr = 16000
@@ -366,6 +366,27 @@ export class ParkAudio {
         bell(b, 0.34, 91, 0.39)
       }),
     )
+    // Sing through the same master gain as the park. Approximate the vowels
+    // of "Happy birthday to you" with two resonances per syllable.
+    this.effects.set('birthday', render(7.3, b => {
+      const vowels = [[760, 1680], [310, 2320], [490, 1360], [520, 1980], [350, 910], [320, 860]]
+      let at = 0
+      for (const line of [[60, 60, 62, 60, 65, 64], [60, 60, 62, 60, 67, 65],
+        [60, 60, 72, 69, 65, 64, 62], [70, 70, 69, 65, 67, 65]]) {
+        line.forEach((key, i) => {
+          const length = i < 2 ? 0.15 : i === 5 && line.length === 6 ? 0.6 : 0.3
+          const [low, high] = line.length === 7 && i >= 4
+            ? [[410, 2120], vowels[0], vowels[1]][i - 4] : vowels[i]
+          for (let h = 1; h <= 10; h++) {
+            const f = frequency(key) * h
+            const resonance = (center: number) => Math.exp(-(((f - center) / 210) ** 2))
+            const amp = 0.15 / h + 0.16 * resonance(low) + 0.066 * resonance(high)
+            note(b, at, f * 0.98, f, length, amp, 0.027, 0.68)
+          }
+          at += length
+        })
+      }
+    }))
     this.effects.set('tick', render(0.18, (b) => note(b, 0, 610, 610, 0.17, 0.22)))
     this.effects.set(
       'bump',
