@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { Triple } from '../core/geometry.ts'
+import { random } from '../core/random.ts'
 
-export type Point = [number, number, number]
 type Paint = string | T.Material
 
 export const palette = {
@@ -77,19 +78,17 @@ function finish(mode: Finish) {
     h = 256
   const map = painting(w, h, (ctx) => {
     const image = ctx.createImageData(w, h)
-    let seed = 130
+    const rnd = random(130)
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const u = (x / w) * Math.PI * 2,
           v = (y / h) * Math.PI * 2
         const rings = v * 22 + Math.sin(u * 2 + v * 3) + Math.sin(u * 4 + v * 7) * 0.24
         const weave = (x + y) % 6 === 0 || (x - y) % 4 === 0 ? 14 : 0
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
         const value =
           (wood
             ? 226 + Math.sin(rings) * 10 + Math.sin(4 * rings) * 4 - Math.pow(Math.max(0, Math.cos(rings)), 9) * 18
-            : 242 - weave) +
-          (seed >>> 28)
+            : 242 - weave) + Math.floor(rnd() * 16)
         const i = (x + y * w) * 4
         image.data[i] = image.data[i + 1] = image.data[i + 2] = value
         image.data[i + 3] = 255
@@ -120,13 +119,13 @@ export class Kit {
   private readonly parts = new Map<T.Material, T.BufferGeometry[]>()
   private parent = new T.Matrix4()
 
-  private transform(p: Point, angles: Point = [0, 0, 0], scale: Point = [1, 1, 1]) {
+  private transform(p: Triple, angles: Triple = [0, 0, 0], scale: Triple = [1, 1, 1]) {
     return new T.Matrix4()
       .compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...angles)), new T.Vector3(...scale))
       .premultiply(this.parent)
   }
 
-  local(at: Point, rotation: Point, build: () => void, size = 1) {
+  local(at: Triple, rotation: Triple, build: () => void, size = 1) {
     const prev = this.parent
     this.parent = this.transform(at, rotation, [size, size, size])
     build()
@@ -153,7 +152,7 @@ export class Kit {
     list.push(geo)
   }
 
-  box(at: Point, size: Point, color: Paint, radius = 0, rot?: Point, surface?: Finish) {
+  box(at: Triple, size: Triple, color: Paint, radius = 0, rot?: Triple, surface?: Finish) {
     if (radius) {
       this.put(new RoundedBoxGeometry(...size, 1, radius), color, this.transform(at, rot), surface)
     } else {
@@ -161,30 +160,30 @@ export class Kit {
     }
   }
 
-  ellipse(at: Point, radii: Point, color: Paint, rot?: Point, segments = 12) {
+  ellipse(at: Triple, radii: Triple, color: Paint, rot?: Triple, segments = 12) {
     let geo = spheres.get(segments)
     if (!geo) spheres.set(segments, (geo = new T.SphereGeometry(1, segments, Math.ceil(segments * 0.62))))
     this.put(geo.clone(), color, this.transform(at, rot, radii))
   }
 
-  cyl(at: Point, top: number, bottom: number, height: number, color: Paint, rot?: Point, sides = 16) {
+  cyl(at: Triple, top: number, bottom: number, height: number, color: Paint, rot?: Triple, sides = 16) {
     this.put(new T.CylinderGeometry(top, bottom, height, sides), color, this.transform(at, rot))
   }
 
-  wedge(at: Point, top: number, bottom: number, height: number, color: string, start: number, arc: number) {
+  wedge(at: Triple, top: number, bottom: number, height: number, color: string, start: number, arc: number) {
     this.put(new T.CylinderGeometry(top, bottom, height, 4, 1, true, start, arc), color, this.transform(at), 'twill')
   }
 
-  hoop(at: Point, radius: number, thickness: number, color: Paint, rot?: Point, segments = 24) {
+  hoop(at: Triple, radius: number, thickness: number, color: Paint, rot?: Triple, segments = 24) {
     this.put(new T.TorusGeometry(radius, thickness, 6, segments), color, this.transform(at, rot))
   }
 
-  pipe(points: Point[], radius: number, color: Paint, steps = points.length * 3) {
+  pipe(points: Triple[], radius: number, color: Paint, steps = points.length * 3) {
     const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
     this.put(new T.TubeGeometry(path, steps, radius, 6), color, this.parent)
   }
 
-  shape(shape: T.Shape, at: Point, depth: number, color: Paint, bevel = 0.01, surface?: Finish) {
+  shape(shape: T.Shape, at: Triple, depth: number, color: Paint, bevel = 0.01, surface?: Finish) {
     const geo = new T.ExtrudeGeometry(shape, {
       depth,
       bevelEnabled: bevel > 0,
@@ -196,7 +195,7 @@ export class Kit {
     this.put(geo, color, this.transform(at), surface)
   }
 
-  label(at: Point, width: number, height: number, mat: T.Material, rot?: Point) {
+  label(at: Triple, width: number, height: number, mat: T.Material, rot?: Triple) {
     this.put(tile.clone(), mat, this.transform(at, rot, [width, height, 1]))
   }
 

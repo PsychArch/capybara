@@ -1,6 +1,7 @@
+import { stickInput, touchPrompt } from '../src/ui/touch.ts'
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { stickInput, touchPrompt } from '../src/ui/touch.ts'
 
 test('keyboard prompts become labelled touch buttons', () => {
   assert.deepEqual(touchPrompt('<kbd>E</kbd> Sit · Mint table'), {
@@ -19,7 +20,10 @@ test('keyboard prompts become labelled touch buttons', () => {
 
 test('keys with their own touch controls are left out of the prompt', () => {
   const codes = (prompt: string) => touchPrompt(prompt).actions.map((a) => a.code)
-  assert.deepEqual(codes('<kbd>W S</kbd> Drive <kbd>A D</kbd> Steer <kbd>C</kbd> Camera <kbd>Esc</kbd> Exit'), ['KeyC', 'Escape'])
+  assert.deepEqual(codes('<kbd>W S</kbd> Drive <kbd>A D</kbd> Steer <kbd>C</kbd> Camera <kbd>Esc</kbd> Exit'), [
+    'KeyC',
+    'Escape',
+  ])
   assert.deepEqual(codes('<kbd>E</kbd> Float in tube <kbd>Space</kbd> Splash'), ['KeyE'])
   assert.deepEqual(codes('<kbd>E</kbd> Stand up <kbd>B</kbd> Bite · <kbd>N</kbd> Sip'), ['KeyE'])
 })

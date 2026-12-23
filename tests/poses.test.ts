@@ -1,10 +1,12 @@
+import * as T from 'three'
+import { createPlayer } from '../src/characters/capybara.ts'
+import { jumpDuration, landingDuration, type Pose } from '../src/characters/poses.ts'
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from 'three'
-import { createCapybara, jumpDuration, landingDuration, type Pose } from '../src/characters/capybara.ts'
 
 function playerRig() {
-  const player = createCapybara(0, 'player')
+  const player = createPlayer()
   player.setTreat('ice cream')
   const mesh = player.root.getObjectByProperty('isSkinnedMesh', true) as T.SkinnedMesh
   const { 0: body, 1: head, 9: freeElbow, 14: leftAnkle, 15: rightAnkle } = mesh.skeleton.bones
@@ -61,10 +63,10 @@ test('seated gestures keep hips in place and standing returns the feet to ground
 })
 
 test('the swimsuit stays on the same rig through swimming, floating and returning to land', () => {
-  const hero = createCapybara(0, 'player')
+  const hero = createPlayer()
   const mesh = hero.root.getObjectByProperty('isSkinnedMesh', true) as T.SkinnedMesh
   const clothes = mesh.geometry
-  hero.setSwimsuit(true)
+  hero.wear('swim')
   const suit = mesh.geometry
   assert.notEqual(suit, clothes)
   for (const pose of ['swim', 'sit', 'walk'] as const) {
@@ -72,6 +74,6 @@ test('the swimsuit stays on the same rig through swimming, floating and returnin
     hero.update(1, 0.1, pose, 0)
     assert.equal(mesh.geometry, suit)
   }
-  hero.setSwimsuit(false)
+  hero.wear('park')
   assert.equal(mesh.geometry, clothes)
 })

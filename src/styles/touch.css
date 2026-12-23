@@ -1,0 +1,170 @@
+/* Touch controls replace the keyboard hints while a finger is the latest input. */
+#touch,
+#gestures,
+.touch #hints,
+.touch #controls,
+.touch .watching #touch,
+.touch .aboard:not(.driving) #touch,
+.touch .driving #touch button {
+  display: none;
+}
+#gestures {
+  grid-template-columns: 1fr 1fr;
+  gap: 11px 16px;
+  font-size: 14px;
+  text-align: left;
+}
+#gestures b {
+  display: block;
+  color: #c43f24;
+}
+.touch {
+  --pad: clamp(124px, 19vmin, 172px);
+  --press: clamp(62px, 9vmin, 84px);
+}
+.touch #touch {
+  display: block;
+}
+.touch #gestures {
+  display: grid;
+}
+#stick {
+  position: absolute;
+  left: var(--g);
+  bottom: var(--g);
+  width: var(--pad);
+  height: var(--pad);
+  display: grid;
+  place-items: center;
+  border: 3px solid #ffffffc4;
+  border-radius: 50%;
+  background: #48291d59;
+  pointer-events: auto;
+  touch-action: none;
+}
+#stick.running {
+  border-color: #ffda82;
+  background: #ef604373;
+}
+#stick i {
+  width: 44%;
+  height: 44%;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: var(--milk);
+  box-shadow: 0 4px #94462466;
+}
+#touch button {
+  position: absolute;
+  right: var(--g);
+  bottom: var(--g);
+  width: var(--press);
+  height: var(--press);
+  padding: 0;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #ffda82;
+  color: var(--choc);
+  font: 700 clamp(15px, 2.2vmin, 20px) Fredoka;
+  box-shadow: 0 4px #94462466;
+  touch-action: none;
+}
+#touch button:first-of-type {
+  right: calc(var(--g) + var(--press) + 12px);
+  background: var(--milk);
+}
+.touch #hud #prompt {
+  left: auto;
+  right: var(--g);
+  bottom: calc(var(--g) + var(--press) + 16px);
+  transform: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: calc(100% - 2 * var(--g) - var(--pad) - 12px);
+  white-space: normal;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  font: 700 clamp(17px, 2.4vmin, 22px)/1.15 Fredoka;
+}
+.touch #hud.aboard #prompt,
+.touch #hud.watching #prompt {
+  bottom: var(--g);
+}
+.touch #hud.aboard:not(.driving) #prompt,
+.touch #hud.watching #prompt {
+  right: 0;
+  width: 100%;
+  max-width: none;
+  padding-inline: var(--g);
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: center;
+}
+#prompt button,
+.touch #prompt span {
+  padding: 0.6em 1.05em;
+  border-radius: 2em;
+}
+.touch #prompt span {
+  background: #402413cc;
+}
+#prompt button {
+  min-height: 50px;
+  border: 3px solid white;
+  background: var(--coral);
+  color: white;
+  box-shadow: 0 4px #b4341d;
+}
+.touch .tool {
+  width: clamp(44px, 6vmin, 54px);
+}
+.touch #map {
+  top: var(--g);
+  bottom: auto;
+  width: clamp(76px, 14vmin, 132px);
+}
+.touch #logo {
+  left: calc(var(--g) + clamp(76px, 14vmin, 132px) + 16px);
+}
+.touch #ticket {
+  top: calc(var(--g) + clamp(76px, 14vmin, 132px) + 14px);
+  left: var(--g);
+}
+.touch #pack {
+  bottom: var(--g);
+  width: calc(100% - 2 * (var(--g) + var(--pad) + 20px));
+}
+.touch .close {
+  top: 5px;
+  right: 6px;
+  width: 48px;
+  height: 48px;
+}
+.touch .choice-menu .close {
+  top: 14px;
+}
+.touch #quality button {
+  min-height: 44px;
+}
+.touch #dining .courses {
+  overscroll-behavior: contain;
+}
+@media (max-width: 600px) {
+  .touch #pack {
+    bottom: calc(var(--g) + var(--pad) + 76px);
+    width: 96%;
+  }
+  .touch #receipt {
+    top: calc(var(--g) + 140px);
+  }
+  .touch #party {
+    top: calc(var(--g) + 195px);
+  }
+  .touch .aboard #prompt span:not(:only-child) {
+    display: none;
+  }
+}

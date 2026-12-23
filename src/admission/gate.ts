@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { Kit, palette } from '../art/kit.ts'
 import { typeLabel } from '../art/lettering.ts'
-import { archZ, desks } from '../world/layout.ts'
-import { createCapybara } from '../characters/capybara.ts'
+import { createVendor } from '../characters/capybara.ts'
+import { archZ, desks } from '../world/places.ts'
 
 export function createGate(scene: T.Scene) {
   const rails = new Kit()
@@ -38,14 +38,14 @@ export function createGate(scene: T.Scene) {
     kit.label([0, 2.19, 0.11], 2.15, 0.38, typeLabel(i ? 'Check In' : 'Tickets'))
     const booth = kit.group('Admission desk')
     booth.position.set(x, 0, z)
-    const capy = createCapybara(51 + i, 'vendor')
+    const capy = createVendor(51 + i)
     capy.root.position.set(x, 0.12, z)
     scene.add(booth, capy.root)
     return capy
   })
   return (t: number, dt: number, camera: T.Vector3, admitted: boolean, selling: boolean, open: boolean) => {
     for (const { leaf, side } of leaves) {
-      const target = open ? -side * Math.PI / 2 : 0
+      const target = open ? (-side * Math.PI) / 2 : 0
       const step = dt * 12
       leaf.rotation.z += Math.max(-step, Math.min(step, target - leaf.rotation.z))
     }

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { clamp, coaster } from '../../world/layout.ts'
+import { clamp } from '../../core/math.ts'
+import { coaster } from '../places.ts'
 
 // A periodic cubic B-spline keeps slope and curvature continuous through the
 // lift, crest, lake dive, camelback and final banked turn.

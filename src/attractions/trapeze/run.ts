@@ -1,9 +1,9 @@
 import * as T from 'three'
-import type { Pose } from '../../characters/capybara.ts'
-import { clamp, distance, entryRadius, flying, practice, type Point } from '../../world/layout.ts'
+import type { Pose } from '../../characters/poses.ts'
+import { distance, type Point } from '../../core/geometry.ts'
+import { cos, pi, sin, smooth } from '../../core/math.ts'
+import { entryRadius, flying, practice } from '../places.ts'
 
-const { sin, cos, PI } = Math
-const ease = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 export const overhead = 2.08
 export const grip = { height: 1.07, reach: 0.23 }
 export const high = { x: practice.x + 16, y: 12.6, z: practice.z + 7, length: 9 }
@@ -18,7 +18,7 @@ const launchX = high.x - high.length * sin(amplitude)
 // Release on the third pass. The platform sits where the tangent velocity
 // and gravity carry the performer, so there's no snap to a landing target.
 const release = 0.26
-const swingTime = (2 * PI + Math.acos(-release / amplitude)) / omega
+const swingTime = (2 * pi + Math.acos(-release / amplitude)) / omega
 const speed = high.length * omega * Math.sqrt(amplitude ** 2 - release ** 2)
 const vx = speed * cos(release),
   vy = speed * sin(release)
@@ -84,7 +84,7 @@ export class TrapezeRun {
   get practiceAngle() {
     if (this.stage !== 'practice') return 0
     const u = this.elapsed / stages.practice
-    return 0.78 * sin(4 * PI * u) * ease(6 * u) * ease(6 * (1 - u))
+    return 0.78 * sin(4 * pi * u) * smooth(6 * u) * smooth(6 * (1 - u))
   }
   get music() {
     return this.stage === 'swing' || this.stage === 'flight'
@@ -135,21 +135,25 @@ export class TrapezeRun {
     }
     if (this.stage === 'swing') this.swingClock = this.elapsed
     else if (this.stage === 'flight') this.swingClock = swingTime + this.elapsed
-    else if (this.swingClock > 0) this.swingClock = Math.min((4 * PI) / omega, this.swingClock + dt)
+    else if (this.swingClock > 0) this.swingClock = Math.min((4 * pi) / omega, this.swingClock + dt)
     this.pose = this.position()
   }
   private moveCabin(u: number) {
-    this.cabin.set(liftX + (practice.x - liftX) * ease((u - 0.18) / 0.64), 5.2 * ease(u * 4) * ease((1 - u) * 4), liftZ)
+    this.cabin.set(
+      liftX + (practice.x - liftX) * smooth((u - 0.18) / 0.64),
+      5.2 * smooth(u * 4) * smooth((1 - u) * 4),
+      liftZ,
+    )
   }
   private position(): Pose {
     const p = this.mount.position
     const u = this.progress,
-      s = ease(u)
+      s = smooth(u)
     const yaw = (a: number) => this.mount.rotation.set(0, a, 0)
     const ladderZ = high.z - 2.05
     const downX = podium.x + 1.4,
       downZ = podium.z - 2.5
-    yaw(PI)
+    yaw(pi)
     switch (this.stage) {
       case 'approach':
       case 'dismount': {
@@ -159,11 +163,11 @@ export class TrapezeRun {
         const f = back ? 1 - s : s
         p.set(
           from.x + (target.x - from.x) * f,
-          this.practicing ? (low.y - low.length - overhead) * ease((f - 0.71) / 0.29) : 0,
+          this.practicing ? (low.y - low.length - overhead) * smooth((f - 0.71) / 0.29) : 0,
           from.z + (target.z - from.z) * f,
         )
         const heading = Math.atan2(target.x - from.x, target.z - from.z)
-        yaw(back ? (PI / 2) * (1 + ease(u * 4)) : heading + ((this.practicing ? PI / 2 : 0) - heading) * s)
+        yaw(back ? (pi / 2) * (1 + smooth(u * 4)) : heading + ((this.practicing ? pi / 2 : 0) - heading) * s)
         return this.practicing && f > 0.91 ? 'hang' : 'walk'
       }
       case 'practice':
@@ -172,8 +176,8 @@ export class TrapezeRun {
         const a = this.practicing ? this.practiceAngle : this.angle
         // Pivot the body around the paws. Straighten at launch and before
         // release so the tangent of the swing matches the free flight.
-        const tilt = -0.56 * a * ease(this.elapsed) * ease((stages[this.stage] - this.elapsed) * 2)
-        this.mount.rotation.set(tilt, PI / 2, 0, 'YXZ')
+        const tilt = -0.56 * a * smooth(this.elapsed) * smooth((stages[this.stage] - this.elapsed) * 2)
+        this.mount.rotation.set(tilt, pi / 2, 0, 'YXZ')
         p.set(rig.x + rig.length * sin(a) + grip.reach, rig.y - rig.length * cos(a) - overhead + grip.height, rig.z)
         this.mount.translateY(-grip.height)
         this.mount.translateZ(-grip.reach)
@@ -184,13 +188,13 @@ export class TrapezeRun {
         yaw(0)
         return 'climb'
       case 'launch':
-        p.set(flying.x + (launchX - flying.x) * s, launchHeight + 0.32 * sin(PI * u), ladderZ + 2.05 * s)
-        yaw((PI / 2) * s)
+        p.set(flying.x + (launchX - flying.x) * s, launchHeight + 0.32 * sin(pi * u), ladderZ + 2.05 * s)
+        yaw((pi / 2) * s)
         return u > 0.68 ? 'hang' : 'walk'
       case 'flight': {
         const t = this.elapsed
         p.set(x0 + vx * t, y0 + vy * t - (gravity * t * t) / 2, high.z)
-        yaw((PI / 2) * (1 + s))
+        yaw((pi / 2) * (1 + s))
         return 'jump'
       }
       case 'seated':
@@ -199,7 +203,7 @@ export class TrapezeRun {
       case 'down':
         p.set(
           podium.x + (downX - podium.x) * s,
-          height * (1 - s) + 0.45 * sin(u * PI),
+          height * (1 - s) + 0.45 * sin(u * pi),
           podium.z + (downZ - podium.z) * s,
         )
         return 'jump'

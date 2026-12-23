@@ -1,8 +1,11 @@
 import * as T from 'three'
-import { createCapybara } from '../characters/capybara.ts'
-import { Art, type Point, brass, coral, cream, gold, lamp, mint, pine, teal, sin, cos, pi } from '../art/art.ts'
+import { Art } from '../art/art.ts'
+import { brass, coral, cream, gold, lamp, mint, pine, teal } from '../art/palette.ts'
+import { createCapybara, createPlayer } from '../characters/capybara.ts'
+import type { Triple } from '../core/geometry.ts'
+import { cos, pi, sin } from '../core/math.ts'
+import { random } from '../core/random.ts'
 import { castle, dinosaur, picnic, rabbit } from './filmModels.ts'
-import { random } from '../world/layout.ts'
 
 const step = (time: number, start: number, end: number) => T.MathUtils.smoothstep(time, start, end)
 // Flat contact shadows follow the actors on the level stage during jumps.
@@ -41,7 +44,7 @@ function woods(sweet: boolean) {
       a.disc(sweet ? cream : brass, h / 2, 0.19, h, 0.128, 9)
       if (sweet) {
         a.ell(color, 0, h, 0, 1.25, 1.25, 0.62, 18)
-        const spiral: Point[] = []
+        const spiral: Triple[] = []
         for (let j = 0; j <= 30; j++)
           spiral.push([0.035 * j * cos(j * 0.46), h + 0.035 * j * sin(j * 0.46), 0.649 - 0.00028 * j * j])
         a.pipe(cream, spiral, 0.082, 36)
@@ -210,7 +213,7 @@ function candyWalk(scene: T.Scene, camera: T.PerspectiveCamera, pip: ReturnType<
 }
 
 export function landStory(scene: T.Scene, camera: T.PerspectiveCamera, id: 'dino' | 'candy') {
-  const pip = createCapybara(0, 'player'),
+  const pip = createPlayer(),
     forest = woods(false),
     table = id === 'dino' ? picnic() : undefined
   const follow = shadow(scene, pip.root, 0.57)

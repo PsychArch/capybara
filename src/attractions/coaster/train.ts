@@ -1,26 +1,13 @@
 import * as T from 'three'
-import { coaster } from '../../world/layout.ts'
-import { createCapybara } from '../../characters/capybara.ts'
-import {
-  Art,
-  capy,
-  citrus,
-  coral,
-  orange,
-  teal,
-  pine,
-  gold,
-  brass,
-  cream,
-  porcelain,
-  dark,
-  lamp,
-  tau,
-  type Point,
-} from '../../art/art.ts'
+import { Art } from '../../art/art.ts'
+import { capy, citrus } from '../../art/motifs.ts'
+import { brass, coral, cream, dark, gold, lamp, orange, pine, porcelain, teal } from '../../art/palette.ts'
+import { createGuest } from '../../characters/capybara.ts'
+import type { Triple } from '../../core/geometry.ts'
+import { tau } from '../../core/math.ts'
+import { coaster } from '../places.ts'
 import { placeAlongTrack, routeDistance, trackLength, trackPoint } from './track.ts'
 
-export { coasterDuration } from './track.ts'
 const sides = [-1, 1],
   scarlet = 0xc53335,
   indigo = 0x183750
@@ -148,9 +135,9 @@ function letters(a: Art) {
       [cream, 0.118, 0, 0.091],
     ]) {
       for (const path of font[ch]) {
-        let previous: Point | undefined
+        let previous: Triple | undefined
         for (let k = 0; k < path.length; k += 2) {
-          const p: Point = [
+          const p: Triple = [
             (i - 5) * 0.701 + (path[k] - (ch === 'I' ? 2 : 2.5)) * 0.083 + path[k + 1] * 0.009,
             4.63 + path[k + 1] * 0.106 + dy,
             depth,
@@ -177,8 +164,7 @@ function makeStation(root: T.Group) {
     a.block(gold, -1, 0.86, side * 2.844, 11.77, 0.057, 0.035)
     for (let i = 0; i < 36; i++)
       a.block(i % 2 ? 0xffd291 : 0xe9ad77, -6.711 + i * 0.326, 0.965, side * 1.91, 0.317, 0.048, 1.85)
-    for (let i = 0; i < 23; i++)
-      a.block(i % 2 ? coral : cream, -6.618 + i * 0.51, 1, side * 1.031, 0.509, 0.02, 0.094)
+    for (let i = 0; i < 23; i++) a.block(i % 2 ? coral : cream, -6.618 + i * 0.51, 1, side * 1.031, 0.509, 0.02, 0.094)
   }
   for (let k = 0; k < 6; k++) {
     const height = 0.165 * (k + 1)
@@ -228,8 +214,7 @@ function makeStation(root: T.Group) {
       a.block(color, 0, 5.05, z, w, h, d)
     }
     for (let i = 0; i <= 31; i++)
-      for (const side of sides)
-        a.ell(lamp, -4.51 + (i * 9.02) / 31, 5.05 + 0.754 * side, 0.048, 0.056, 0.056, 0.056, 6)
+      for (const side of sides) a.ell(lamp, -4.51 + (i * 9.02) / 31, 5.05 + 0.754 * side, 0.048, 0.056, 0.056, 0.056, 6)
     letters(a)
     a.frame(0, 6.516, -0.481, 0, () => capy(a, 0xdd924d), 1.38)
     a.frame(0, 7.095, -0.51, 0, () => citrus(a), 0.66)
@@ -283,7 +268,7 @@ function makeCart(index: number) {
   return cart
 }
 
-export function createCoaster(scene: T.Scene) {
+export function createTrain(scene: T.Scene) {
   const root = new T.Group()
   root.name = coaster.name
   scene.add(root)
@@ -295,7 +280,7 @@ export function createCoaster(scene: T.Scene) {
     const mount = new T.Group()
     mount.position.set(0, 0.845, -0.059)
     car.add(mount)
-    const guest = index === 0 ? null : createCapybara(154 + index)
+    const guest = index === 0 ? null : createGuest(154 + index)
     if (guest) mount.add(guest.root)
     return { car, mount, guest }
   })

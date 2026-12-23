@@ -1,4 +1,4 @@
-import { films, type FilmId } from './screenings.ts'
+import { type FilmId, films } from './screenings.ts'
 
 export const posterWidth = 480,
   posterHeight = 690

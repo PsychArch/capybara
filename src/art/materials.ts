@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { random } from '../world/layout.ts'
+import { random } from '../core/random.ts'
+
 export function paint(size: number, draw: (c: CanvasRenderingContext2D, s: number) => void, repeat = 1) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size

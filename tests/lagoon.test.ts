@@ -1,10 +1,14 @@
+import { Vector3 } from 'three'
+import { slideDuration, slidePose } from '../src/attractions/glowGrove/route.ts'
+import { slide } from '../src/attractions/places.ts'
+import { distance, offset } from '../src/core/geometry.ts'
+import { Movement } from '../src/game/movement.ts'
+import { bucketCycle, island, landing, river, riverPoint, waterAt } from '../src/lagoon/geography.ts'
+import { cubbies, cubbyAt, room, shower, SwimDay } from '../src/lagoon/swimDay.ts'
+import { constrain } from '../src/world/boundaries.ts'
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Vector3 } from 'three'
-import { constrain, distance, offset } from '../src/world/layout.ts'
-import { SwimDay, shower, room, cubbies, cubbyAt, bucketCycle, island, landing, river, riverPoint, slide, waterAt } from '../src/lagoon/lagoon.ts'
-import { Movement } from '../src/player/movement.ts'
-import { slideDuration, slidePose } from '../src/attractions/glowGrove/glowGrove.ts'
 
 test('the bridge is continuous in both directions and solid along both rails', () => {
   for (const dir of [-1, 1]) {
@@ -133,7 +137,7 @@ for (const girl of [false, true]) {
     const bench = { x, z: room.z + (girl ? 2.5 : -2.5) * room.bay }
     for (const z of cubbies) {
       const spot = day.interaction({ x, z })
-      if ((z > room.z) === girl) assert.equal(spot?.action, 'change')
+      if (z > room.z === girl) assert.equal(spot?.action, 'change')
       else {
         assert.equal(spot?.action, undefined)
         assert.match(spot!.label, girl ? /Girls/ : /Boys/)

@@ -1,10 +1,12 @@
 import * as T from 'three'
-import { random } from '../world/layout.ts'
-import { Art, gold, cream, coral, lamp, orange, pine, mint, pi, tau, cos, sin } from '../art/art.ts'
-import { castle, jelly, reefFish, skipper, submarine, treasure, whale } from './filmModels.ts'
+import { Art } from '../art/art.ts'
+import { coral, cream, gold, lamp, mint, orange, pine } from '../art/palette.ts'
+import { cos, pi, sin, tau } from '../core/math.ts'
+import { random } from '../core/random.ts'
 import { auditorium } from './auditorium.ts'
-import { films, type FilmId, type Snack } from './screenings.ts'
+import { castle, jelly, reefFish, skipper, submarine, treasure, whale } from './filmModels.ts'
 import { landStory } from './landStory.ts'
+import { type FilmId, films, type Snack } from './screenings.ts'
 
 const progress = (time: number, start: number, end: number) => T.MathUtils.smoothstep(time, start, end)
 

@@ -1,5 +1,5 @@
-import { filmIds, films, snacks, type FilmId, type Snack } from './screenings.ts'
-import { paintPoster, posterWidth, posterHeight } from './posters.ts'
+import { paintPoster, posterHeight, posterWidth } from './posters.ts'
+import { type FilmId, filmIds, films, type Snack, snacks } from './screenings.ts'
 
 export function createLobby(play: (id: FilmId, seat?: Snack) => void, preview: () => void) {
   const lobby = document.querySelector<HTMLDialogElement>('#lobby')!

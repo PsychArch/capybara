@@ -1,0 +1,179 @@
+/* The lobby fills the same stage as the film, with a row of hanging signs. */
+#lobby,
+#snack-seats {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  color: var(--milk);
+  border: 0;
+  border-radius: 0;
+  padding: 4vh max(4vw, env(safe-area-inset-right)) 4vh max(4vw, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse at 50% 15%, #ae3455b0, transparent 70%),
+    repeating-linear-gradient(90deg, #2c1025, #631633 4%, #36132c 7%);
+}
+#lobby[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+}
+#lobby h1,
+#snack-title {
+  font: 700 clamp(30px, 7vmin, 70px)/1 Fredoka;
+  margin: 0;
+  color: #ffe58c;
+  text-shadow:
+    0 4px #b7432e,
+    0 6px 12px #350b23;
+}
+#lobby h1::before,
+#lobby h1::after {
+  content: '✦';
+  margin: 0 0.65em;
+  font-size: 0.6em;
+  vertical-align: middle;
+}
+#lobby p {
+  font-size: clamp(14px, 2.4vmin, 24px);
+  margin: 1.6vh 0 4vh;
+}
+#bill {
+  display: grid;
+  width: min(100%, 133vh, 1520px);
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2vw;
+  margin-bottom: 5vh;
+}
+.poster {
+  display: block;
+  width: 100%;
+  padding: 4px;
+  background: #ffcf74;
+  border-radius: 9px;
+  box-shadow:
+    0 5px 0 #a65a32,
+    0 10px 24px #16062399;
+}
+.poster canvas {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+}
+.room-sign {
+  width: 100%;
+  padding: 0.37em 0;
+  border-radius: 0.5em;
+  margin-top: 2vh;
+  font: 700 clamp(14px, min(1.8vw, 3.1vh), 32px)/1.13 Fredoka;
+  border: 2px solid #ffce6d;
+  box-shadow: 0 4px 0 #301429;
+}
+.room-sign small {
+  display: block;
+  font: 900 0.58em Nunito;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #ffe5a1;
+}
+.poster[aria-pressed='true'],
+.poster:hover {
+  transform: translateY(-1vh);
+  box-shadow:
+    0 0 0 3px #fff4bf,
+    0 0 32px #ffbc58;
+}
+.poster[aria-pressed='true'] + .room-sign {
+  transform: scale(1.05);
+  box-shadow: 0 0 16px #ffbc58;
+  outline: 3px solid #fff4bf;
+}
+#leave-cinema,
+#back-lobby,
+#snack-row button {
+  background: var(--milk);
+  color: var(--choc);
+  font-size: clamp(14px, 2.3vmin, 24px);
+  border-radius: 2em;
+  padding: 0.6em 1.4em;
+  box-shadow: 0 4px #dd925a;
+}
+#snack-seats,
+#snack-seats::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+#snack-title {
+  margin-top: 12vh;
+  font-size: 6vmin;
+}
+#snack-row {
+  position: absolute;
+  top: 66%;
+  left: 8%;
+  width: 84%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+}
+#snack-row button {
+  position: relative;
+  padding: 0.5em 1em;
+}
+#snack-row button::before {
+  content: '';
+  position: absolute;
+  width: min(19vw, 32vh);
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 35vh;
+}
+#back-lobby {
+  position: absolute;
+  bottom: 8%;
+  left: 50%;
+  translate: -50%;
+}
+#subtitles {
+  position: fixed;
+  bottom: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 75%;
+  background: #120e29d9;
+  color: white;
+  border-radius: 0.55em;
+  text-align: center;
+  padding: 0.28em 0.8em;
+  font-size: clamp(16px, 2.9vmin, 36px);
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  #bill {
+    width: min(80%, 54vh);
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2vh;
+  }
+  .room-sign {
+    margin-top: 1vh;
+  }
+  #snack-row button {
+    padding: 0.6em 0.3em;
+    font-size: 3vw;
+  }
+}
+
+body:has(#snack-seats[open]) #hud {
+  display: none;
+}
+
+.at-cubby #hints {
+  display: none;
+}
+.at-cubby #prompt,
+.swimming #prompt {
+  bottom: 5%;
+}

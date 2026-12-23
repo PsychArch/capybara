@@ -1,62 +1,20 @@
 import * as T from 'three'
-import { landing, slide, supports } from '../../lagoon/lagoon.ts'
-import { clamp, offset } from '../../world/layout.ts'
-import { smooth } from '../stations.ts'
-import { Art, capy, citrus, cream, teal, pine, gold, leaf, lamp, mint, pi, tau, sin, cos } from '../../art/art.ts'
+import { Art } from '../../art/art.ts'
 import { typeLabel } from '../../art/lettering.ts'
-
-const liftTime = 5,
-  rideTime = 12,
-  flight = 1
-const liftHeight = (time: number) => 12.8 * smooth((time - 0.8) / 3.7) * (1 - smooth((time - liftTime) / 4))
-export const slideDuration = liftTime + rideTime + flight
-const route = new T.CatmullRomCurve3(
-  [
-    [slide.x, 14, slide.z - 3],
-    [69, 13.5, -2],
-    [67, 12, -8],
-    [61, 11.6, -12],
-    [52, 10.6, -11],
-    [47, 9.8, -5],
-    [51, 8, 0],
-    [58, 7.4, -3],
-    [64, 6.2, -7],
-    [68, 5.3, -2],
-    [65, 4.4, 2],
-    [60, 3.8, 2],
-  ].map((p) => new T.Vector3(...p)),
-)
-route.arcLengthDivisions = 1200
-const up = new T.Vector3(0, 1, 0)
-const mouth = route.getPointAt(1)
-const finish = new T.Vector3(landing.x, -0.72, landing.z)
-function frame(s: number) {
-  const center = route.getPointAt(s)
-  const forward = route.getTangentAt(s)
-  const right = up.clone().cross(forward).normalize()
-  const bend = route
-    .getTangentAt(clamp(s + 0.028))
-    .sub(route.getTangentAt(clamp(s - 0.028)))
-    .dot(right)
-  right.applyAxisAngle(forward, clamp(-bend * 0.62, -0.55, 0.55) * Math.sin(pi * s))
-  const normal = forward.clone().cross(right)
-  return { center, right, normal, forward }
-}
-export function slidePose(time: number) {
-  const f = clamp((time - liftTime) / rideTime)
-  const s = 0.48 * f + 0.52 * f * f
-  const { center, normal, right, forward } = frame(s)
-  const position = center.addScaledVector(normal, -1.08)
-  const rotation = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, normal, forward))
-  if (time < liftTime) {
-    position.set(slide.x, 0.12 + liftHeight(time), slide.z - 3 * smooth((time - 4.16) / 0.84))
-  } else if (time >= liftTime + rideTime) {
-    const a = clamp((time - liftTime - rideTime) / flight)
-    position.lerp(finish, a)
-    position.y += 3.1 * a * (1 - a)
-  }
-  return { position, rotation }
-}
+import { capy, citrus } from '../../art/motifs.ts'
+import { cream, gold, lamp, leaf, mint, pine, teal } from '../../art/palette.ts'
+import { clamp, cos, pi, sin, smooth, tau } from '../../core/math.ts'
+import { island, landing, supports } from '../../lagoon/geography.ts'
+import {
+  type Attraction,
+  type RidePhase,
+  type Rider,
+  type RideView,
+  standardPrompts,
+  type Tick,
+} from '../attraction.ts'
+import { entrance, slide } from '../places.ts'
+import { clearance, finish, flight, frame, liftHeight, liftTime, route, slideDuration, slidePose, up } from './route.ts'
 
 // Use the same banked frame as the rider. The longitudinal coordinate is
 // measured in meters so the citrus panes stay round even through the bends.
@@ -195,25 +153,33 @@ export function createGlowGrove(scene: T.Scene) {
     b.rod(gold, [x, 0.14, z], [x, 0.42, z], 0.31)
   }
   b.build(scene)
-  const spans = route.getSpacedPoints(110)
   let time = -1
-  const entry = offset(slide, 0, slide.reach)
+  const entry = entrance(slide)
+  const phase = (): RidePhase => (time < 0 ? 'running' : time < 0.8 ? 'boarding' : 'riding')
+  const boarding = () => smooth(time / 0.8)
+  const inTunnel = () => time >= liftTime && time < slideDuration - flight
   return {
-    data: slide,
+    place: slide,
     entry,
     mount,
-    get phase(): 'running' | 'boarding' | 'riding' {
-      return time < 0 ? 'running' : time < 0.8 ? 'boarding' : 'riding'
+    tilts: true,
+    landing: {
+      ...landing,
+      y: finish.y,
+      splash: { yaw: pi / 2 + 0.65, pitch: 0.19, facing: -pi / 2 },
+    },
+    get phase() {
+      return phase()
     },
     get boarding() {
-      return smooth(time / 0.8)
+      return boarding()
     },
-    get progress() {
-      return clamp(time / slideDuration)
+    get enclosed() {
+      return inTunnel()
     },
-    get tunnel() {
-      return time >= liftTime && time < slideDuration - flight
-    },
+    ...standardPrompts({ place: slide, entry, phase }),
+    clearView: (p: T.Vector3, height: number, yaw: number, pitch: number, d: number) =>
+      p.x > island.left ? clearance(p, height, yaw, pitch, d) : d,
     arrive() {
       time = 0
       mount.position.set(slide.x, 0.12, slide.z)
@@ -222,7 +188,7 @@ export function createGlowGrove(scene: T.Scene) {
       time = -1
       tube.material.uniforms.cutaway.value = 0
     },
-    update(t: number, dt: number) {
+    update({ t, dt }: Tick) {
       tube.material.uniforms.clock.value = t
       if (time >= 0) {
         time += dt
@@ -233,25 +199,18 @@ export function createGlowGrove(scene: T.Scene) {
       }
       lift.position.y = liftHeight(time)
     },
-    // Sweep the third-person camera below the low end of the flume.
-    clearance(p: T.Vector3, h: number, yaw: number, pitch: number, d: number) {
-      const x = sin(yaw) * cos(pitch),
-        z = cos(yaw) * cos(pitch),
-        y = sin(pitch) + 0.059
-      for (const c of spans) {
-        const dx = c.x - p.x,
-          dy = c.y - h,
-          dz = c.z - p.z
-        const along = dx * x + dy * y + dz * z
-        const det = along * along - (x * x + y * y + z * z) * (dx * dx + dy * dy + dz * dz - 1.74 ** 2)
-        if (along > 0 && det > 0) d = Math.min(d, (along - Math.sqrt(det)) / (x * x + y * y + z * z))
-      }
-      return d
+    carry(rider: Rider) {
+      rider.position.lerpVectors(rider.start, rider.seat, boarding())
+      rider.facing = slide.yaw + pi
+      rider.rotation.copy(mount.quaternion)
+      if (phase() === 'boarding') return 'walk'
+      const progress = clamp(time / slideDuration)
+      return progress < 0.25 ? 'idle' : progress > 0.92 ? 'joy' : 'sit'
     },
-    camera(cam: T.PerspectiveCamera, first: boolean, yaw: number, pitch: number, zoom: number) {
+    view({ camera: cam, first, yaw, pitch, zoom }: RideView) {
       const p = mount.position
       const target = p.clone()
-      tube.material.uniforms.cutaway.value = +(!first && this.tunnel)
+      tube.material.uniforms.cutaway.value = +(!first && inTunnel())
       if (first) {
         cam.up.copy(up).applyQuaternion(mount.quaternion)
         cam.position.copy(p).addScaledVector(cam.up, time < 4.6 ? 1.29 : 0.96)
@@ -270,7 +229,5 @@ export function createGlowGrove(scene: T.Scene) {
       }
       cam.lookAt(target)
     },
-  }
+  } satisfies Attraction
 }
-export const waterfall = { x: mouth.x, z: mouth.z, height: mouth.y }
-export type GlowGrove = ReturnType<typeof createGlowGrove>

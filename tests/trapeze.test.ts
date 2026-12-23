@@ -1,9 +1,13 @@
+import { Vector3 } from 'three'
+import { bumpers, flying, practice, practiceArea, trapezeDeck } from '../src/attractions/places.ts'
+import { grip, high, launchHeight, liftX, low, overhead, podium, TrapezeRun } from '../src/attractions/trapeze/run.ts'
+import { createPlayer } from '../src/characters/capybara.ts'
+import { distance, offset } from '../src/core/geometry.ts'
+import { constrain } from '../src/world/boundaries.ts'
+import { archZ, popcornCounter } from '../src/world/places.ts'
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Vector3 } from 'three'
-import { constrain, distance, flying, practiceArea, practice, bumpers, offset, archZ, trapezeDeck, popcornCounter } from '../src/world/layout.ts'
-import { grip, high, launchHeight, liftX, low, overhead, podium, TrapezeRun } from '../src/attractions/trapeze/run.ts'
-import { createCapybara } from '../src/characters/capybara.ts'
 
 const at = (p: { x: number; z: number }) => new Vector3(p.x, 0, p.z)
 
@@ -85,7 +89,7 @@ test('the main swing starts at the ladder top, releases smoothly and lands seate
   }
   assert.deepEqual([...visited], ['approach', 'climb', 'launch', 'swing', 'flight', 'seated'])
   assert.ok(launchHeight > 6)
-  assert.ok(podium.y > 0 && podium.y < createCapybara(0, 'player').height)
+  assert.ok(podium.y > 0 && podium.y < createPlayer().height)
   assert.deepEqual(p, new Vector3(podium.x, podium.y, podium.z))
   assert.equal(run.pose, 'sit')
 })

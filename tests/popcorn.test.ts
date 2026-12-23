@@ -1,9 +1,13 @@
+import * as T from 'three'
+import { createPlayer } from '../src/characters/capybara.ts'
+import { cinemaInteraction } from '../src/cinema/places.ts'
+import { batchDuration, flavors, launches, Popper } from '../src/cinema/popcorn.ts'
+import { distance } from '../src/core/geometry.ts'
+import { constrain } from '../src/world/boundaries.ts'
+import { cinemaDoor, popcornCounter } from '../src/world/places.ts'
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import * as T from 'three'
-import { createCapybara } from '../src/characters/capybara.ts'
-import { cinemaDoor, cinemaInteraction, constrain, distance, popcornCounter } from '../src/world/layout.ts'
-import { batchDuration, flavors, launches, Popper } from '../src/cinema/popcorn.ts'
 
 test('each batch pops once per kernel, waits for pickup and locks in its flavor', () => {
   const machine = new Popper()
@@ -50,7 +54,7 @@ test('walking from the counter to the curtains changes the interaction and has n
 })
 
 test('the same bucket can move between the hand and cinema seat and be put away', () => {
-  const hero = createCapybara(0, 'player')
+  const hero = createPlayer()
   const armrest = new T.Group()
   const snack = { flavor: 'Chocolate', bucket: new T.Group() } as const
   hero.setTreat(snack)

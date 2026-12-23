@@ -1,7 +1,9 @@
-import { loungerSeat, loungers, restingGuest, waterAt } from '../lagoon/lagoon.ts'
-import { benches, chairs, seatedVisitors, distance, offset, constrain, type Point } from '../world/layout.ts'
+import { jumpDuration as jumpSeconds, landingDuration } from '../characters/poses.ts'
+import { distance, offset, type Point } from '../core/geometry.ts'
+import { loungers, loungerSeat, restingGuest, waterAt } from '../lagoon/geography.ts'
+import { constrain } from '../world/boundaries.ts'
+import { benches, chairs, seatedVisitors } from '../world/scenery.ts'
 
-import { jumpDuration as jumpSeconds, landingDuration } from '../characters/capybara.ts'
 export const jumpHeight = 1.37
 export function jumpArc(elapsed: number) {
   const f = elapsed / jumpSeconds

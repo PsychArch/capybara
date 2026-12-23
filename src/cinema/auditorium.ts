@@ -1,8 +1,10 @@
 import * as T from 'three'
+import { Art } from '../art/art.ts'
 import { painting } from '../art/kit.ts'
-import { Art, cream, gold, lamp, mint, pine, sin, cos, teal } from '../art/art.ts'
+import { cream, gold, lamp, mint, pine, teal } from '../art/palette.ts'
+import { cos, sin } from '../core/math.ts'
 import { dinosaurHead, reefFish, snackBack } from './filmModels.ts'
-import { films, snacks, type FilmId, type Snack } from './screenings.ts'
+import { type FilmId, films, type Snack, snacks } from './screenings.ts'
 
 function seat(id: FilmId, kind: number) {
   const a = new Art(),

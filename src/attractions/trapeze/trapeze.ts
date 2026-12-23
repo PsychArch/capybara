@@ -1,21 +1,23 @@
 import * as T from 'three'
-import { createCapybara } from '../../characters/capybara.ts'
-import { Kit, palette as p, type Point } from '../../art/kit.ts'
-import { flying, trapezeDeck, practice } from '../../world/layout.ts'
+import { Kit, palette as p } from '../../art/kit.ts'
 import { typeLabel } from '../../art/lettering.ts'
-import { elevatorName, grip, high, launchHeight, low, podium, TrapezeRun } from './run.ts'
 import type { ParkAudio } from '../../audio/parkAudio.ts'
+import { createGuest } from '../../characters/capybara.ts'
+import { distance, type Point, type Triple } from '../../core/geometry.ts'
+import { cos, pi, sin } from '../../core/math.ts'
+import type { Attraction, Rider, RideView, Tick } from '../attraction.ts'
+import { entryRadius, flying, practice, trapezeDeck } from '../places.ts'
+import { elevatorName, grip, high, launchHeight, low, podium, practiceAt, TrapezeRun } from './run.ts'
 
-const { cos, sin, PI } = Math
 const ink = '#393767',
   violet = '#8653b0',
   rose = '#e44269',
   blue = '#3c9dbf'
 const pastels = [p.paper, '#ffd1df', '#c7ecff', '#dcc7ff', '#b1f1de']
-const flat: Point = [PI / 2, 0, 0]
-const across: Point = [0, 0, PI / 2]
+const flat: Triple = [pi / 2, 0, 0]
+const across: Triple = [0, 0, pi / 2]
 
-function cloud(k: Kit, at: Point, size: number, color: string) {
+function cloud(k: Kit, at: Triple, size: number, color: string) {
   k.local(
     at,
     [0, 0, 0],
@@ -28,9 +30,9 @@ function cloud(k: Kit, at: Point, size: number, color: string) {
   )
 }
 
-function sign(k: Kit, at: Point, name: string, width: number, color: string) {
+function sign(k: Kit, at: Triple, name: string, width: number, color: string) {
   const h = width / 5
-  k.local(at, [0, PI, 0], () => {
+  k.local(at, [0, pi, 0], () => {
     k.box([0, 0, 0], [width, h, 0.26], p.butter, 0.13)
     k.box([0, 0, 0.09], [width - 0.13, h - 0.12, 0.18], color, 0.09)
     k.label([0, 0, 0.186], width * 0.94, h * 0.78, typeLabel(name))
@@ -43,12 +45,12 @@ function cabin() {
   k.cyl([0, 0.18, 0], 1.46, 1.46, 0.06, p.cream, undefined, 36)
   k.hoop([0, 0.1, 0], 1.43, 0.048, p.butter, flat, 40)
   for (let i = 0; i < 12; i++) {
-    const a = (PI * i) / 6
+    const a = (pi * i) / 6
     k.local([1.36 * sin(a), 0, 1.36 * cos(a)], [0, a, 0], () => {
       cloud(k, [0, -0.01, 0], 0.53, pastels[i % 5])
       cloud(k, [0, 2.83, 0], 0.63, pastels[(i + 2) % 5])
     })
-    k.wedge([0, 3.15, 0], 0.24, 1.63, 0.78, i % 2 ? violet : '#ef91ae', a, PI / 6)
+    k.wedge([0, 3.15, 0], 0.24, 1.63, 0.78, i % 2 ? violet : '#ef91ae', a, pi / 6)
   }
   k.ellipse([0, 3.56, 0], [0.24, 0.27, 0.24], p.butter)
   for (const side of [-1, 1]) {
@@ -171,7 +173,7 @@ function buildStage(lamps: T.Material[]) {
   k.cyl([flying.x + 2.58, 2.11, z], 0.085, 0.085, 4.22, ink)
   sign(k, [flying.x + 2.58, 3.76, z - 0.18], flying.name, 4, rose)
   // A bank of chasing bulbs follows the arc behind the performer.
-  const arch: Point[] = []
+  const arch: Triple[] = []
   for (let j = 0; j <= 36; j++) {
     const a = (j / 18 - 1) * 1.2
     const x = high.x + 10.75 * sin(a),
@@ -206,9 +208,9 @@ export function createTrapeze(scene: T.Scene, audio: ParkAudio) {
   })
   scene.add(buildStage(lamps), lift)
   const guests = [-1, 1].map((side) => {
-    const guest = createCapybara(250 + side)
+    const guest = createGuest(250 + side)
     guest.root.position.set(podium.x + side * 2.18, 0.1, podium.z + 0.92)
-    guest.root.rotation.y = PI + side * 0.92
+    guest.root.rotation.y = pi + side * 0.92
     scene.add(guest.root)
     return guest
   })
@@ -216,7 +218,8 @@ export function createTrapeze(scene: T.Scene, audio: ParkAudio) {
     angle = 0
   return {
     run,
-    data: flying,
+    place: flying,
+    tilts: true,
     get entry() {
       return run.practicing ? practice : flying
     },
@@ -224,6 +227,18 @@ export function createTrapeze(scene: T.Scene, audio: ParkAudio) {
     boarding: 1,
     get phase() {
       return run.stage === 'idle' ? ('running' as const) : ('riding' as const)
+    },
+    get landing() {
+      return run.mount.position
+    },
+    near: (p: Point) => practiceAt(p) || distance(flying, p) < entryRadius,
+    invitation: (p: Point) => (practiceAt(p) ? 'Try the practice swing' : 'Climb · ' + flying.name),
+    inspect: () => ({ trapeze: run.stage, pose: run.pose }),
+    interact: () => run.interact(),
+    wave() {
+      if (run.stage !== 'seated') return false
+      run.wave()
+      return true
     },
     arrive(p: T.Vector3) {
       run.arrive(p)
@@ -235,7 +250,7 @@ export function createTrapeze(scene: T.Scene, audio: ParkAudio) {
       angle = 0
       view = 5
     },
-    update(t: number, dt: number, camera: T.Vector3) {
+    update({ t, dt, camera }: Tick) {
       const before = run.stage
       run.step(dt)
       if (run.stage !== before) {
@@ -251,7 +266,7 @@ export function createTrapeze(scene: T.Scene, audio: ParkAudio) {
       })
       if (run.music || before === 'flight')
         lamps.forEach((lamp, i) => {
-          lamp.emissiveIntensity = run.music ? 1.2 + 1.18 * cos(t * 9 - (i * 2 * PI) / lamps.length) : 0.14
+          lamp.emissiveIntensity = run.music ? 1.2 + 1.18 * cos(t * 9 - (i * 2 * pi) / lamps.length) : 0.14
         })
       for (const guest of guests) {
         const pos = guest.root.position
@@ -274,15 +289,12 @@ export function createTrapeze(scene: T.Scene, audio: ParkAudio) {
           : flying.name
       return title + ' <kbd>C</kbd> Camera <kbd>Esc</kbd> Exit'
     },
-    camera(
-      cam: T.Camera,
-      look: T.Vector3,
-      anchor: T.Vector3,
-      first: boolean,
-      yaw: number,
-      pitch: number,
-      zoom: number,
-    ) {
+    carry({ position, seat, rotation }: Rider) {
+      position.copy(seat)
+      run.mount.getWorldQuaternion(rotation)
+      return run.pose
+    },
+    view({ camera: cam, look, seat: anchor, first, yaw, pitch, zoom }: RideView) {
       if (first) {
         const a = run.mount.rotation.y + yaw
         cam.position.set(0, run.stage === 'seated' ? 0.98 : 1.28, 0)
@@ -297,6 +309,5 @@ export function createTrapeze(scene: T.Scene, audio: ParkAudio) {
       }
       cam.lookAt(look)
     },
-  }
+  } satisfies Attraction & { run: TrapezeRun }
 }
-export type Trapeze = ReturnType<typeof createTrapeze>

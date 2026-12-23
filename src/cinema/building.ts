@@ -1,13 +1,14 @@
-import { paintPoster, posterWidth, posterHeight } from './posters.ts'
-import type { FilmId } from './screenings.ts'
-import { fixture, print, palette as p, brass, bulb, type Point } from '../art/kit.ts'
+import { brass, bulb, fixture, palette as p, print } from '../art/kit.ts'
 import { typeLabel } from '../art/lettering.ts'
+import type { Triple } from '../core/geometry.ts'
+import { paintPoster, posterHeight, posterWidth } from './posters.ts'
+import type { FilmId } from './screenings.ts'
 
 const indigo = '#372955',
   plum = '#762957',
   velvet = '#b82747',
   mint = '#36cbce'
-const front: Point = [Math.PI / 2, 0, 0]
+const front: Triple = [Math.PI / 2, 0, 0]
 
 export const createChair = fixture('Mandarin armchair', (k) => {
   for (const side of [-1, 1]) {

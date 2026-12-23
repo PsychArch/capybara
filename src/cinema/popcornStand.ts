@@ -1,15 +1,17 @@
 import * as T from 'three'
-import { brass, bulb, fixture, Kit, palette as p, windowGlass, type Point } from '../art/kit.ts'
+import { brass, bulb, fixture, Kit, palette as p, windowGlass } from '../art/kit.ts'
 import { typeLabel } from '../art/lettering.ts'
-import { clamp, random } from '../world/layout.ts'
-import { flight, launches, Popper, type Flavor } from './popcorn.ts'
+import type { Triple } from '../core/geometry.ts'
+import { clamp } from '../core/math.ts'
+import { random } from '../core/random.ts'
+import { type Flavor, flight, launches, Popper } from './popcorn.ts'
 
 const coatings: Record<Flavor, [string, string]> = {
   Chocolate: ['#673225', '#b76236'],
   Strawberry: ['#ed4670', '#ffa4b6'],
   Plain: [p.butter, p.paper],
 }
-const front: Point = [Math.PI / 2, 0, 0]
+const front: Triple = [Math.PI / 2, 0, 0]
 
 function bucket(flavor: Flavor) {
   return fixture(flavor + ' popcorn', (k) => {

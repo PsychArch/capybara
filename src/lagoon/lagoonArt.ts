@@ -1,28 +1,13 @@
 import * as T from 'three'
-import {
-  Art,
-  capy,
-  citrus,
-  cream,
-  porcelain,
-  orange,
-  gold,
-  coral,
-  leaf,
-  teal,
-  pine,
-  brass,
-  lamp,
-  tau,
-  pi,
-  sin,
-  cos,
-  type Point,
-} from '../art/art.ts'
-import { random } from '../world/layout.ts'
-import { arches, groveRadius, groves, river, orangeBucket, bucketCycle, palms, island, loungers } from './lagoon.ts'
-import { waterfall } from '../attractions/glowGrove/glowGrove.ts'
+import { Art } from '../art/art.ts'
 import { typeLabel } from '../art/lettering.ts'
+import { capy, citrus } from '../art/motifs.ts'
+import { brass, coral, cream, gold, lamp, leaf, orange, pine, porcelain, teal } from '../art/palette.ts'
+import { waterfall } from '../attractions/glowGrove/route.ts'
+import type { Triple } from '../core/geometry.ts'
+import { cos, pi, sin, tau } from '../core/math.ts'
+import { random } from '../core/random.ts'
+import { arches, bucketCycle, groveRadius, groves, island, loungers, orangeBucket, palms, river } from './geography.ts'
 
 function shore(scene: T.Scene) {
   const material = new T.MeshStandardMaterial({ roughness: 0.65 })
@@ -113,13 +98,13 @@ function landscaping(b: Art) {
     const height = 4.2 + rng() * 2.2
     const bend = rng() * 1.2 - 0.6
     for (let j = 0; j < 10; j++) {
-      const at = (u: number): Point => [x + bend * u * u, height * u, z]
+      const at = (u: number): Triple => [x + bend * u * u, height * u, z]
       b.rod(j % 2 ? 0xb87540 : 0xc78a4c, at(j / 10), at((j + 1) / 10), 0.225 - j * 0.008, 9)
     }
     for (let j = 0; j < 10; j++)
       b.frame(x + bend, height, z, (j * tau) / 10, () => {
         const h = j % 2 ? 0.6 : 1.24
-        const curve = (u: number, v: number): Point => [
+        const curve = (u: number, v: number): Triple => [
           (u - 0.5) * Math.pow(sin(pi * v), 0.65) * 1.25,
           h * sin(pi * v) - v * 0.64 - Math.abs(u - 0.5) * 0.32,
           v * 3.03,
@@ -150,7 +135,7 @@ function landscaping(b: Art) {
     b.frame(x, 0, z, yaw, () => {
       for (const side of [-1, 1]) b.rod(teal, [side * 2.54, 0, 0], [side * 2.54, 1.95, 0], 0.11)
       for (let i = 0; i < 22; i++) {
-        const f = (i: number): Point => [2.54 * cos((pi * i) / 22), 1.95 + 2.54 * sin((pi * i) / 22), 0]
+        const f = (i: number): Triple => [2.54 * cos((pi * i) / 22), 1.95 + 2.54 * sin((pi * i) / 22), 0]
         b.rod(i % 2 ? cream : teal, f(i), f(i + 1), 0.115)
         const [x, y] = f(i)
         if (i % 2 === 0)
@@ -166,7 +151,7 @@ function beach(b: Art) {
       b.disc(cream, 0.12, 0.36, 0.22, 0.21)
       for (let j = 0; j < 14; j++) {
         const c = j % 2 ? cream : x < 54 ? coral : teal
-        const roof = (u: number, v: number): Point => {
+        const roof = (u: number, v: number): Triple => {
           const a = ((u + j) * tau) / 14
           return [sin(a) * 2.27 * v, 3.5 - 0.82 * v ** 1.6 - 0.16 * sin(pi * u) * v ** 6, cos(a) * 2.27 * v]
         }

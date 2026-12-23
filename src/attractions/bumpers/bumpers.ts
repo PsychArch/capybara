@@ -1,13 +1,23 @@
 import * as T from 'three'
-import { BumperRound, paints, tireRadius, type Paint } from './round.ts'
-import { createCapybara } from '../../characters/capybara.ts'
-import { Kit, bulb, fixture, palette as p, type Point } from '../../art/kit.ts'
-import { bumpers, clamp, offset } from '../../world/layout.ts'
-import { occlusion, shadow } from '../../art/materials.ts'
+import { bulb, fixture, Kit, palette as p } from '../../art/kit.ts'
 import { typeLabel } from '../../art/lettering.ts'
+import { occlusion, shadow } from '../../art/materials.ts'
 import type { ParkAudio } from '../../audio/parkAudio.ts'
+import { createGuest } from '../../characters/capybara.ts'
+import type { Triple } from '../../core/geometry.ts'
+import { clamp } from '../../core/math.ts'
+import {
+  type Attraction,
+  type RidePhase,
+  type Rider,
+  type RideView,
+  standardPrompts,
+  type Tick,
+} from '../attraction.ts'
+import { bumpers, entrance } from '../places.ts'
+import { BumperRound, type Paint, paints, tireRadius } from './round.ts'
 
-const flat: Point = [Math.PI / 2, 0, 0]
+const flat: Triple = [Math.PI / 2, 0, 0]
 const ink = '#263052',
   teal = '#176779'
 const floor = 0.16
@@ -110,29 +120,47 @@ export function createBumpers(scene: T.Scene, audio: ParkAudio) {
   const colors = [p.coral, paints.Mint, paints.Gold, paints.Pink, paints.Blue, '#ab6eff']
   const cars = round.cars.map((_, i) => {
     const model = makeCar(colors[i])
-    const guest = i ? createCapybara(210 + 2 * i) : undefined
+    const guest = i ? createGuest(210 + 2 * i) : undefined
     if (guest) model.seat.add(guest.root)
     root.add(model.root)
     return { ...model, guest }
   })
   let riding = false
   let followYaw = 0
+  const entry = entrance(bumpers)
+  const phase = (): RidePhase => (riding ? 'riding' : 'running')
   return {
-    data: bumpers,
-    entry: offset(bumpers, 0, bumpers.reach),
+    place: bumpers,
+    entry,
     mount: cars[0].seat,
     get round() {
       return round
     },
+    tilts: true,
+    drivable: true,
+    menu: {
+      id: 'paints',
+      title: bumpers.name,
+      question: 'Choose your car color',
+      options: Object.keys(paints),
+      confirm: 'Start',
+      colors: paints,
+    },
+    get announcement() {
+      return round.countdown
+    },
     get phase() {
-      return riding ? ('riding' as const) : ('running' as const)
+      return phase()
     },
     get boarding() {
       return riding ? 1 : 0
     },
-    arrive(color: Paint) {
+    ...standardPrompts({ place: bumpers, entry, phase }),
+    hint: () => '<kbd>W S</kbd> Drive <kbd>A D</kbd> Steer <kbd>C</kbd> Camera <kbd>Esc</kbd> Exit',
+    inspect: () => ({ cars: round.cars }),
+    arrive(_: T.Vector3, color?: string) {
       if (riding) return
-      cars[0].paint.color.set(paints[color])
+      cars[0].paint.color.set(paints[color as Paint])
       riding = true
       audio.effect('tick')
     },
@@ -143,7 +171,7 @@ export function createBumpers(scene: T.Scene, audio: ParkAudio) {
       round = new BumperRound()
       cars[0].paint.color.set(colors[0])
     },
-    update(t: number, dt: number, camera: T.Vector3, steer = 0, throttle = 0) {
+    update({ t, dt, camera, steer, throttle }: Tick) {
       if (riding) {
         const before = round.countdown
         if (round.step(dt, steer, throttle)) audio.effect('bump')
@@ -160,15 +188,12 @@ export function createBumpers(scene: T.Scene, audio: ParkAudio) {
         guest?.update(t, dt, car.spin > 0.45 ? 'joy' : 'sit', dist)
       })
     },
-    camera(
-      cam: T.Camera,
-      look: T.Vector3,
-      anchor: T.Vector3,
-      first: boolean,
-      yaw: number,
-      pitch: number,
-      zoom: number,
-    ) {
+    carry({ position, seat, rotation }: Rider) {
+      position.copy(seat)
+      cars[0].seat.getWorldQuaternion(rotation)
+      return round.cars[0].spin > 0.45 ? 'joy' : 'sit'
+    },
+    view({ camera: cam, look, seat: anchor, first, yaw, pitch, zoom }: RideView) {
       const theta = (first ? round.cars[0].yaw : followYaw) + yaw
       const dx = Math.sin(theta),
         dz = Math.cos(theta)
@@ -192,6 +217,5 @@ export function createBumpers(scene: T.Scene, audio: ParkAudio) {
       }
       cam.lookAt(look)
     },
-  }
+  } satisfies Attraction & { round: BumperRound }
 }
-export type Bumpers = ReturnType<typeof createBumpers>

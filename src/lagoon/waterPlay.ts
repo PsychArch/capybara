@@ -1,11 +1,14 @@
-import { BirthdayTag } from '../dining/dining.ts'
 import * as T from 'three'
-import { createCapybara, type Pose } from '../characters/capybara.ts'
-import { floatRing, lagoonArt } from './lagoonArt.ts'
-import { distance, type Point } from '../world/layout.ts'
-import { waterAt, loungerSeat, restingGuest, island, orangeBucket, river, riverPoint } from './lagoon.ts'
-import { Art, cream, orange, leaf, pi, tau, sin, cos } from '../art/art.ts'
+import { Art } from '../art/art.ts'
+import { cream, leaf, orange } from '../art/palette.ts'
 import type { ParkAudio } from '../audio/parkAudio.ts'
+import { createGuest } from '../characters/capybara.ts'
+import type { Pose } from '../characters/poses.ts'
+import { distance, type Point } from '../core/geometry.ts'
+import { cos, pi, sin, tau } from '../core/math.ts'
+import { BirthdayTag } from '../dining/dining.ts'
+import { island, loungerSeat, orangeBucket, restingGuest, river, riverPoint, waterAt } from './geography.ts'
+import { floatRing, lagoonArt } from './lagoonArt.ts'
 
 export function waterPlay(scene: T.Scene, audio: ParkAudio) {
   const tag = new BirthdayTag()
@@ -14,7 +17,7 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
   tube.visible = false
   scene.add(tube)
   const guests = Array.from({ length: 12 }, (_, i) => {
-    const body = createCapybara([211, 224, 232, 235, 247, 252, 268, 279, 282, 291, 304, 317][i])
+    const body = createGuest([211, 224, 232, 235, 247, 252, 268, 279, 282, 291, 304, 317][i])
     const ring = [2, 4, 6, 8].includes(i) ? tube.clone() : undefined
     if (ring) scene.add(ring)
     scene.add(body.root)

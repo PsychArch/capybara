@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch } from '../art/materials.ts'
-import { random } from './layout.ts'
+import { random } from '../core/random.ts'
 
 // Concentric ridgelines surround the lake. Color the slopes with altitude
 // gradients, keeping contrast low behind the park's skyline.

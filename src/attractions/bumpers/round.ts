@@ -1,4 +1,6 @@
-import { bumpers, clamp, distance, type Point } from '../../world/layout.ts'
+import { distance, type Point } from '../../core/geometry.ts'
+import { clamp } from '../../core/math.ts'
+import { bumpers } from '../places.ts'
 
 export const paints = { Pink: '#ff4988', Blue: '#228aff', Mint: '#00ca9d', Gold: '#ffb200' }
 export type Paint = keyof typeof paints
