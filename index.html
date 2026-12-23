@@ -14,10 +14,47 @@
     <canvas id="game" aria-label="Capybara Amusement Park 3D game"></canvas>
     <dialog id="players" aria-labelledby="choose" aria-describedby="player-intro">
       <h1 id="choose">Choose your capybara</h1>
-      <p id="player-intro">
-        Six friends are waiting at the gate. Pick your favorite — every capybara can ride, swim and explore!
-      </p>
-      <form method="dialog" id="player-picker"></form>
+      <p id="player-intro">Six friends are waiting at the gate. Tap a card to read a character’s profile, then choose your favorite!</p>
+      <div id="player-cards" class="player-cards"></div>
+      <section id="player-profile" class="player-profile" aria-labelledby="profile-name" tabindex="-1" hidden>
+        <div class="profile-top">
+          <img id="profile-picture" class="profile-picture" width="320" height="380" alt="" />
+          <div class="profile-heading">
+            <p id="profile-english" class="profile-english"></p>
+            <h2 id="profile-name" class="profile-name"></h2>
+            <div class="profile-chips" aria-label="Basic info">
+              <span id="profile-gender" class="profile-chip"></span>
+              <span id="profile-age" class="profile-chip"></span>
+            </div>
+          </div>
+        </div>
+        <dl class="profile-facts">
+          <div class="profile-fact profile-fact-wide">
+            <dt>About</dt>
+            <dd id="profile-introduction"></dd>
+          </div>
+          <div class="profile-fact">
+            <dt>Hobbies</dt>
+            <dd id="profile-hobbies"></dd>
+          </div>
+          <div class="profile-fact">
+            <dt>Dream</dt>
+            <dd id="profile-dream"></dd>
+          </div>
+          <div id="profile-quote-fact" class="profile-fact profile-fact-wide">
+            <dt>Catchphrase</dt>
+            <dd id="profile-quote"></dd>
+          </div>
+          <div id="profile-secret-fact" class="profile-fact profile-fact-wide">
+            <dt>Secret</dt>
+            <dd id="profile-secret"></dd>
+          </div>
+        </dl>
+        <div class="profile-actions">
+          <button type="button" id="player-back" class="player-button player-back">← Meet someone else</button>
+          <button type="button" id="player-confirm" class="player-button player-confirm">Pick this friend!</button>
+        </div>
+      </section>
     </dialog>
     <div id="subtitles" hidden></div>
     <dialog id="dining" aria-label="Dining"></dialog>

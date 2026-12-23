@@ -761,11 +761,15 @@ body:has(#snack-seats[open]) #hud {
   color: #81513c;
   font: 700 clamp(13px, 1.4vw, 16px)/1.35 Nunito;
 }
-#players form {
+#player-cards {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: clamp(8px, 1.15vw, 14px);
   align-items: stretch;
+}
+#player-cards[hidden],
+#player-profile[hidden] {
+  display: none;
 }
 #players .player-card {
   display: flex;
@@ -805,20 +809,187 @@ body:has(#snack-seats[open]) #hud {
 #players .player-name {
   display: block;
   padding: 0 5px;
-  font: 700 clamp(15px, 1.5vw, 21px)/1.08 Fredoka;
+  font: 700 clamp(17px, 1.75vw, 24px)/1.1 Fredoka, "Microsoft YaHei", sans-serif;
 }
-#players .player-blurb {
+#players .player-role {
   display: block;
   margin: 5px 6px 0;
   color: #76513d;
-  font: 700 clamp(10px, 1vw, 12.5px)/1.25 Nunito;
+  font: 700 clamp(10px, 1.05vw, 13px)/1.3 Nunito, "Microsoft YaHei", sans-serif;
+}
+#player-profile {
+  max-width: 790px;
+  margin: 0 auto;
+  outline: none;
+  text-align: left;
+}
+.profile-top {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 28px);
+}
+.profile-picture {
+  flex: 0 0 auto;
+  width: clamp(112px, 16vw, 184px);
+  height: auto;
+  border: 4px solid white;
+  border-radius: 24px;
+  background: #fff8e6;
+  box-shadow: 0 5px 0 #c18a5460;
+}
+.profile-heading {
+  flex: 1;
+  min-width: 0;
+}
+.profile-english {
+  margin: 0 0 2px;
+  color: #996041;
+  font: 700 clamp(12px, 1.4vw, 16px)/1.2 Nunito, sans-serif;
+  letter-spacing: 0.03em;
+}
+.profile-name {
+  margin: 0 0 10px;
+  color: #56301f;
+  font: 700 clamp(30px, 4.2vw, 46px)/1.02 Fredoka, "Microsoft YaHei", sans-serif;
+}
+.profile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.profile-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 13px;
+  border: 2px solid white;
+  border-radius: 999px;
+  background: #ffdda5;
+  color: #6a3a23;
+  font: 700 clamp(13px, 1.35vw, 16px)/1.2 Nunito, "Microsoft YaHei", sans-serif;
+  box-shadow: 0 2px 0 #cf9a63;
+}
+#profile-age {
+  background: #c9eee3;
+  box-shadow: 0 2px 0 #75b6a3;
+}
+.profile-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 11px;
+  margin: 15px 0 16px;
+}
+.profile-fact {
+  margin: 0;
+  padding: 9px 13px 10px;
+  border: 2px solid white;
+  border-radius: 15px;
+  background: #fff5d8;
+}
+.profile-fact-wide {
+  grid-column: 1 / -1;
+}
+.profile-fact dt {
+  margin-bottom: 3px;
+  color: #b3522f;
+  font: 700 12px/1.2 Nunito, "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.08em;
+}
+.profile-fact dd {
+  margin: 0;
+  color: #5b3524;
+  font: 700 clamp(13px, 1.3vw, 15.5px)/1.48 Nunito, "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+#profile-quote-fact {
+  background: #e6f7f1;
+}
+#profile-quote-fact dt {
+  color: #177367;
+}
+#profile-secret-fact {
+  background: #ffe8ec;
+}
+#profile-secret-fact dt {
+  color: #b33e5b;
+}
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.player-button {
+  min-height: 44px;
+  padding: 10px 23px;
+  border: 3px solid white;
+  border-radius: 999px;
+  font: 700 clamp(15px, 1.7vw, 19px)/1.2 Fredoka, "Microsoft YaHei", sans-serif;
+}
+.player-back {
+  background: #f4e2bd;
+  color: #704630;
+  box-shadow: 0 4px 0 #c99a6e;
+}
+.player-confirm {
+  background: var(--coral);
+  color: white;
+  box-shadow: 0 4px 0 #b4341d;
+}
+#players.profiling h1,
+#players.profiling #player-intro {
+  display: none;
 }
 @media (max-width: 850px) {
   #players {
     width: min(720px, 96vw);
   }
-  #players form {
+  #player-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  #players {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .profile-top {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .profile-picture {
+    width: 96px;
+    border-width: 3px;
+    border-radius: 18px;
+  }
+  .profile-english {
+    font-size: 11px;
+  }
+  .profile-name {
+    margin-bottom: 7px;
+    font-size: 30px;
+  }
+  .profile-chip {
+    min-height: 27px;
+    padding: 3px 10px;
+    font-size: 13px;
+  }
+  .profile-facts {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    margin: 10px 0 12px;
+  }
+  .profile-fact-wide {
+    grid-column: auto;
+  }
+  .profile-fact {
+    padding: 7px 11px 8px;
+  }
+  .profile-actions {
+    gap: 8px;
+  }
+  .player-button {
+    flex: 1 1 auto;
+    padding: 9px 10px;
   }
 }
 @media (max-height: 640px) {
@@ -835,9 +1006,6 @@ body:has(#snack-seats[open]) #hud {
     font-size: 11.5px;
     line-height: 1.25;
   }
-  #players .player-blurb {
-    display: none;
-  }
 }
 @media (max-width: 850px) and (max-height: 640px) and (orientation: landscape) {
   #players {
@@ -852,7 +1020,7 @@ body:has(#snack-seats[open]) #hud {
     margin-bottom: 8px;
     font-size: 11px;
   }
-  #players form {
+  #player-cards {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
   }
@@ -864,11 +1032,68 @@ body:has(#snack-seats[open]) #hud {
   #players .player-name {
     font-size: 13px;
   }
-  #players .player-blurb {
-    display: none;
+  #players .player-role {
+    margin-top: 2px;
+    font-size: 10px;
   }
   #players canvas {
     margin-bottom: 3px;
+  }
+  #players.profiling {
+    padding: 10px 18px 12px;
+  }
+  #players.profiling .profile-top {
+    align-items: center;
+    gap: 12px;
+  }
+  #players.profiling .profile-picture {
+    width: 84px;
+    border-width: 3px;
+    border-radius: 14px;
+  }
+  #players.profiling .profile-name {
+    display: inline-block;
+    margin: 0 10px 0 0;
+    font-size: 25px;
+    vertical-align: middle;
+  }
+  #players.profiling .profile-english {
+    margin-bottom: 1px;
+    font-size: 10px;
+  }
+  #players.profiling .profile-chips {
+    display: inline-flex;
+    vertical-align: middle;
+  }
+  #players.profiling .profile-chip {
+    min-height: 24px;
+    padding: 2px 9px;
+    font-size: 11px;
+  }
+  #players.profiling .profile-facts {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 7px;
+    margin: 6px 0 7px;
+  }
+  #players.profiling .profile-fact {
+    padding: 5px 8px 6px;
+    border-radius: 10px;
+  }
+  #players.profiling .profile-fact-wide {
+    grid-column: 1 / -1;
+  }
+  #players.profiling .profile-fact dt {
+    margin-bottom: 1px;
+    font-size: 10px;
+  }
+  #players.profiling .profile-fact dd {
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+  #players.profiling .player-button {
+    min-height: 36px;
+    padding: 6px 15px;
+    font-size: 13px;
   }
 }
 

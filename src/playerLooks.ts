@@ -5,6 +5,15 @@ export type PlayerTheme = 'explorer' | 'dino' | 'astronaut' | 'pirate' | 'painte
 export type PlayerLook = {
   id: PlayerTheme
   name: string
+  givenName: string
+  title: string
+  gender: 'Boy' | 'Girl'
+  age: number
+  introduction: string
+  hobbies: string
+  dream: string
+  quote?: string
+  secret?: string
   blurb: string
   card: number
   theme: PlayerTheme
@@ -37,6 +46,15 @@ export const playerLooks: readonly PlayerLook[] = [
   {
     id: 'explorer',
     name: 'Sunny Explorer',
+    givenName: 'Sunny',
+    title: 'Explorer',
+    gender: 'Boy',
+    age: 10,
+    introduction:
+      'A cheerful explorer who lives on Orange Hill. There is always a map, a bandage and a spare orange in Sunny’s backpack. Sunny believes every path not yet taken hides a new discovery.',
+    hobbies: 'Hiking, drawing treasure maps and collecting leaves of different shapes.',
+    dream: 'To find the legendary Golden Orange Falls and take all of his friends there for a picnic.',
+    secret: 'Sunny sometimes gets a little lost, but always finds a more fun way.',
     blurb: 'Always ready to find a new trail.',
     card: 0xbfe9de,
     theme: 'explorer',
@@ -56,6 +74,15 @@ export const playerLooks: readonly PlayerLook[] = [
   {
     id: 'dino',
     name: 'Dino Captain',
+    givenName: 'Dino',
+    title: 'Dino Expert',
+    gender: 'Boy',
+    age: 11,
+    introduction:
+      'The park’s dinosaur expert, who can tell you the name and appetite of every dinosaur. Dino wears a green dinosaur cap, and that little tail swings from side to side with every step.',
+    hobbies: 'Building dinosaur models, watching dinosaur films and hunting for little stones shaped like fossils.',
+    dream: 'To build a mini dinosaur museum in the park and invite every child to be curator for a day.',
+    quote: 'I know this dinosaur!',
     blurb: 'Knows every dinosaur in the park.',
     card: 0xd9efce,
     theme: 'dino',
@@ -76,6 +103,15 @@ export const playerLooks: readonly PlayerLook[] = [
   {
     id: 'astronaut',
     name: 'Star Astronaut',
+    givenName: 'Luna',
+    title: 'Astronaut',
+    gender: 'Girl',
+    age: 9,
+    introduction:
+      'A little astronaut who loves looking up at the stars, with a helmet always polished bright. Luna keeps a notebook of every star and cloud shape discovered each day.',
+    hobbies: 'Stargazing, folding paper rockets and baking star-shaped cookies.',
+    dream: 'To invite all her friends to a picnic on the moon, with everyone bringing their favorite snack.',
+    secret: 'A favorite golden star sticker is stuck inside the helmet.',
     blurb: 'Dreams of a picnic on the moon.',
     card: 0xdce5fa,
     theme: 'astronaut',
@@ -95,6 +131,15 @@ export const playerLooks: readonly PlayerLook[] = [
   {
     id: 'pirate',
     name: 'Coral Pirate',
+    givenName: 'Coral',
+    title: 'Pirate',
+    gender: 'Girl',
+    age: 10,
+    introduction:
+      'A little pirate who loves telling stories about the sea. With a red bandana tied on, Coral feels ready to sail to the edge of the sky. Most places on that treasure map actually mark something tasty.',
+    hobbies: 'Folding paper boats, telling pirate stories, collecting shiny stones and going treasure hunting with friends.',
+    dream: 'To become a captain who sails around the world and share every treasure found with friends.',
+    quote: 'The treasure must be around here somewhere!',
     blurb: 'Sailing toward Yuzu Lagoon treasure.',
     card: 0xf7d7c3,
     theme: 'pirate',
@@ -116,6 +161,15 @@ export const playerLooks: readonly PlayerLook[] = [
   {
     id: 'painter',
     name: 'Rainbow Painter',
+    givenName: 'Rainbow',
+    title: 'Painter',
+    gender: 'Girl',
+    age: 9,
+    introduction:
+      'A little painter who wants to draw everything, everywhere. A pink beret and round glasses are Rainbow’s signature. There are always paint spots on the apron that will not wash out; Rainbow calls them footprints left by a rainbow.',
+    hobbies: 'Painting, mixing new colors, drawing funny portraits of friends and making hand-drawn postcards.',
+    dream: 'To paint a real big rainbow across the sky above the park and hold a little exhibition of her own.',
+    secret: 'Rainbow sticks out her tongue without noticing when painting very carefully.',
     blurb: 'Paints the park in every color.',
     card: 0xf8dde8,
     theme: 'painter',
@@ -136,6 +190,15 @@ export const playerLooks: readonly PlayerLook[] = [
   {
     id: 'magician',
     name: 'Sparkle Magician',
+    givenName: 'Sparkle',
+    title: 'Magician',
+    gender: 'Boy',
+    age: 10,
+    introduction:
+      'A slightly shy little magician who becomes very serious as soon as the pointed magic hat goes on. Sparkle loves inventing little tricks and often surprises everyone with confetti.',
+    hobbies: 'Doing magic tricks, solving puzzles, folding paper and collecting sparkly stickers.',
+    dream: 'To put on a big magic show at the heart of the park and make every child in the audience laugh.',
+    quote: 'Don’t blink — it’s magic time!',
     blurb: 'Turns every ride into a magic trick.',
     card: 0xe6d9f5,
     theme: 'magician',

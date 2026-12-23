@@ -23,13 +23,36 @@ function fingerprint(mesh: T.SkinnedMesh) {
   return hash >>> 0
 }
 
-test('the character house has six named capybaras with different outfits', () => {
+test('the character house has six named capybaras with profiles and different outfits', () => {
   assert.equal(playerLooks.length, 6)
   assert.equal(new Set(playerLooks.map((look) => look.id)).size, 6)
   assert.equal(new Set(playerLooks.map((look) => look.name)).size, 6)
+  assert.equal(new Set(playerLooks.map((look) => look.givenName)).size, 6)
+  assert.equal(new Set(playerLooks.map((look) => look.title)).size, 6)
   for (const look of playerLooks) {
     assert.ok(look.name.trim())
     assert.ok(look.blurb.trim())
+    assert.ok(look.givenName.trim())
+    assert.ok(look.title.trim())
+    assert.ok(look.gender === 'Boy' || look.gender === 'Girl')
+    assert.ok(Number.isInteger(look.age) && look.age >= 9 && look.age <= 11)
+    assert.ok(look.introduction.trim().length > 20)
+    assert.ok(look.hobbies.trim())
+    assert.ok(look.dream.trim())
+    assert.ok(Boolean(look.quote?.trim() || look.secret?.trim()), 'each profile needs a quote or a secret')
+    const displayedText = [
+      look.name,
+      look.givenName,
+      look.title,
+      look.gender,
+      look.introduction,
+      look.hobbies,
+      look.dream,
+      look.quote ?? '',
+      look.secret ?? '',
+      look.blurb,
+    ].join(' ')
+    assert.doesNotMatch(displayedText, /[\u3400-\u9fff]/, 'the character house should be English-only')
     assert.ok(/^[0-9a-f]{6}$/.test(look.card.toString(16).padStart(6, '0')))
   }
   const outfits = playerLooks.map((look) => fingerprint(playerMesh(look).mesh))

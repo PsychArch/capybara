@@ -19,9 +19,11 @@ The park also plays on phones and iPads. See [Touch controls](#touch-controls).
 
 ## Around the park
 
-Choose your favorite from six capybara characters at the gate: **Sunny Explorer**, **Dino Captain**, **Star Astronaut**, **Coral Pirate**, **Rainbow Painter** or **Sparkle Magician**. Every character can use every ride and changing cubby; the choice only changes how your capybara looks. At the arch, walk up to **Tickets** on the left and press **E** to buy a paper ticket. Take it to **Check In** on the right and press **E** again. The checker tears off a piece. Keep your stub and enjoy any attraction for the rest of your visit.
+At the gate, tap one of the six capybara cards to read that character's name, age, introduction, hobbies, dream, and sometimes a catchphrase or secret, then confirm your choice. The friends are **Sunny Explorer**, **Dino Captain**, **Star Astronaut**, **Coral Pirate**, **Rainbow Painter** and **Sparkle Magician**. Every character can use every ride and changing cubby; the choice only changes how your capybara looks. At the arch, walk up to **Tickets** on the left and press **E** to buy a paper ticket. Take it to **Check In** on the right and press **E** again. The checker tears off a piece. Keep your stub and enjoy any attraction for the rest of your visit.
 
 ![Six capybara characters in the character house](screenshots/character-house.jpg)
+
+![Rainbow Painter's character profile, with name, age, introduction, hobbies, dream and secret](screenshots/character-profile.jpg)
 
 Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu Lagoon**. Turn right at the blue wave sign for the **Capy Changing Room**. Press **E** at any cubby to put on your swimsuit, cap and goggles. Press **E** under the shower at the bridge end, then swim or ride Glow Grove. Shower again, press **E** at either towel bench to dry off and return to any cubby for park clothes.
 
