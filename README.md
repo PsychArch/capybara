@@ -13,7 +13,9 @@ pnpm install --frozen-lockfile
 pnpm run build
 ```
 
-Open `dist/index.html` in a desktop browser with hardware acceleration and WebGL 2 enabled. You can copy that file to a different computer and play offline. Sound begins with the first click or keystroke.
+Open `dist/index.html` in a desktop browser with hardware acceleration and WebGL 2 enabled. You can copy that file to a different computer and play offline. Sound begins with the first click, tap or keystroke.
+
+The park also plays on phones and iPads. See [Touch controls](#touch-controls).
 
 ## Around the park
 
@@ -60,7 +62,7 @@ Follow the path just north of the wooden bridge, entering from either bank. At *
 
 Choose **Pretend birthday** on the menu or at dessert. Blow out the candles with the button, finish your cake and invite friends to play. Run up to the two capybaras on the dry deck to tag them. Go around the bridge rail on the lagoon bank and through the usual pool opening to swim together. Press **Space** to splash. Use **T** or the party button to end the game.
 
-At the **Capy Snack Window**, press **E** to order one snack, one drink or both. When your number is ready, return to the window and press **E** again. At **Capy Creamery** on the promenade, choose a cone or cup with optional toppings, or an ice pop. Use the takeaway buttons, **B** to bite or **N** to sip. Clicking the scene eats food first. On a touch screen use the arrows to move, drag to turn and tap **E** to interact.
+At the **Capy Snack Window**, press **E** to order one snack, one drink or both. When your number is ready, return to the window and press **E** again. At **Capy Creamery** on the promenade, choose a cone or cup with optional toppings, or an ice pop. Use the takeaway buttons, **B** to bite or **N** to sip. Clicking the scene eats food first.
 
 You can sit in the capybara café chairs or take a free place on a park bench. Wave or enjoy a cone while seated. Press **E** or move to stand up.
 
@@ -85,6 +87,26 @@ Follow the promenade past the carousel and creamery to the bridge. The wheel boa
 | H | Controls and graphics settings |
 | Esc | Pause, resume, or return to the ride entrance |
 
+### Touch controls
+
+Touch the screen on a phone or iPad to show the on-screen controls. Press a key on a connected keyboard to switch back to the keyboard hints. Portrait and landscape both work.
+
+| Touch | Action |
+| --- | --- |
+| Stick | Walk, swim or drive a bumper car |
+| Stick pushed to its edge | Run or paddle faster |
+| Drag the park | Look around |
+| Pinch | Zoom |
+| Orange buttons | Board, sit, interact, change camera or leave a ride |
+| **Jump** or **Splash** | Jump on land or splash in water |
+| **Wave** | Wave at nearby capybaras |
+| Tap the park | Eat your ice cream or popcorn |
+| Tap a film | Show the pause and lobby buttons |
+| Tap the small map | Open the park map |
+| Pause button | Touch guide and graphics settings |
+
+### Graphics quality
+
 High is the default. Balanced reduces shadow resolution and skips reflections and screen effects. Ultra increases the pixel budget, antialiasing samples and shadow resolution.
 
 ## Development
@@ -99,7 +121,7 @@ Run `pnpm build:web` to type-check and build the site at the domain root in `dis
 
 Pull requests run **Check** without production credentials. Pushes to `main` (except Markdown and screenshot-only changes) trigger **Deploy Capybara**. It runs the same checks, publishes the tested directory to [capy.psycharch.com](https://capy.psycharch.com), and compares the live files with the build. Use **Actions → Deploy Capybara → Run workflow** on `main` to retry or publish manually.
 
-Before the first deployment, restrict the GitHub `production` environment to the `main` branch. Set its `CLOUDFLARE_ACCOUNT_ID` variable to the account owning `psycharch.com` and its `CLOUDFLARE_API_TOKEN` secret to a dedicated Workers deployment token scoped to that account and zone. Wrangler manages the custom domain. Allow time for the first TLS certificate, then open the site on a WebGL 2 desktop browser and confirm the park loads and responds to input.
+Before the first deployment, restrict the GitHub `production` environment to the `main` branch. Set its `CLOUDFLARE_ACCOUNT_ID` variable to the account owning `psycharch.com` and its `CLOUDFLARE_API_TOKEN` secret to a dedicated Workers deployment token scoped to that account and zone. Wrangler manages the custom domain. Allow time for the first TLS certificate, then open the site in a WebGL 2 browser and confirm the park loads and responds to input.
 
 A failed live check can occur after publication. For rollback, select the last known good version by commit SHA in the Cloudflare **capybara** Worker's deployment history and roll back to it. Revert the faulty change on `main` before the next deployment.
 

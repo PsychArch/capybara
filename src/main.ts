@@ -28,6 +28,7 @@ import { changingRoom } from './changingRoom.ts'
 import { landing, island, room, cubbyAt, SwimDay, shower, type Wash } from './lagoon.ts'
 import { waterPlay } from './waterPlay.ts'
 import { ParkAudio } from './audio.ts'
+import { createStick, pressOnTouch, touchPrompt, trackTouch } from './touch.ts'
 
 const get = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E
 const canvas = get<HTMLCanvasElement>('game'),
@@ -70,6 +71,10 @@ async function choosePlayer(renderer: T.WebGLRenderer) {
   const girl = picker.returnValue === 'girl'
   return { hero: players[Number(girl)], day: new SwimDay(girl) }
 }
+
+const stick = createStick(get('stick'))
+const touching = trackTouch(() => stick.reset())
+pressOnTouch(get('hud'))
 
 async function start() {
   await Promise.all([document.fonts.load('700 36px Fredoka'), document.fonts.load('900 22px Nunito')])
@@ -130,6 +135,12 @@ async function start() {
   const foot = shadow(occlusion(), 0, 0, 1.37, 1.25)
   scene.add(hero.root, vendor.root, foot)
   const keys = new Set<string>()
+  const pointers = new Map<number, { x: number; y: number }>()
+  function releaseControls() {
+    keys.clear()
+    pointers.clear()
+    stick.reset()
+  }
   let t = 0,
     yaw = 0,
     pitch = -0.078,
@@ -162,7 +173,8 @@ async function start() {
     rideZoom = 1,
     onboard = false
   let prevPrompt = '',
-    dragging = false,
+    promptMode = false,
+    filmPromptUntil = 4,
     travel = 0
   const anchor = new T.Vector3(),
     startPos = new T.Vector3(),
@@ -200,8 +212,7 @@ async function start() {
     return {
       dialog,
       show() {
-        keys.clear()
-        dragging = false
+        releaseControls()
         selected = undefined
         submit.disabled = true
         choices.forEach((b) => b.setAttribute('aria-pressed', 'false'))
@@ -231,11 +242,15 @@ async function start() {
   const lobby = createLobby(playFilm, previewSeats)
   addEventListener('resize', () => {
     if (lobby.previewing()) previewSeats()
+    // Resizing clears the canvas. Rotating a phone must not blank a paused park.
+    else if (menu.open || choosing()) draw()
   })
   const choosing = () => flavorMenu.dialog.open || carMenu.dialog.open || lobby.choosing()
   function board(station: Attraction) {
     active = station
     get('hud').classList.add('aboard')
+    get('hud').classList.toggle('driving', station === bumpers)
+    stick.reset()
     startPos.copy(p)
     rideYaw = ridePitch = 0
     rideZoom = 1
@@ -258,8 +273,9 @@ async function start() {
       film.armrest.add(treat.bucket)
     }
     movieTime = 0
+    filmPromptUntil = 4
     get('hud').classList.add('watching')
-    keys.clear()
+    releaseControls()
     audio.film(0, id)
   }
   function finishFilm() {
@@ -272,7 +288,7 @@ async function start() {
     subtitles.textContent = ''
     lobby.show()
     get('hud').classList.remove('watching')
-    keys.clear()
+    releaseControls()
   }
   function interact() {
     if (active === trapeze) {
@@ -318,8 +334,7 @@ async function start() {
       const z = spot.z
       changing = { z, start: t, from: p.clone(), suit: !day.swimsuit }
       waveUntil = -1
-      keys.clear()
-      dragging = false
+      releaseControls()
       yaw = PI / 2
       pitch = 0.1
       facing = -PI / 2
@@ -327,8 +342,7 @@ async function start() {
     }
     const service = diningAt(p)
     if (service && !treat && !takeaway) {
-      keys.clear()
-      dragging = false
+      releaseControls()
       if (service !== 'window') {
         motion.sit(p, { x: service.x, z: service.z - 1, height: 0.54, yaw: 0, kind: 'chair' })
         facing = 0
@@ -356,20 +370,18 @@ async function start() {
         flavorMenu.show()
       }
     } else if (cinema === 'movie') {
-      keys.clear()
-      dragging = false
+      releaseControls()
       lobby.show()
     } else if (seat) {
       waveUntil = -1
-      keys.clear()
+      releaseControls()
       motion.sit(p, seat)
       facing = seat.yaw
       yaw = seat.kind === 'lounger' ? 0.13 : seat.yaw + 0.45
       pitch = seat.kind === 'lounger' ? 0.07 : 0.038
       audio.effect('sit')
     } else if (distance(p, counter) < 3.4 && !treat && !takeaway) {
-      keys.clear()
-      dragging = false
+      releaseControls()
       dining.open('creamery')
     }
   }
@@ -391,13 +403,13 @@ async function start() {
     else p.set(station.entry.x, 0, station.entry.z)
     station.reset()
     if (station === bumpers) {
-      keys.clear()
+      releaseControls()
       get('countdown').textContent = ''
     }
     if ('ride' in station) station.ride.passengerView?.(false)
     cam.up.set(0, 1, 0)
     hero.root.rotation.set(0, 0, 0)
-    get('hud').classList.remove('aboard')
+    get('hud').classList.remove('aboard', 'driving')
     hero.root.visible = true
     onboard = false
     facing = station.data.yaw
@@ -419,8 +431,8 @@ async function start() {
     audio.effect('leave')
   }
   const userInput = () => audio.unlock()
-  document.addEventListener('pointerdown', userInput, { once: true })
-  document.addEventListener('keydown', userInput, { once: true })
+  // Safari only accepts the end of a touch, and suspends sound when the app is left.
+  for (const event of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(event, userInput)
   function mute() {
     muted = !muted
     audio.setMuted(muted)
@@ -430,8 +442,7 @@ async function start() {
     get('audio').title = label + ' (M)'
   }
   function setMenu(open: boolean, isMap = false) {
-    keys.clear()
-    dragging = false
+    releaseControls()
     if (open) {
       get('resume').textContent = movieTime >= 0 ? 'Resume film' : active ? 'Resume ride' : 'Back to the park'
       get('parkmap').hidden = !isMap
@@ -560,43 +571,58 @@ async function start() {
   })
   addEventListener('keyup', (e) => keys.delete(e.code))
   addEventListener('blur', () => {
-    keys.clear()
-    dragging = false
+    releaseControls()
   })
-  for (const button of document.querySelectorAll<HTMLButtonElement>('#touch button')) {
-    const code = button.dataset.key!
-    button.onpointerdown = e => {
-      button.setPointerCapture(e.pointerId)
+  function press(code: string) {
+    if (code === 'Tap') eat()
+    else {
       window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+      window.dispatchEvent(new KeyboardEvent('keyup', { code }))
     }
-    button.onlostpointercapture = () => keys.delete(code)
   }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('#touch button'))
+    button.onpointerdown = () => press(button.dataset.key!)
   canvas.onpointerdown = (e) => {
+    if (movieTime >= 0) filmPromptUntil = movieTime + 4
     if (changing || movieTime >= 0 || (e.button !== 0 && e.button !== 2)) return
-    dragging = true
-    travel = 0
+    travel = pointers.size ? Infinity : 0
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     canvas.setPointerCapture(e.pointerId)
   }
   canvas.oncontextmenu = (e) => e.preventDefault()
+  const spread = () => {
+    const [a, b] = pointers.values()
+    return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
+  }
   canvas.onpointermove = (e) => {
-    if (!dragging) return
+    const from = pointers.get(e.pointerId)
+    if (!from) return
     watchingPopper = false
-    travel += Math.abs(e.movementX) + Math.abs(e.movementY)
+    const dx = e.clientX - from.x,
+      dy = e.clientY - from.y
+    const before = pointers.size > 1 ? spread() : 0
+    from.x = e.clientX
+    from.y = e.clientY
+    if (before) {
+      const pinch = before / spread()
+      if (active) rideZoom = clamp(rideZoom * pinch, 0.69, 1.8)
+      else zoom = clamp(zoom * pinch, 2.35, 10.2)
+      return
+    }
+    travel += Math.abs(dx) + Math.abs(dy)
+    const turn = e.pointerType === 'mouse' ? 1 : 1.5
     if (active) {
-      rideYaw -= e.movementX * 0.006
-      ridePitch = clamp(ridePitch + e.movementY * 0.004, -0.3, 0.55)
+      rideYaw -= dx * 0.006 * turn
+      ridePitch = clamp(ridePitch + dy * 0.004 * turn, -0.3, 0.55)
     } else {
-      yaw -= e.movementX * 0.005
-      pitch = clamp(pitch + e.movementY * 0.004, -0.166, 0.94)
+      yaw -= dx * 0.005 * turn
+      pitch = clamp(pitch + dy * 0.004 * turn, -0.166, 0.94)
     }
   }
   canvas.onpointerup = (e) => {
-    if (dragging && travel <= 5 && e.button === 0) eat()
-    dragging = false
+    if (pointers.delete(e.pointerId) && travel <= (e.pointerType === 'mouse' ? 5 : 10) && e.button === 0) eat()
   }
-  canvas.onpointercancel = () => {
-    dragging = false
-  }
+  canvas.onpointercancel = (e) => pointers.delete(e.pointerId)
   canvas.onwheel = (e) => {
     e.preventDefault()
     if (movieTime >= 0) return
@@ -630,7 +656,7 @@ async function start() {
       if (elapsed >= 2.2) changing = undefined
       return inside > 0 && inside < 1 ? 'walk' : 'idle'
     }
-    const run = key('ShiftLeft', 'ShiftRight')
+    const run = key('ShiftLeft', 'ShiftRight') || stick.run
     if (eatingUntil > 0 && t >= eatingUntil) {
       treat = undefined
       hero.setTreat()
@@ -710,9 +736,11 @@ async function start() {
   function camera() {
     if (dining.seated) {
       const side = p.x < 36 ? 1 : -1
-      const compact = innerWidth <= 760 || innerHeight <= 500
+      // Short screens keep the menu beside the table. Narrow ones put it underneath.
+      const short = innerHeight <= 500 && innerWidth > innerHeight
+      const compact = !short && (innerWidth <= 760 || cam.aspect <= 1)
       const portrait = cam.aspect < 0.8
-      cam.setViewOffset(innerWidth, innerHeight, compact ? 0 : 215, compact ? innerHeight * 0.19 : 0, innerWidth, innerHeight)
+      cam.setViewOffset(innerWidth, innerHeight, compact ? 0 : short ? innerWidth * 0.25 : 215, compact ? innerHeight * 0.19 : 0, innerWidth, innerHeight)
       cam.position.set(p.x - side * 1.38, 2.68, p.z + (portrait ? 5.5 : 3.75))
       look.set(p.x + side * 0.42, 0.85, p.z + 0.56)
       cam.lookAt(look)
@@ -829,6 +857,23 @@ async function start() {
     }
     cam.lookAt(look)
   }
+  function showPrompt() {
+    const prompt = get('prompt')
+    prompt.hidden = !prevPrompt
+    if (!promptMode) {
+      prompt.innerHTML = prevPrompt
+      return
+    }
+    const { text, actions } = touchPrompt(prevPrompt)
+    prompt.replaceChildren()
+    if (text) prompt.appendChild(document.createElement('span')).textContent = text
+    for (const { code, label } of actions) {
+      const button = document.createElement('button')
+      button.textContent = label
+      button.onclick = () => press(code)
+      prompt.append(button)
+    }
+  }
   function hints() {
     const spot = day.interaction(p)
     const station = nearby()
@@ -837,7 +882,7 @@ async function start() {
     const eatPrompt = takeaway ? '<kbd>B</kbd> Bite · <kbd>N</kbd> Sip' : treat ? '<kbd>Click</kbd> Eat ' + (treat === 'ice cream' ? treat : treat.flavor + ' popcorn') : ''
     let label = ''
     if (movieTime >= 0) {
-      label = movieTime < 4 ? '<kbd>Space</kbd> Pause <kbd>Esc</kbd> Back to lobby' : ''
+      label = movieTime < filmPromptUntil ? '<kbd>Space</kbd> Pause <kbd>Esc</kbd> Back to lobby' : ''
     } else if (active === trapeze) {
       label = trapeze.hint()
     } else if (active && 'round' in active) {
@@ -879,7 +924,7 @@ async function start() {
     else if (distance(counter, p) < 3.4) label = '<kbd>E</kbd> Capy Creamery'
     if (!label && t < welcomeUntil) label = 'Ticket checked! Keep your stub · Choose any ride'
     dining.pack.hidden = !takeaway || !!active || motion.wet || movieTime >= 0 || !!washing || !!changing || motion.airborne
-    const jump = get('touch').lastElementChild!
+    const jump = get('jump')
     const action = motion.wet ? 'Splash' : 'Jump'
     if (jump.textContent !== action) jump.textContent = action
     const party = get('party')
@@ -887,12 +932,12 @@ async function start() {
     const message = motion.wet ? 'Splash with friends' : 'Tag on the deck · ' + water.tag.score
     if (!party.hidden && party.textContent !== message) party.textContent = message
     if (dining.dialog.open) label = ''
-    if (label !== prevPrompt) {
+    if (label !== prevPrompt || promptMode !== touching()) {
       get('hud').classList.toggle('swimming', motion.wet)
       get('hud').classList.toggle('at-cubby', !!changing || cubbyAt(p) !== undefined)
-      get('prompt').hidden = !label
-      get('prompt').innerHTML = label
+      promptMode = touching()
       prevPrompt = label
+      showPrompt()
     }
   }
   get('party').onclick = () => { water.tag.active = false }
@@ -911,8 +956,8 @@ async function start() {
     t += dt
     dining.tick(t, dt, cam.position)
     popcorn.machine.step(dt, kernelPop)
-    const u = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'),
-      v = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp')
+    const u = clamp(key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') + stick.x, -1, 1),
+      v = clamp(key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp') + stick.y, -1, 1)
     for (const r of stations) r.update(t, dt, cam.position, -u, -v)
     let speed = 0
     if (active === slide && slide.tunnel && !wasInside) onboard = true

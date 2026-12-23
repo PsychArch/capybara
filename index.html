@@ -2,8 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#7bd5ee" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Capybara Amusement Park</title>
     <link rel="icon" href="./capy.svg" />
   </head>
@@ -22,7 +25,11 @@
       <div id="receipt" role="status"></div>
       <button id="party" hidden title="End party (T)"></button>
       <div id="pack" hidden></div>
-      <div id="touch"><button data-key="KeyA">←</button><button data-key="KeyW">↑</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button data-key="KeyE">E</button><button data-key="Space">Jump</button></div>
+      <div id="touch">
+        <div id="stick" aria-hidden="true"><i></i></div>
+        <button data-key="KeyF">Wave</button>
+        <button id="jump" data-key="Space">Jump</button>
+      </div>
       <div id="logo" aria-label="Capybara Amusement Park">
         <img src="./capy.svg" alt="" />
         <div><b data-title="Capybara">Capybara</b><small>AMUSEMENT PARK</small></div>
@@ -100,7 +107,7 @@
         <h1>Park break</h1>
         <div id="controls">
           <div><kbd>WASD</kbd> Walk or swim</div>
-          <div><kbd>Shift</kbd> Run or paddle
+          <div><kbd>Shift</kbd> Run or paddle</div>
           <div><kbd>Drag</kbd> Look around</div>
           <div><kbd>Scroll</kbd> Zoom</div>
           <div><kbd>E</kbd> Interact or float</div>
@@ -110,11 +117,21 @@
           <div><kbd>T</kbd> End party</div>
           <div><kbd>Tab</kbd> Park map</div>
           <div><kbd>P</kbd> Hide HUD</div>
-          <div><kbd>Space</kbd> Jump or splash
+          <div><kbd>Space</kbd> Jump or splash</div>
           <div><kbd>C</kbd> Ride camera</div>
           <div><kbd>H</kbd> Controls</div>
           <div><kbd>Esc</kbd> Pause or exit ride</div>
           <div><kbd>M</kbd> Sound</div>
+        </div>
+        <div id="gestures">
+          <div><b>Stick</b> Walk, swim or drive</div>
+          <div><b>Stick to the edge</b> Run or paddle</div>
+          <div><b>Drag the park</b> Look around</div>
+          <div><b>Pinch</b> Zoom</div>
+          <div><b>Orange buttons</b> Ride, sit or interact</div>
+          <div><b>Tap the park</b> Eat a treat</div>
+          <div><b>Tap a film</b> Pause or leave</div>
+          <div><b>Tap the little map</b> Park map</div>
         </div>
         <h2>Graphics</h2>
         <div id="quality"><button>Balanced</button><button>High</button><button>Ultra</button></div>
