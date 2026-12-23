@@ -6,6 +6,7 @@ import './style.css'
 import * as T from 'three'
 import { setup } from './render.ts'
 import { createCapybara, type Pose, type Treat } from './characters.ts'
+import { playerLooks } from './playerLooks.ts'
 import { createStations, type Station } from './stations.ts'
 import { createExpress, type Express } from './express.ts'
 import { createFilm } from './film.ts'
@@ -46,21 +47,41 @@ async function loading(n: number, detail: string) {
 async function choosePlayer(renderer: T.WebGLRenderer) {
   const picker = get<HTMLDialogElement>('players')
   const studio = new T.Scene()
-  studio.background = new T.Color(0xbdeee8)
   const light = new T.DirectionalLight(0xffedd2, 2.2)
   light.position.set(-3, 5, 4)
   studio.add(light, new T.HemisphereLight(0xffffff, 0xffdfbf, 2))
-  const portrait = new T.OrthographicCamera(-0.9, 0.9, 1.069, -1.069, 0.1, 10)
-  portrait.position.set(0, 1.4, 4)
-  portrait.lookAt(0, 0.94, 0)
-  const players = [createCapybara(0, 'player'), createCapybara(0, 'player', true)]
+  const portrait = new T.OrthographicCamera(-1.02, 1.02, 1.28, -1.02, 0.1, 10)
+  portrait.position.set(0, 1.42, 4)
+  portrait.lookAt(0, 1.02, 0)
+  const players = playerLooks.map((look) => createCapybara(0, 'player', look))
   renderer.setSize(320, 380, false)
-  picker.querySelectorAll('canvas').forEach((card, i) => {
+  const form = picker.querySelector('form')!
+  form.replaceChildren()
+  playerLooks.forEach((look, i) => {
+    const card = document.createElement('button')
+    card.type = 'submit'
+    card.name = 'capybara'
+    card.value = look.id
+    card.className = 'player-card'
+    card.style.setProperty('--card', '#' + look.card.toString(16).padStart(6, '0'))
+    const preview = document.createElement('canvas')
+    preview.width = 320
+    preview.height = 380
+    preview.setAttribute('aria-hidden', 'true')
+    const name = document.createElement('span')
+    name.className = 'player-name'
+    name.textContent = look.name
+    const blurb = document.createElement('span')
+    blurb.className = 'player-blurb'
+    blurb.textContent = look.blurb
+    card.append(preview, name, blurb)
+    form.append(card)
     const model = players[i].root
-    model.rotation.y = i ? -0.32 : 0.32
+    studio.background = new T.Color(look.card)
+    model.rotation.y = i % 2 ? -0.32 : 0.32
     studio.add(model)
     renderer.render(studio, portrait)
-    card.getContext('2d')!.drawImage(renderer.domElement, 0, 0, card.width, card.height)
+    preview.getContext('2d')!.drawImage(renderer.domElement, 0, 0, preview.width, preview.height)
     studio.remove(model)
   })
   picker.oncancel = (e) => e.preventDefault()
@@ -68,8 +89,16 @@ async function choosePlayer(renderer: T.WebGLRenderer) {
     picker.onclose = () => resolve()
     picker.showModal()
   })
-  const girl = picker.returnValue === 'girl'
-  return { hero: players[Number(girl)], day: new SwimDay(girl) }
+  const chosen = playerLooks.findIndex((look) => look.id === picker.returnValue)
+  const index = Math.max(0, chosen)
+  // The other five previews leave the scene now; release their skinned geometry.
+  players.forEach((player, i) => {
+    if (i === index) return
+    player.root.traverse((object) => {
+      if (object instanceof T.SkinnedMesh) object.geometry.dispose()
+    })
+  })
+  return { hero: players[index], day: new SwimDay() }
 }
 
 const stick = createStick(get('stick'))

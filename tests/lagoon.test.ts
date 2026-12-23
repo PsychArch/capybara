@@ -126,20 +126,17 @@ test('the dry approach from the bridge reaches every cubby and leaves a path to 
   }
 })
 
-for (const girl of [false, true]) {
-  test((girl ? 'girl' : 'boy') + ' uses both matching cubbies and dries off after a swim', () => {
-    const day = new SwimDay(girl)
-    const x = room.front + 0.6
-    const bench = { x, z: room.z + (girl ? 2.5 : -2.5) * room.bay }
+test('every cubby is open to the player and both towel benches work after a swim', () => {
+  for (const side of [-1, 1]) {
+    const day = new SwimDay(),
+      x = room.front + 0.6,
+      bench = { x, z: room.z + side * 2.5 * room.bay }
     for (const z of cubbies) {
       const spot = day.interaction({ x, z })
-      if ((z > room.z) === girl) assert.equal(spot?.action, 'change')
-      else {
-        assert.equal(spot?.action, undefined)
-        assert.match(spot!.label, girl ? /Girls/ : /Boys/)
-      }
+      assert.equal(spot?.action, 'change')
+      assert.doesNotMatch(spot!.label, /Boys|Girls/)
     }
-    const door = { x, z: cubbies[girl ? 2 : 1] }
+    const door = { x, z: cubbies[side < 0 ? 1 : 2] }
     assert.equal(day.interaction(shower)?.action, undefined)
     day.change(true)
     assert.equal(day.interaction(shower)?.action, 'shower')
@@ -157,13 +154,13 @@ for (const girl of [false, true]) {
     day.change(false)
     day.swim()
     assert.equal(day.swimsuit, false)
-  })
-}
+  }
+})
 
-test('diagonal movement after rinsing stays dry all the way to the girls’ wing', () => {
+test('diagonal movement after rinsing stays dry all the way to a towel bench and back', () => {
   const motion = new Movement()
   const p = new Vector3(shower.x, 0, shower.z)
-  const day = new SwimDay(true)
+  const day = new SwimDay()
   day.change(true)
   day.swim()
   day.finishWash('shower')

@@ -92,10 +92,6 @@ type Facility = { label: string } & (
 
 export class SwimDay {
   stage: 'park' | 'changed' | 'ready' | 'swam' | 'rinsed' | 'dry' = 'park'
-  readonly girl: boolean
-  constructor(girl: boolean) {
-    this.girl = girl
-  }
 
   get swimsuit() {
     return this.stage !== 'park'
@@ -116,10 +112,8 @@ export class SwimDay {
   interaction(p: Point): Facility | undefined {
     if (p.x < 40 || p.x > room.front + 1.55 || waterAt(p).depth) return
     const z = cubbyAt(p)
-    const wing = this.girl ? 'Girls (pink)' : 'Boys (green)'
     const rinse = 'Shower at the bridge end first'
     if (z !== undefined) {
-      if ((z > room.z) !== this.girl) return { label: 'Use the ' + wing + ' cubbies' }
       if (this.stage === 'swam') return { label: rinse }
       if (this.stage === 'rinsed') return { label: 'Dry off at the towel bench first' }
       const label = this.stage === 'park' ? 'Change into swimsuit'
@@ -130,8 +124,8 @@ export class SwimDay {
     const atShower = Math.hypot(p.x - shower.x, p.z - shower.z) < 1
     const bench = Math.abs(p.z - room.z) / room.bay
     if (!atShower && (bench < 2 || bench > 3 || p.x < room.front)) return
-    if (this.stage === 'park') return { label: 'Change in the ' + wing + ' cubbies first' }
-    if (this.stage === 'dry') return { label: 'All dry! Change back at ' + wing }
+    if (this.stage === 'park') return { label: 'Change in a cubby first' }
+    if (this.stage === 'dry') return { label: 'All dry! Change back at a cubby' }
     if (this.stage === 'rinsed') return atShower
       ? { label: 'Rinsed! Use a towel at the bench' }
       : { label: 'Dry off with a towel', action: 'dry' }

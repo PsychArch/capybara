@@ -12,12 +12,12 @@
   </head>
   <body>
     <canvas id="game" aria-label="Capybara Amusement Park 3D game"></canvas>
-    <dialog id="players" aria-labelledby="choose">
+    <dialog id="players" aria-labelledby="choose" aria-describedby="player-intro">
       <h1 id="choose">Choose your capybara</h1>
-      <form method="dialog">
-        <button value="boy"><canvas width="320" height="380"></canvas>Boy</button>
-        <button value="girl"><canvas width="320" height="380"></canvas>Girl</button>
-      </form>
+      <p id="player-intro">
+        Six friends are waiting at the gate. Pick your favorite — every capybara can ride, swim and explore!
+      </p>
+      <form method="dialog" id="player-picker"></form>
     </dialog>
     <div id="subtitles" hidden></div>
     <dialog id="dining" aria-label="Dining"></dialog>

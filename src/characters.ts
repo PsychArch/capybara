@@ -1,10 +1,10 @@
 import * as T from 'three'
 import type { Flavor } from './popcorn.ts'
+import { defaultPlayerLook, type PlayerLook } from './playerLooks.ts'
 import {
   Breton,
   Polka,
   GreenDots,
-  WhiteDots,
   Cloth,
   dice,
   dollMaterial,
@@ -83,24 +83,29 @@ const clothes = [
   [0xffab37, 0x116568, 0xff6544],
 ]
 
-function wardrobe(seed: number, role: Role) {
+function wardrobe(seed: number, role: Role, look?: PlayerLook) {
   const random = dice(seed + 93)
   const player = role === 'player',
     vendor = role === 'vendor'
+  const profile = player ? (look ?? defaultPlayerLook) : undefined
   const age = role === 'guest' ? seed % 10 : -1
   const child = age === 1 || age === 4,
     teen = age === 3,
     elder = age === 7
   const scale = player ? 1 : child ? 0.64 + random() * 0.12 : teen ? 0.8 + random() * 0.1 : 0.93 + random() * 0.14
   const breadth = player ? 1 : child ? 1.12 : teen ? 0.91 : 0.88 + random() * 0.29
-  const [fur, muzzle, paw] = elder
-    ? [0xad8469, 0x896047, 0x644437]
-    : tones[player ? 1 : Math.floor(random() * tones.length)]
-  const [shirt, pants, trim] = clothes[player ? 0 : vendor ? 9 : Math.floor(random() * clothes.length)]
-  const outfit = player || vendor ? 0 : Math.floor(random() * 5)
-  const hat = player ? 1 : vendor ? 7 : elder ? 0 : Math.floor(random() * 9)
-  const glasses = elder || (role === 'guest' && random() < 0.09)
-  const bag = player || (!vendor && random() < 0.21)
+  const [fur, muzzle, paw] = profile
+    ? [profile.fur, profile.muzzle, profile.paw]
+    : elder
+      ? [0xad8469, 0x896047, 0x644437]
+      : tones[Math.floor(random() * tones.length)]
+  const [shirt, pants, trim] = profile
+    ? [profile.shirt, profile.pants, profile.trim]
+    : clothes[vendor ? 9 : Math.floor(random() * clothes.length)]
+  const outfit = profile ? profile.outfit : vendor ? 0 : Math.floor(random() * 5)
+  const hat = profile ? profile.hat : vendor ? 7 : elder ? 0 : Math.floor(random() * 9)
+  const glasses = profile ? profile.glasses : elder || (role === 'guest' && random() < 0.09)
+  const bag = profile ? profile.bag : !vendor && random() < 0.21
   return {
     player,
     vendor,
@@ -117,6 +122,8 @@ function wardrobe(seed: number, role: Role) {
     trim,
     outfit,
     hat,
+    look: profile,
+    orange: profile ? profile.orange : hat === 6,
     glasses,
     bag,
     mood: Math.floor(random() * 5),
@@ -160,7 +167,8 @@ function face(s: Sculpt, d: Outfit, goggles?: number) {
   for (let i = 0; i < 2; ++i) {
     const f = i * 2 - 1,
       ear = Ear + i
-    const tucked = [1, 2, 4, 7, 8].includes(d.hat)
+    const tucked =
+      [1, 2, 4, 7, 8].includes(d.hat) || d.look?.theme === 'pirate' || d.look?.theme === 'magician'
     const earX = tucked ? 0.362 : 0.282,
       earY = tucked ? 1.393 : 1.497
     s.form(ear, paw, [earX * f, earY, 0.037], [0.095, 0.114, 0.068], {
@@ -285,9 +293,101 @@ function face(s: Sculpt, d: Outfit, goggles?: number) {
 function headwear(s: Sculpt, d: Outfit) {
   const { hat, shirt, pants, trim, player } = d,
     { q } = s
-  if (hat === 1 || hat === 7 || hat === 8) {
+  const look = d.look
+  if (look?.theme === 'pirate') {
+    const red = look.hatColor ?? trim,
+      fold = look.accent ?? trim
+    s.form(Head, red, [0, 1.575, 0.018], [0.433, 0.186, 0.395], {
+      exponent: 0.76,
+      taper: -0.08,
+      finish: Cloth,
+      detail: 1.55,
+    })
+    if (q) {
+      s.cord(
+        Head,
+        fold,
+        [
+          [-0.31, 1.47, 0.28],
+          [-0.12, 1.435, 0.385],
+          [0.1, 1.438, 0.385],
+          [0.29, 1.482, 0.275],
+        ],
+        0.018,
+        true,
+        Cloth,
+      )
+      s.form(Head, red, [0.39, 1.49, 0.105], [0.088, 0.077, 0.08], { finish: Cloth, detail: 1.2 })
+      s.form(Head, red, [0.475, 1.43, 0.095], [0.055, 0.135, 0.06], {
+        rotation: [0.12, 0.15, 0.61],
+        finish: Cloth,
+        exponent: 0.72,
+      })
+      s.form(Head, red, [0.45, 1.435, 0.19], [0.052, 0.12, 0.055], {
+        rotation: [-0.15, -0.22, 0.3],
+        finish: Cloth,
+        exponent: 0.72,
+      })
+    }
+  } else if (look?.theme === 'magician') {
+    const purple = look.hatColor ?? 0x5b2fa3,
+      gold = look.accent ?? trim
+    s.form(Head, purple, [0, 1.55, 0.01], [0.535, 0.063, 0.47], {
+      rotation: [-0.045, 0, 0.02],
+      exponent: 0.86,
+      finish: Cloth,
+      detail: 1.7,
+    })
+    s.form(Head, purple, [0, 1.635, -0.01], [0.335, 0.145, 0.305], {
+      exponent: 0.72,
+      taper: -0.14,
+      finish: Cloth,
+      detail: 1.45,
+    })
+    s.form(Head, purple, [0.022, 1.77, -0.065], [0.257, 0.155, 0.24], {
+      rotation: [0, 0, -0.11],
+      exponent: 0.77,
+      taper: -0.32,
+      finish: Cloth,
+      detail: 1.35,
+    })
+    s.form(Head, purple, [0.068, 1.906, -0.125], [0.168, 0.15, 0.16], {
+      rotation: [0, 0, -0.23],
+      exponent: 0.82,
+      taper: -0.52,
+      finish: Cloth,
+      detail: 1.25,
+    })
+    s.form(Head, purple, [0.135, 2.027, -0.185], [0.085, 0.125, 0.085], {
+      rotation: [0, 0, -0.34],
+      exponent: 0.9,
+      taper: -0.52,
+      finish: Cloth,
+      detail: 1.1,
+    })
+    s.form(Head, gold, [0.176, 2.146, -0.222], [0.068, 0.068, 0.068], {
+      finish: Shiny,
+      detail: 1.1,
+      exponent: 0.82,
+    })
+    s.form(Head, gold, [0, 1.608, -0.02], [0.347, 0.035, 0.317], {
+      exponent: 0.7,
+      finish: Cloth,
+      detail: 1.3,
+    })
+    if (q) {
+      for (const [x, y, z, r] of [
+        [0.02, 1.74, 0.17, 0.029],
+        [0.13, 1.825, 0.115, 0.025],
+        [-0.12, 1.66, 0.19, 0.024],
+        [0.38, 1.6, 0.3, 0.026],
+      ])
+        s.form(Head, gold, [x, y, z], [r, r * 1.2, 0.014], { finish: Shiny, exponent: 0.78, detail: 0.8 })
+    }
+  } else if (hat === 1 || hat === 7 || hat === 8) {
     const straw = hat === 1
-    const crown = player && d.outfit === 4 ? 0x923ee4 : straw ? 0xf7bd58 : hat === 7 ? Cream : pants
+    const crown =
+      player && d.outfit === 4 ? 0x923ee4 : straw ? 0xf7bd58 : hat === 7 ? Cream : look?.hatColor ?? pants
     const finish = straw ? Straw : Cloth
     s.form(Head, crown, [0, 1.607, -0.032], [0.353, 0.104, 0.31], {
       exponent: 0.49,
@@ -339,14 +439,46 @@ function headwear(s: Sculpt, d: Outfit) {
         finish: Cloth,
       })
   } else if (hat === 4) {
-    s.form(Head, shirt, [0, 1.56, 0.016], [0.371, 0.135, 0.349], {
+    s.form(Head, look?.hatColor ?? shirt, [0, 1.56, 0.016], [0.371, 0.135, 0.349], {
       rotation: [0, 0, -0.26],
       taper: 0.12,
       finish: Cloth,
     })
     s.form(Head, pants, [0.038, 1.694, 0.016], [0.019, 0.035, 0.019])
   } else if (hat === 5 && q) daisy(s, Head, [-0.247, 1.472, 0.251], 0.096)
-  if (hat === 6 || player) {
+  if (look?.theme === 'dino') {
+    const plate = look.accent ?? trim
+    for (const [y, z, ry, rz, tilt] of [
+      [1.731, 0.06, 0.079, 0.082, 0.08],
+      [1.711, -0.085, 0.085, 0.09, -0.15],
+      [1.642, -0.222, 0.095, 0.094, -0.42],
+      [1.585, -0.322, 0.082, 0.08, -0.68],
+    ])
+      s.form(Head, plate, [0, y, z], [0.052, ry, rz], {
+        rotation: [tilt, 0, 0],
+        exponent: 0.8,
+        taper: -0.22,
+        finish: Cloth,
+        detail: 0.95,
+      })
+    for (const side of [-1, 1]) {
+      s.form(Head, plate, [side * 0.22, 1.692, -0.025], [0.045, 0.064, 0.066], {
+        rotation: [0, 0, -side * 0.48],
+        exponent: 0.82,
+        taper: -0.2,
+        finish: Cloth,
+        detail: 0.9,
+      })
+      s.form(Head, plate, [side * 0.292, 1.634, -0.17], [0.042, 0.066, 0.066], {
+        rotation: [-0.28, 0, -side * 0.66],
+        exponent: 0.82,
+        taper: -0.2,
+        finish: Cloth,
+        detail: 0.9,
+      })
+    }
+  }
+  if (d.orange) {
     const y = player ? 1.773 : 1.644
     s.form(Head, 0xff7a0e, [0, y, 0], [0.121, 0.093, 0.118], { exponent: 0.85, detail: 1.33, finish: Leather })
     s.form(Head, 0x67381d, [0, y + 0.098, 0], [0.011, 0.022, 0.011], { detail: 0.52 })
@@ -354,10 +486,9 @@ function headwear(s: Sculpt, d: Outfit) {
   }
 }
 
-function apparel(s: Sculpt, d: Outfit, swimming: boolean, girl: boolean) {
+function apparel(s: Sculpt, d: Outfit, swimming: boolean, dots: number, tights: boolean) {
   const { fur, paw, shirt, pants, trim, bag, outfit } = d
   const { q } = s
-  const dots = girl ? WhiteDots : Polka
   const fabric = swimming ? dots : outfit === 1 ? Gingham : outfit === 0 || outfit === 3 ? Breton : Cloth
   s.form(Body, shirt, [0, 0.685, 0], [0.317, 0.354, 0.25], {
     finish: fabric,
@@ -435,11 +566,11 @@ function apparel(s: Sculpt, d: Outfit, swimming: boolean, girl: boolean) {
       for (let k = -1; k <= 1; k++) {
         s.form(Elbow + i, Espresso, [f * 0.377 + k * 0.041, 0.426, 0.079], [0.018, 0.026, 0.027], { detail: 0.51 })
       }
-    if (girl && dress) s.form(Knee + i, 0xffffff, [f * 0.148, 0.265, 0], [0.126, 0.17, 0.134], { finish: Cloth })
+    if (tights && dress) s.form(Knee + i, 0xffffff, [f * 0.148, 0.265, 0], [0.126, 0.17, 0.134], { finish: Cloth })
     else s.form(Knee + i, fur, [f * 0.148, 0.206, 0], [0.113, 0.142, 0.117], { finish: Fur })
     if (!dress)
       s.form(Leg + i, pants, [f * 0.148, 0.329, 0], [0.134, 0.124, 0.149], { finish: Cloth, exponent: 0.65 })
-    s.form(Ankle + i, girl && dress ? 0x181624 : trim, [f * 0.148, 0.092, 0.046], [0.125, 0.087, 0.182], { exponent: 0.72, finish: Leather })
+    s.form(Ankle + i, tights && dress ? 0x181624 : trim, [f * 0.148, 0.092, 0.046], [0.125, 0.087, 0.182], { exponent: 0.72, finish: Leather })
     s.form(Ankle + i, Cream, [f * 0.148, 0.038, 0.046], [0.129, 0.035, 0.184], { exponent: 0.59 })
     if (q) {
       s.form(Ankle + i, Cream, [f * 0.148, 0.184, 0], [0.117, 0.054, 0.123], { finish: Cloth, exponent: 0.7 })
@@ -458,6 +589,68 @@ function apparel(s: Sculpt, d: Outfit, swimming: boolean, girl: boolean) {
     }
   }
   if (bag) backpack(s, d)
+  if (!swimming && d.look) costumeDetails(s, d.look)
+}
+
+function costumeDetails(s: Sculpt, look: PlayerLook) {
+  if (look.theme === 'explorer') {
+    // A little brass compass on the front of the explorer's bib.
+    s.form(Body, 0x9a5b2a, [0, 0.735, 0.29], [0.052, 0.052, 0.014], { finish: Shiny, exponent: 0.85, detail: 0.8 })
+    s.form(Body, 0xffd05a, [0, 0.735, 0.299], [0.041, 0.041, 0.012], { finish: Shiny, exponent: 0.82, detail: 0.8 })
+    s.form(Body, 0xfff6da, [0, 0.735, 0.309], [0.03, 0.03, 0.009], { finish: Cloth, detail: 0.72 })
+    s.form(Body, 0xe94831, [0.006, 0.743, 0.319], [0.008, 0.026, 0.006], {
+      rotation: [0, 0, -0.6],
+      detail: 0.55,
+      finish: Shiny,
+    })
+  } else if (look.theme === 'astronaut') {
+    // A small control box and three lights turn the striped suit into a space suit.
+    s.form(Body, 0x304b70, [-0.105, 0.72, 0.232], [0.086, 0.057, 0.025], { finish: Shiny, detail: 0.8 })
+    s.form(Body, 0xffb545, [-0.148, 0.72, 0.256], [0.017, 0.017, 0.012], { finish: Shiny, detail: 0.65 })
+    s.form(Body, 0x48bbd4, [-0.105, 0.722, 0.256], [0.017, 0.017, 0.012], { finish: Shiny, detail: 0.65 })
+    s.form(Body, 0xef6043, [-0.062, 0.72, 0.25], [0.017, 0.017, 0.012], { finish: Shiny, detail: 0.65 })
+  } else if (look.theme === 'painter') {
+    const paint: [number, number, number, number, number][] = [
+      [-0.14, 0.72, 0.226, 0.029, 0x3a86ff],
+      [0.11, 0.75, 0.233, 0.025, 0xffb703],
+      [0.02, 0.65, 0.252, 0.031, 0x2a9d8f],
+      [0.17, 0.63, 0.21, 0.023, 0xef476f],
+      [-0.09, 0.61, 0.237, 0.026, 0xff7f11],
+    ]
+    for (const [x, y, z, r, color] of paint)
+      s.form(Body, color, [x, y, z], [r, r * 0.88, 0.011], { finish: Cloth, detail: 0.7, exponent: 0.84 })
+  }
+}
+
+function dinoTail(s: Sculpt, look: PlayerLook) {
+  const green = look.shirt,
+    tip = look.pants,
+    plate = look.accent ?? look.trim
+  s.form(Body, green, [0, 0.485, -0.272], [0.135, 0.115, 0.145], {
+    finish: Cloth,
+    exponent: 0.72,
+    taper: -0.36,
+    detail: 1.1,
+  })
+  s.form(Body, green, [0, 0.442, -0.415], [0.1, 0.085, 0.14], {
+    finish: Cloth,
+    exponent: 0.77,
+    taper: -0.5,
+    detail: 1.0,
+  })
+  s.form(Body, tip, [0, 0.409, -0.538], [0.066, 0.061, 0.105], {
+    finish: Cloth,
+    exponent: 0.84,
+    taper: -0.5,
+    detail: 0.92,
+  })
+  for (let i = 0; i < 3; i++)
+    s.form(Body, plate, [0, 0.57 - i * 0.052, -0.19 - i * 0.13], [0.047 - i * 0.005, 0.067 - i * 0.007, 0.065 - i * 0.007], {
+      rotation: [-0.32 - i * 0.14, 0, 0],
+      exponent: 0.8,
+      finish: Cloth,
+      detail: 0.9,
+    })
 }
 
 function backpack(s: Sculpt, d: Outfit) {
@@ -547,8 +740,36 @@ export function createCone(): T.Group {
   return cone
 }
 
-export function createCapybara(seed: number, role: Role = 'guest', girl = false) {
-  const d = wardrobe(seed, role),
+let bubbleGeo: T.SphereGeometry | undefined
+let collarGeo: T.TorusGeometry | undefined
+const bubbleMaterial = new T.MeshStandardMaterial({
+  color: 0xc7f5ff,
+  transparent: true,
+  opacity: 0.2,
+  roughness: 0.08,
+  metalness: 0.08,
+  side: T.DoubleSide,
+  depthWrite: false,
+})
+const collarMaterial = new T.MeshStandardMaterial({ color: 0xf3f1e8, roughness: 0.34, metalness: 0.48 })
+function astronautHelmet(head: T.Bone) {
+  bubbleGeo ??= new T.SphereGeometry(0.56, 28, 16, 0, Math.PI * 2, 0, 2.1)
+  collarGeo ??= new T.TorusGeometry(0.483, 0.058, 8, 32)
+  const helmet = new T.Group()
+  const dome = new T.Mesh(bubbleGeo, bubbleMaterial)
+  dome.position.set(0, 0.353, 0.08)
+  dome.renderOrder = 2
+  const collar = new T.Mesh(collarGeo, collarMaterial)
+  collar.rotation.x = Math.PI / 2
+  collar.position.set(0, 0.07, 0.08)
+  helmet.add(dome, collar)
+  helmet.name = 'astronaut helmet'
+  head.add(helmet)
+  return helmet
+}
+
+export function createCapybara(seed: number, role: Role = 'guest', look?: PlayerLook) {
+  const d = wardrobe(seed, role, look),
     phase = d.phase
   const root = new T.Group()
   root.name = role + ' ' + seed
@@ -579,22 +800,26 @@ export function createCapybara(seed: number, role: Role = 'guest', girl = false)
     bones[Knee + i].add(bones[Ankle + i])
     bones[Ankle + i].position.y = -shinLength
   }
+  const helmet = d.look?.theme === 'astronaut' ? astronautHelmet(head) : undefined
   const levels: T.BufferGeometry[] = []
   function model(level: number, swimming = false) {
     const slot = swimming ? 3 : level
+    if (helmet) helmet.visible = !swimming
     if (levels[slot]) return levels[slot]
     const s = new Sculpt(level)
-    const suit = girl ? 0xff519c : 0x0665ea
+    const style = d.look,
+      suit = style?.swim.suit ?? 0x0665ea
     const outfit = swimming
-      ? { ...d, bag: false, outfit: 3, shirt: suit, pants: suit, trim: girl ? 0xffffff : 0xffda33 }
-      : girl ? { ...d, bag: false, outfit: 4, shirt: 0x2983ec, pants: 0x2983ec, trim: 0xffffff } : d
-    face(s, d, swimming ? (girl ? 0xffb800 : 0x00b454) : undefined)
-    if (swimming) {
-      s.form(Head, girl ? 0x1674ff : 0xffdc19, [0, 1.448, 0.025], [0.435, 0.222, 0.393], {
-        exponent: 0.84, taper: -0.21, detail: 1.9, finish: girl ? WhiteDots : GreenDots,
+      ? { ...d, bag: false, outfit: 3, shirt: suit, pants: suit, trim: style?.swim.trim ?? 0xffda33 }
+      : d
+    face(s, d, swimming && style ? style.swim.goggles : undefined)
+    if (swimming)
+      s.form(Head, style?.swim.cap ?? 0xffdc19, [0, 1.448, 0.025], [0.435, 0.222, 0.393], {
+        exponent: 0.84, taper: -0.21, detail: 1.9, finish: style?.swim.capDots ?? GreenDots,
       })
-    } else headwear(s, outfit)
-    apparel(s, outfit, swimming, girl)
+    else headwear(s, outfit)
+    apparel(s, outfit, swimming, style?.swim.dots ?? Polka, style?.tights ?? false)
+    if (style?.theme === 'dino') dinoTail(s, style)
     return (levels[slot] = s.mesh())
   }
   let level = d.player ? 2 : 0

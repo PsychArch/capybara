@@ -46,8 +46,7 @@ export function changingRoom(scene: T.Group) {
   b.pipe(brass, [[40.61, 0, shower.z], [40.61, 2.17, shower.z], [shower.x, 2.17, shower.z]], 0.055)
   b.ell(teal, shower.x, 2.04, shower.z, 0.26, 0.08, 0.26)
   for (const side of [-1, 1]) {
-    const name = side < 0 ? 'Boys' : 'Girls'
-    const label = print(640, 160, (ctx) => text(ctx, name, 320, 80, 146, '#fff9df', 580))
+    const label = print(640, 160, (ctx) => text(ctx, 'Cubbies', 320, 80, 146, '#fff9df', 580))
     board(front + 0.04, 2.49, z + side * bay, pi / 2, 2.67, 0.52, label, side < 0 ? pine : 0xaf3556)
     const bench = z + side * 2.5 * bay
     board(front, 1.94, bench, pi / 2, 1.2, 0.38, badge('Towels'), pine)
