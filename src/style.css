@@ -816,7 +816,8 @@ svg.food-art {
   flex-direction: column;
   max-height: inherit;
   min-height: 0;
-  flex: 1;
+  /* Safari collapses a zero flex basis inside an auto-height dialog. */
+  flex: 0 1 auto;
 }
 .menu-head {
   position: relative;
@@ -1012,6 +1013,8 @@ svg.food-art {
   padding: 12px 8px 11px;
 }
 .card-art {
+  flex: none;
+  grid-template: 100% / 100%;
   width: 68px;
   height: 68px;
   border-radius: 50%;
@@ -1566,6 +1569,31 @@ svg.food-art {
     width: 100%;
   }
 }
+/* Leave most of a phone screen to the food. The section pills already show each choice. */
+@media (max-width: 760px), (max-height: 500px) {
+  #dining[data-size='menu'] {
+    max-height: 82dvh;
+  }
+  #dining[data-size='menu'] .foot-summary,
+  #dining[data-size='menu'] .menu-eyebrow,
+  #dining[data-size='menu'] .menu-sub {
+    display: none;
+  }
+  #dining .btn-primary {
+    flex-basis: 104px;
+    padding-inline: 8px;
+  }
+  #dining .btn-birthday {
+    min-height: 44px;
+  }
+  #dining .btn-birthday .mini-art {
+    display: none;
+  }
+  #dining .btn-ghost {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+}
 @media (min-width: 761px) and (max-aspect-ratio: 1/1) {
   #dining,
   #dining[data-size='compact'] {
@@ -1576,6 +1604,7 @@ svg.food-art {
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #dining,
+  #dining[data-size='menu'],
   #dining[data-size='compact'] {
     width: min(480px, 52vw);
     margin: auto max(12px, env(safe-area-inset-right)) auto auto;
