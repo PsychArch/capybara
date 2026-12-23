@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Vector3 } from 'three'
-import { constrain, distance, flying, practiceArea, practice, bumpers, offset, archZ, trapezeDeck, popcornCounter } from '../src/layout.ts'
-import { grip, high, launchHeight, liftX, low, overhead, podium, TrapezeRun } from '../src/trapeze.ts'
-import { createCapybara } from '../src/characters.ts'
+import { constrain, distance, flying, practiceArea, practice, bumpers, offset, archZ, trapezeDeck, popcornCounter } from '../src/world/layout.ts'
+import { grip, high, launchHeight, liftX, low, overhead, podium, TrapezeRun } from '../src/attractions/trapeze/run.ts'
+import { createCapybara } from '../src/characters/capybara.ts'
 
 const at = (p: { x: number; z: number }) => new Vector3(p.x, 0, p.z)
 

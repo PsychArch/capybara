@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { createCapybara } from '../src/characters.ts'
-import { cinemaDoor, cinemaInteraction, constrain, distance, popcornCounter } from '../src/layout.ts'
-import { batchDuration, flavors, launches, Popper } from '../src/popcorn.ts'
+import { createCapybara } from '../src/characters/capybara.ts'
+import { cinemaDoor, cinemaInteraction, constrain, distance, popcornCounter } from '../src/world/layout.ts'
+import { batchDuration, flavors, launches, Popper } from '../src/cinema/popcorn.ts'
 
 test('each batch pops once per kernel, waits for pickup and locks in its flavor', () => {
   const machine = new Popper()

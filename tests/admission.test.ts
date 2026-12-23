@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Admission } from '../src/admission.ts'
-import { archZ, constrain, desks, spawn } from '../src/layout.ts'
+import { Admission } from '../src/admission/admission.ts'
+import { archZ, constrain, desks, spawn } from '../src/world/layout.ts'
 
 test('the queue holds until a seller issues a ticket and a different capy checks it', () => {
   const gate = new Admission()

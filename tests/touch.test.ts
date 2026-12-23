@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { stickInput, touchPrompt } from '../src/touch.ts'
+import { stickInput, touchPrompt } from '../src/ui/touch.ts'
 
 test('keyboard prompts become labelled touch buttons', () => {
   assert.deepEqual(touchPrompt('<kbd>E</kbd> Sit · Mint table'), {

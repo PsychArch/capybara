@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { createRide, duration } from '../src/rides.ts'
-import { createCapybara } from '../src/characters.ts'
-import { createStations, nextSeat } from '../src/stations.ts'
-import { slide, waterAt } from '../src/lagoon.ts'
-import { createCrowd } from '../src/crowd.ts'
+import { createRide, duration } from '../src/attractions/rides.ts'
+import { createCapybara } from '../src/characters/capybara.ts'
+import { createStations, nextSeat } from '../src/attractions/stations.ts'
+import { slide, waterAt } from '../src/lagoon/lagoon.ts'
+import { createCrowd } from '../src/crowd/crowd.ts'
 import {
   coaster,
   bumpers,
@@ -20,7 +20,7 @@ import {
   counter,
   popcornCounter,
   obstacles,
-} from '../src/layout.ts'
+} from '../src/world/layout.ts'
 
 test('all stations and both snack counters can be reached on foot', () => {
   const remaining = [

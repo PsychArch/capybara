@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { birthday, BirthdayTag, desserts, drinks, frozen, mains, napkins, portion, shakes, SnackWindow, snacks, toppings, Tray } from '../src/dining.ts'
-import { displayMeta, menuArt, napkinArt } from '../src/menuArt.ts'
-import { constrain, diningAt, snackWindow, tables } from '../src/layout.ts'
-import { waterAt } from '../src/lagoon.ts'
+import { birthday, BirthdayTag, desserts, drinks, frozen, mains, napkins, portion, shakes, SnackWindow, snacks, toppings, Tray } from '../src/dining/dining.ts'
+import { displayMeta, menuArt, napkinArt } from '../src/dining/menuArt.ts'
+import { constrain, diningAt, snackWindow, tables } from '../src/world/layout.ts'
+import { waterAt } from '../src/lagoon/lagoon.ts'
 
 test('one action takes one bite or sip, and both must finish', () => {
   const tray = new Tray()

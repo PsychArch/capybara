@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { createExpress } from '../src/express.ts'
-import { Movement, availableSeats, closestSeat, jumpArc, jumpHeight } from '../src/motion.ts'
-import { jumpDuration, landingDuration } from '../src/characters.ts'
-import { distance, obstacles, offset, seatedVisitors, benches } from '../src/layout.ts'
-import { coasterDuration, routeDistance, trackLength, placeAlongTrack } from '../src/coasterPath.ts'
+import { createExpress } from '../src/attractions/coaster/coaster.ts'
+import { Movement, availableSeats, closestSeat, jumpArc, jumpHeight } from '../src/player/movement.ts'
+import { jumpDuration, landingDuration } from '../src/characters/capybara.ts'
+import { distance, obstacles, offset, seatedVisitors, benches } from '../src/world/layout.ts'
+import { coasterDuration, routeDistance, trackLength, placeAlongTrack } from '../src/attractions/coaster/track.ts'
 
 test('a running jump follows a single arc, has no second takeoff, and lands cleanly', () => {
   const m = new Movement(),

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { createCapybara, jumpDuration, landingDuration, type Pose } from '../src/characters.ts'
+import { createCapybara, jumpDuration, landingDuration, type Pose } from '../src/characters/capybara.ts'
 
 function playerRig() {
   const player = createCapybara(0, 'player')

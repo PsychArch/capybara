@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BumperRound, tireRadius } from '../src/bumpers.ts'
-import { bumpers, distance } from '../src/layout.ts'
+import { BumperRound, tireRadius } from '../src/attractions/bumpers/round.ts'
+import { bumpers, distance } from '../src/world/layout.ts'
 
 test('all cars wait through 3, 2, 1 even with the controls held', () => {
   const round = new BumperRound()

@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { constrain, distance, offset } from '../src/layout.ts'
-import { SwimDay, shower, room, cubbies, cubbyAt, bucketCycle, island, landing, river, riverPoint, slide, waterAt } from '../src/lagoon.ts'
-import { Movement } from '../src/motion.ts'
-import { slideDuration, slidePose } from '../src/glowGrove.ts'
+import { constrain, distance, offset } from '../src/world/layout.ts'
+import { SwimDay, shower, room, cubbies, cubbyAt, bucketCycle, island, landing, river, riverPoint, slide, waterAt } from '../src/lagoon/lagoon.ts'
+import { Movement } from '../src/player/movement.ts'
+import { slideDuration, slidePose } from '../src/attractions/glowGrove/glowGrove.ts'
 
 test('the bridge is continuous in both directions and solid along both rails', () => {
   for (const dir of [-1, 1]) {
