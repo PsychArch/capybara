@@ -338,7 +338,7 @@ export function createRestaurant(scene: T.Scene, audio: ParkAudio, carry: (item?
       `<span class="banner-go" aria-hidden="true">→</span>`
     bday.onclick = cake
     body.append(bday)
-    cards[0]?.focus()
+    cards[0]?.focus({ preventScroll: true })
   }
 
   function menu(windowMode: boolean) {
@@ -450,7 +450,7 @@ export function createRestaurant(scene: T.Scene, audio: ParkAudio, carry: (item?
       confirm.disabled = windowMode ? !chosenFood && !chosenDrink : !chosenFood || !chosenDrink
     }
     update()
-    foodButtons[0]?.btn.focus()
+    foodButtons[0]?.btn.focus({ preventScroll: true })
   }
 
   function open(service: Service) {
@@ -515,7 +515,7 @@ export function createRestaurant(scene: T.Scene, audio: ParkAudio, carry: (item?
         setSummary([{ label: fullLabel, art: menuArt(chosenTreat, hasTopping ? { topping: chosenTopping } : {}) }])
       }
       update()
-      treatButtons[0]?.btn.focus()
+      treatButtons[0]?.btn.focus({ preventScroll: true })
     } else if (service === 'window') {
       if (!counter.order) menu(true)
       else {
