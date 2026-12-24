@@ -115,6 +115,48 @@ After `pnpm install --frozen-lockfile`, run `pnpm run dev` for a local Vite serv
 
 To serve the game under `/capybara/`, run `pnpm run build:vps` and publish the contents of `dist-vps/` at that path. This build keeps scripts, fonts and images in separate files.
 
+### How the code is organized
+
+The world uses meters, seconds and a Y-up coordinate system. Each folder in `src` owns one part of the park:
+
+| Folder | What it does |
+| --- | --- |
+| `attractions` | Every ride, behind the shared `Attraction` interface |
+| `characters` | Looks, clothes, hats, poses and the animation that every capybara shares |
+| `crowd` | Where guests walk, and how they step around each other |
+| `cinema`, `dining`, `lagoon`, `admission` | The other places to visit |
+| `world` | Paving, gardens, landmarks, collisions and the lake |
+| `game` | The player, controls, cameras and the main loop |
+| `ui` | Menus, prompts and the park map |
+| `art`, `audio`, `core` | Shared modeling, sound and math |
+
+```mermaid
+flowchart LR
+  places[attractions/places.ts] --> rides[A ride's folder]
+  rides --> catalog[attractions/catalog.ts]
+  catalog --> game[Boarding, prompts and cameras]
+  catalog --> map[Park map]
+  places --> collisions[Collisions and sound]
+  looks[characters/look.ts] --> capybara[createCapybara]
+  capybara --> everyone[Players, guests and staff]
+```
+
+### Adding to the park
+
+| To add | Change |
+| --- | --- |
+| A ride | Give it a place in `attractions/places.ts` and a footprint in `attractionFootprints`. Make a folder whose `index.ts` exports an `AttractionEntry`, then add it to `attractions/catalog.ts`. |
+| A ride that turns without stopping | Use `circuit()` in `attractions/places.ts` and supply a `RideModel`. Boarding, guests and cameras come with it. |
+| A player character | Add an entry to `players` in `characters/look.ts`. It appears on the first screen. |
+| Clothes or an outfit | Combine garments, colors and hats in an `Outfit`. New garments go in `garments` in `characters/wardrobe.ts`, and new shapes in `cuts` in `characters/clothing.ts`. |
+| A hat | Add it to `hats` in `characters/hats.ts`, and to `guestHats` if visitors may wear it. |
+| A pose | Add it to `styles` in `characters/poses.ts`. |
+| A guest | Add a tour to `crowd/tours.ts`. Their number decides how they look. |
+| An activity on foot | Add it to `game/activities.ts`, which supplies both the prompt and the action. |
+| A place with its own sound | Add a line to `audio/ambience.ts`. |
+
+`Attraction` in `attractions/attraction.ts` lists what a ride can do. Most members are optional, such as a menu before boarding, steering or a splash landing. `tests/extending.test.ts` checks every entry in these lists.
+
 ## Production
 
 Run `pnpm build:web` to type-check and build the site at the domain root in `dist-web/`. This checks local asset references and includes third-party licenses. Run `pnpm exec wrangler deploy --dry-run` to validate the Cloudflare configuration without publishing.
@@ -124,7 +166,5 @@ Pull requests run **Check** without production credentials. Pushes to `main` (ex
 Before the first deployment, restrict the GitHub `production` environment to the `main` branch. Set its `CLOUDFLARE_ACCOUNT_ID` variable to the account owning `psycharch.com` and its `CLOUDFLARE_API_TOKEN` secret to a dedicated Workers deployment token scoped to that account and zone. Wrangler manages the custom domain. Allow time for the first TLS certificate, then open the site in a WebGL 2 browser and confirm the park loads and responds to input.
 
 A failed live check can occur after publication. For rollback, select the last known good version by commit SHA in the Cloudflare **capybara** Worker's deployment history and roll back to it. Revert the faulty change on `main` before the next deployment.
-
-The world uses meters, seconds and a Y-up coordinate system. Layout data drives placement, traversal, sound and maps. The character generator builds skinned meshes with a packed procedural fabric and fur texture. Rides animate around seat anchors. The station controller handles occupied seats, timing, boarding and exits. Web Audio synthesizes the park's music and effects.
 
 For deterministic development screenshots, open the dev server with `?qa` or `?qa=low`. In the browser console, `parkTest.step(1)` advances one simulated second and draws a frame. `parkTest.go(x,z,yaw,pitch,distance)` places the player for the next frame. The production build excludes these controls.

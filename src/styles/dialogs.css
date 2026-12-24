@@ -1,0 +1,237 @@
+dialog {
+  border: 5px solid white;
+  border-radius: 30px;
+  padding: 30px 30px 34px;
+  background: #fff9e6;
+  box-shadow:
+    0 8px #db9e6b,
+    0 18px 54px #40211636;
+  color: var(--choc);
+  width: min(530px, 95%);
+  max-height: 96vh;
+  text-align: center;
+}
+dialog::backdrop {
+  background: #321e1959;
+  backdrop-filter: blur(5px);
+}
+.close {
+  position: absolute;
+  right: 15px;
+  top: 13px;
+  font: 700 27px/1 Fredoka;
+  background: none;
+}
+h1 {
+  margin: 0 0 21px;
+  font-size: 34px;
+}
+h2 {
+  font: 700 20px Fredoka;
+  margin: 20px 0 10px;
+}
+#controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  font-size: 14px;
+  text-align: left;
+}
+#controls kbd {
+  background: white;
+  border: 1px solid #eccb95;
+  margin-right: 0.4em;
+}
+#quality {
+  display: flex;
+  justify-content: space-evenly;
+  background: #eedebb;
+  border-radius: 20px;
+  padding: 4px;
+}
+#quality button {
+  border-radius: 20px;
+  background: none;
+  flex: 1;
+  padding: 6px;
+}
+#quality .active {
+  background: #209e90;
+  color: white;
+}
+.choice-menu {
+  padding-inline: clamp(10px, 4vw, 30px);
+  background:
+    repeating-linear-gradient(90deg, #ed5244 0 24px, #fff4d5 24px 48px) top / 100% 13px no-repeat,
+    #fff9e6;
+}
+.choice-menu h1 {
+  font-size: clamp(22px, 7vw, 34px);
+  margin: 6px 0 0;
+}
+.choice-menu p {
+  margin: 7px 0 18px;
+}
+.choice-menu .close {
+  top: 19px;
+}
+.choices {
+  display: flex;
+  gap: 2%;
+}
+.choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  background: white;
+  border: 3px solid #f4d49f;
+  border-radius: 19px;
+  padding: 12px 0;
+  font-size: clamp(12px, 3vw, 17px);
+}
+.choices button[aria-pressed='true'] {
+  background: #fff0bc;
+  border-color: var(--coral);
+  box-shadow: 0 3px #cd412b;
+}
+#flavors button::before {
+  content: '';
+  display: block;
+  width: 1.18em;
+  height: 1.18em;
+  margin: 0.65em auto 0;
+  border-radius: 50%;
+  background: currentColor;
+  color: #ffbd39;
+  box-shadow:
+    -1em 0,
+    -0.58em -0.56em,
+    0.26em -0.72em,
+    1em -0.21em,
+    0.55em 0.21em;
+}
+#flavors .Chocolate::before {
+  color: #8e452b;
+}
+#flavors .Strawberry::before {
+  color: #ff7194;
+}
+#flavors button::after {
+  content: '';
+  display: block;
+  width: 3.4em;
+  height: 2.6em;
+  margin: 0 auto 0.62em;
+  background: repeating-linear-gradient(90deg, #ed5244 0 14.3%, #fff4d5 14.3% 28.6%);
+  border-block: 0.19em solid #b43636;
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+}
+#flavors button span {
+  order: 1;
+}
+.confirm,
+#resume {
+  margin-top: 24px;
+  font: 700 20px Fredoka;
+  padding: 13px 23px;
+  border-radius: 36px;
+  background: var(--coral);
+  color: white;
+  box-shadow: 0 4px #b83c22;
+}
+.confirm {
+  width: 72%;
+  font-size: 30px;
+  letter-spacing: 0.04em;
+}
+.confirm:disabled {
+  opacity: 0.5;
+  transform: none;
+  cursor: default;
+}
+#parkmap canvas {
+  width: 100%;
+  border-radius: 16px;
+}
+@media (max-width: 760px), (max-height: 510px) {
+  #logo {
+    font-size: 11px;
+  }
+  #tools {
+    gap: 7px;
+  }
+  .tool {
+    width: 34px;
+    padding: 6px;
+  }
+  #map {
+    width: 96px;
+  }
+  #hints {
+    font-size: 11px;
+  }
+  #hints span:nth-child(2) {
+    display: none;
+  }
+  #prompt {
+    bottom: 23%;
+    font-size: 14px;
+  }
+}
+
+.watching #map,
+.watching #logo,
+.watching #hints,
+.watching #full {
+  display: none;
+}
+.watching #tools {
+  opacity: 0.52;
+}
+.watching #tools:hover {
+  opacity: 1;
+}
+.watching #prompt {
+  bottom: 3%;
+  font-size: 14px;
+  background: #180e2277;
+}
+@media (max-width: 1000px) {
+  #hints span:nth-child(2),
+  #hints span:nth-child(6) {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  #hints span:nth-child(3),
+  #hints span:nth-child(5) {
+    display: none;
+  }
+}
+
+.choice-menu.painted {
+  background:
+    repeating-conic-gradient(#22626e 0 25%, #fff9e6 0 50%) top / 20px 20px repeat-x,
+    #fff9e6;
+}
+.painted .choices button::before {
+  content: '';
+  width: 2.9em;
+  height: 1.9em;
+  border-radius: 50% 50% 40% 40%;
+  margin: 0.45em 0 0.92em;
+  background: radial-gradient(ellipse at 29% 24%, #fffa 0 9%, transparent 11%), var(--paint);
+  box-shadow: inset 0 -0.25em #0002, 0 0.14em white, 0 0.48em 0 0.12em #263052;
+}
+#countdown {
+  position: absolute;
+  top: 12%;
+  width: 100%;
+  text-align: center;
+  font: 700 clamp(56px, 11vh, 120px)/1 Fredoka;
+  color: var(--milk);
+  -webkit-text-stroke: 0.12em #86354a;
+  paint-order: stroke fill;
+  text-shadow: 0 0.11em #ff6e67;
+}

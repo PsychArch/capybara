@@ -1,8 +1,9 @@
+import * as T from 'three'
+import { createFilm } from '../src/cinema/film.ts'
+import { caption, filmIds, films, snacks } from '../src/cinema/screenings.ts'
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import * as T from 'three'
-import { caption, filmIds, films, snacks } from '../src/screenings.ts'
-import { createFilm } from '../src/film.ts'
 
 // Only the lettering uses Canvas. Exercise the actual geometry and film clocks in Node.
 const canvas = { getContext: () => ({ fillText() {} }) }

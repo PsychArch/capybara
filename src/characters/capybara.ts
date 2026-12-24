@@ -1,0 +1,96 @@
+import * as T from 'three'
+import { Animator } from './animator.ts'
+import { apparel } from './clothing.ts'
+import { face } from './face.ts'
+import { hatHeight, headwear } from './hats.ts'
+import { HeldTreat } from './held.ts'
+import { guestLook, type Look, type OutfitName, type PlayerName, players, vendorLook } from './look.ts'
+import { dollMaterial } from './material.ts'
+import type { Pose } from './poses.ts'
+import { Sculpt } from './sculpt.ts'
+import { Body, createSkeleton } from './skeleton.ts'
+import type { Treat } from './treats.ts'
+import type { Outfit } from './wardrobe.ts'
+
+function sculpt(look: Look, outfit: Outfit, detail: number) {
+  const s = new Sculpt(detail)
+  face(s, look, outfit)
+  headwear(s, outfit)
+  apparel(s, outfit, look.coat)
+  return s.mesh()
+}
+
+/** More detail up close. Switch a little later when moving away, to avoid flicker. */
+function detailAt(distance: number, current: number) {
+  if (distance < (current === 2 ? 5.4 : 4.55)) return 2
+  return distance < (current ? 13.5 : 12) ? 1 : 0
+}
+
+/** Build a capybara from its look: one skinned mesh on an animated skeleton. */
+export function createCapybara(look: Look) {
+  const root = new T.Group()
+  root.name = look.name
+  const size = new T.Group()
+  size.scale.set(look.scale * look.breadth, look.scale, look.scale)
+  root.add(size)
+  const bones = createSkeleton()
+  const held = new HeldTreat(bones[Body])
+  const animator = new Animator(bones, look, held)
+
+  let outfit: OutfitName = 'park'
+  let detail = look.closeUp ? 2 : 0
+  const models = new Map<string, T.BufferGeometry>()
+  function model() {
+    const key = outfit + detail
+    let geometry = models.get(key)
+    if (!geometry) models.set(key, (geometry = sculpt(look, look.outfits[outfit] ?? look.outfits.park, detail)))
+    return geometry
+  }
+  const skinned = new T.SkinnedMesh(model(), dollMaterial)
+  skinned.add(bones[Body])
+  skinned.bind(new T.Skeleton(bones))
+  skinned.castShadow = true
+  skinned.receiveShadow = true
+  skinned.boundingSphere = new T.Sphere(new T.Vector3(0, 0.805, 0), 1.31)
+  size.add(skinned)
+
+  let wetMaterial: T.MeshStandardMaterial | undefined
+  /** Darken the fur and clothes, from 0 when dry to 1 when soaked. */
+  function setWet(depth: number) {
+    if (depth > 0 && !wetMaterial) {
+      wetMaterial = dollMaterial.clone()
+      wetMaterial.onBeforeCompile = dollMaterial.onBeforeCompile
+    }
+    wetMaterial?.color.setRGB(1 - 0.25 * depth, 1 - 0.25 * depth, 1 - 0.19 * depth)
+    skinned.material = depth > 0 ? wetMaterial! : dollMaterial
+  }
+
+  function update(t: number, dt: number, pose: Pose, distance: number) {
+    if (!animator.update(t, dt, pose, distance)) return
+    const next = look.closeUp ? 2 : detailAt(distance, detail)
+    if (detail !== next) {
+      detail = next
+      skinned.geometry = model()
+    }
+    skinned.castShadow = distance < 26
+  }
+  update(0, 0, 'idle', look.closeUp ? 0 : 35)
+  animator.restart()
+
+  return {
+    root,
+    height: look.scale * hatHeight(look.outfits.park),
+    update,
+    setWet,
+    setTreat: (treat?: Treat | T.Group) => held.set(treat),
+    wear(name: OutfitName) {
+      outfit = name
+      skinned.geometry = model()
+    },
+  }
+}
+export type Capybara = ReturnType<typeof createCapybara>
+
+export const createGuest = (seed: number) => createCapybara(guestLook(seed))
+export const createVendor = (seed: number) => createCapybara(vendorLook(seed))
+export const createPlayer = (name: PlayerName = 'boy') => createCapybara(players[name].look)

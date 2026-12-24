@@ -1,11 +1,14 @@
+import * as T from 'three'
+import { createCoaster } from '../src/attractions/coaster/coaster.ts'
+import { coasterDuration, placeAlongTrack, routeDistance, trackLength } from '../src/attractions/coaster/track.ts'
+import { jumpDuration, landingDuration } from '../src/characters/poses.ts'
+import { distance, offset } from '../src/core/geometry.ts'
+import { availableSeats, closestSeat, jumpArc, jumpHeight, Movement } from '../src/game/movement.ts'
+import { obstacles } from '../src/world/obstacles.ts'
+import { benches, seatedVisitors } from '../src/world/scenery.ts'
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import * as T from 'three'
-import { createExpress } from '../src/express.ts'
-import { Movement, availableSeats, closestSeat, jumpArc, jumpHeight } from '../src/motion.ts'
-import { jumpDuration, landingDuration } from '../src/characters.ts'
-import { distance, obstacles, offset, seatedVisitors, benches } from '../src/layout.ts'
-import { coasterDuration, routeDistance, trackLength, placeAlongTrack } from '../src/coasterPath.ts'
 
 test('a running jump follows a single arc, has no second takeoff, and lands cleanly', () => {
   const m = new Movement(),
@@ -85,12 +88,13 @@ test('coaster track has continuous banked motion, a high crest and a level retur
 test('coaster dispatch, early departure and replay return to the same platform', () => {
   const scene = new T.Scene(),
     camera = new T.Vector3(),
-    express = createExpress(scene)
+    express = createCoaster(scene)
   const position = () => express.mount.getWorldPosition(new T.Vector3())
   const initial = position()
   let t = 0
   const run = (seconds: number) => {
-    for (let i = 0; i < Math.round(30 * seconds); i++) express.update((t += 1 / 30), 1 / 30, camera)
+    for (let i = 0; i < Math.round(30 * seconds); i++)
+      express.update({ t: (t += 1 / 30), dt: 1 / 30, camera, steer: 0, throttle: 0 })
   }
   express.arrive()
   run(1)

@@ -1,9 +1,25 @@
+import {
+  birthday,
+  BirthdayTag,
+  desserts,
+  drinks,
+  frozen,
+  mains,
+  napkins,
+  portion,
+  shakes,
+  snacks,
+  SnackWindow,
+  toppings,
+  Tray,
+} from '../src/dining/dining.ts'
+import { displayMeta, menuArt, napkinArt } from '../src/dining/menuArt.ts'
+import { diningAt, snackWindow, tables } from '../src/dining/places.ts'
+import { waterAt } from '../src/lagoon/geography.ts'
+import { constrain } from '../src/world/boundaries.ts'
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { birthday, BirthdayTag, desserts, drinks, frozen, mains, napkins, portion, shakes, SnackWindow, snacks, toppings, Tray } from '../src/dining.ts'
-import { displayMeta, menuArt, napkinArt } from '../src/menuArt.ts'
-import { constrain, diningAt, snackWindow, tables } from '../src/layout.ts'
-import { waterAt } from '../src/lagoon.ts'
 
 test('one action takes one bite or sip, and both must finish', () => {
   const tray = new Tray()
@@ -32,9 +48,9 @@ test('the window accepts a single snack, drink or pair and holds one numbered or
   assert.deepEqual(snacks, ['Chips', ...desserts])
   let n = 0
   for (const [food, drink] of [
-    ...snacks.map(item => [item, '']),
-    ...drinks.slice(0, -1).map(item => ['', item]),
-    ...shakes.map(item => ['Cake', item + ' milkshake (cold)']),
+    ...snacks.map((item) => [item, '']),
+    ...drinks.slice(0, -1).map((item) => ['', item]),
+    ...shakes.map((item) => ['Cake', item + ' milkshake (cold)']),
   ]) {
     counter.place(food, drink, 5)
     counter.place('Chips', 'Coca-Cola', 6)
@@ -111,9 +127,18 @@ test('every menu item, topping, shake flavor and napkin has bespoke inline SVG a
     assert.notEqual(svg, fallback, `Missing bespoke artwork for ${name}`)
   }
   assert.notEqual(menuArt('Ice cream cone', { topping: 'Plain' }), menuArt('Ice cream cone', { topping: 'Sprinkles' }))
-  assert.notEqual(menuArt('Ice cream cup', { topping: 'Plain' }), menuArt('Ice cream cup', { topping: 'Chocolate chips' }))
-  assert.notEqual(menuArt('Milkshake (cold)', { flavor: 'Chocolate' }), menuArt('Milkshake (cold)', { flavor: 'Strawberry' }))
-  assert.notEqual(menuArt('Milkshake (cold)', { flavor: 'Vanilla' }), menuArt('Milkshake (cold)', { flavor: 'Chocolate' }))
+  assert.notEqual(
+    menuArt('Ice cream cup', { topping: 'Plain' }),
+    menuArt('Ice cream cup', { topping: 'Chocolate chips' }),
+  )
+  assert.notEqual(
+    menuArt('Milkshake (cold)', { flavor: 'Chocolate' }),
+    menuArt('Milkshake (cold)', { flavor: 'Strawberry' }),
+  )
+  assert.notEqual(
+    menuArt('Milkshake (cold)', { flavor: 'Vanilla' }),
+    menuArt('Milkshake (cold)', { flavor: 'Chocolate' }),
+  )
   assert.notEqual(menuArt(birthday, { lit: true }), menuArt(birthday, { lit: false }))
   for (const color of Object.keys(napkins) as Array<keyof typeof napkins>) {
     const svg = napkinArt(color)
