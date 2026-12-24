@@ -76,8 +76,8 @@ function bow(s: Sculpt, { trim }: Outfit) {
     })
 }
 
-function beret(s: Sculpt, { shirt, pants }: Outfit) {
-  s.form(Head, shirt, [0, 1.56, 0.016], [0.371, 0.135, 0.349], {
+function beret(s: Sculpt, { shirt, pants, hatColor = shirt }: Outfit) {
+  s.form(Head, hatColor, [0, 1.56, 0.016], [0.371, 0.135, 0.349], {
     rotation: [0, 0, -0.26],
     taper: 0.12,
     finish: Cloth,

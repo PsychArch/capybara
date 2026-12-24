@@ -19,9 +19,13 @@ The park also plays on phones and iPads. See [Touch controls](#touch-controls).
 
 ## Around the park
 
-Choose the boy or girl capybara. At the arch, walk up to **Tickets** on the left and press **E** to buy a paper ticket. Take it to **Check In** on the right and press **E** again. The checker tears off a piece. Keep your stub and enjoy any attraction for the rest of your visit.
+At the gate, tap one of the six capybara cards to read that character's name, age, introduction, hobbies, dream, and sometimes a catchphrase or secret, then confirm your choice. The friends are **Sunny Explorer**, **Dino Captain**, **Star Astronaut**, **Coral Pirate**, **Rainbow Painter** and **Sparkle Magician**. All six friends can use every ride. Follow the Boys or Girls sign that matches your character’s profile. At the arch, walk up to **Tickets** on the left and press **E** to buy a paper ticket. Take it to **Check In** on the right and press **E** again. The checker tears off a piece. Keep your stub and enjoy any attraction for the rest of your visit.
 
-Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu Lagoon**. Turn right at the blue wave sign for the **Capy Changing Room**. Press **E** at a matching cubby (green for boys, pink for girls) to put on your swimsuit, cap and goggles. Press **E** under the shower at the bridge end, then swim or ride Glow Grove. Shower again, press **E** at a towel bench to dry off and return to your cubby for park clothes.
+![Six capybara characters in the character house](screenshots/character-house.jpg)
+
+![Rainbow Painter's character profile, with name, age, introduction, hobbies, dream and secret](screenshots/character-profile.jpg)
+
+Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu Lagoon**. Turn right at the blue wave sign for the **Capy Changing Room**. Press **E** at a matching cubby to put on your swimsuit, cap and goggles. Press **E** under the shower at the bridge end, then swim or ride Glow Grove. Shower again, press **E** at either towel bench to dry off and return to a matching cubby for park clothes.
 
 Use the gap in the low pool fence facing the bridge to swim or return to shore. Press **E** to float in an orange-slice tube or get out. Follow the fruit into the lazy river for a 50-second lap. Listen for the bell by the giant orange on the north bend. Press **Space** to splash nearby swimmers.
 
@@ -175,7 +179,7 @@ flowchart LR
 | --- | --- |
 | A ride | Give it a place in `attractions/places.ts` and a footprint in `attractionFootprints`. Make a folder whose `index.ts` exports an `AttractionEntry`, then add it to `attractions/catalog.ts`. |
 | A ride that turns without stopping | Use `circuit()` in `attractions/places.ts` and supply a `RideModel`. Boarding, guests and cameras come with it. |
-| A player character | Add an entry to `players` in `characters/look.ts`. It appears on the first screen. |
+| A player character | Add an entry to `playerLooks` in `characters/playerLooks.ts`. It appears on the first screen. |
 | Clothes or an outfit | Combine garments, colors and hats in an `Outfit`. New garments go in `garments` in `characters/wardrobe.ts`, and new shapes in `cuts` in `characters/clothing.ts`. |
 | A hat | Add it to `hats` in `characters/hats.ts`, and to `guestHats` if visitors may wear it. |
 | A surface | Use `surfaced()` in `art/surface.ts` with a finish such as wood, stone or cloth. In `Kit`, name the finish when you add a part. In `Art`, wrap the parts in `made()`. New finishes go in `art/grain.ts`. |

@@ -16,6 +16,8 @@ node_modules/
 !/screenshots/capy-bumpers.jpg
 !/screenshots/flying-capybara.jpg
 !/screenshots/cinema.jpg
+!/screenshots/character-house.jpg
+!/screenshots/character-profile.jpg
 
 # Local configuration and logs
 .env

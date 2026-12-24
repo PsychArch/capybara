@@ -35,7 +35,8 @@ export function face(s: Sculpt, look: Look, outfit: Outfit) {
   for (let i = 0; i < 2; ++i) {
     const f = i * 2 - 1,
       ear = Ear + i
-    const tucked = !!outfit.hat && hats[outfit.hat].tucksEars
+    const tucked = outfit.hat ? hats[outfit.hat].tucksEars
+      : look.profile?.theme === 'pirate' || look.profile?.theme === 'magician'
     const earX = tucked ? 0.362 : 0.282,
       earY = tucked ? 1.393 : 1.497
     s.form(ear, paw, [earX * f, earY, 0.037], [0.095, 0.114, 0.068], {
