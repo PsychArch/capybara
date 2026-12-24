@@ -33,6 +33,23 @@ export function createOnFoot(game: {
     if (motion.depth >= swimDepth) return 'swim'
     return moving ? 'walk' : 'idle'
   }
+  function icePose(moving: boolean): Pose {
+    if (motion.airborne) return player.skating ? 'twirl' : 'jump'
+    if (motion.landing) return 'land'
+    if (player.is('wave')) return 'wave'
+    if (!player.skating) return moving ? 'wobble' : 'idle'
+    if (moving) return 'skate'
+    return motion.speed > 0.5 ? 'glide' : 'idle'
+  }
+  let nextStride = 0
+  /** The scrape of a blade on each push. */
+  function scrape(pose: Pose) {
+    if (pose !== 'skate') nextStride = clock.t + 0.15
+    else if (clock.t >= nextStride) {
+      audio.effect('skate')
+      nextStride = clock.t + 0.6
+    }
+  }
   function walkingPose(moving: boolean, running: boolean): Pose {
     if (motion.airborne) return 'jump'
     if (motion.landing) return 'land'
@@ -50,7 +67,7 @@ export function createOnFoot(game: {
       const x = direction.x * cos(yaw) + direction.z * sin(yaw),
         z = direction.z * cos(yaw) - direction.x * sin(yaw)
       const { airborne, wet } = motion
-      motion.step(p, dt, x, z, running)
+      motion.step(p, dt, x, z, running, player.day.outfit === 'skate')
       admission.constrain(p)
       // Keep the suit's shoulders above the opaque waterline even at the bottom of a stroke.
       if (player.day.swimsuit && motion.wet && !motion.tube) p.y += 0.24 * motion.depth
@@ -68,7 +85,12 @@ export function createOnFoot(game: {
       if (moving) {
         moved()
         player.facing = heading(x, z)
-        player.stop('wave')
+        if (!motion.icy) player.stop('wave')
+      }
+      if (motion.icy) {
+        const pose = icePose(moving)
+        scrape(pose)
+        return pose
       }
       return walkingPose(moving, running)
     },

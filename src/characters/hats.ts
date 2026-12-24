@@ -1,6 +1,6 @@
 import type { Triple } from '../core/geometry.ts'
 import { daisy } from './daisy.ts'
-import { Cloth, Leather, Straw } from './material.ts'
+import { Cloth, Fur, Leather, Straw, Waffle } from './material.ts'
 import type { Sculpt } from './sculpt.ts'
 import { Head } from './skeleton.ts'
 import { Cream, type Outfit } from './wardrobe.ts'
@@ -94,6 +94,17 @@ function swimCap(s: Sculpt, { shirt, hatColor = shirt, hatFinish = Cloth }: Outf
   })
 }
 
+function beanie(s: Sculpt, { shirt, trim, hatColor = shirt }: Outfit) {
+  s.form(Head, hatColor, [0, 1.52, 0.012], [0.4, 0.232, 0.372], {
+    exponent: 0.88,
+    taper: -0.24,
+    detail: 1.6,
+    finish: Waffle,
+  })
+  s.form(Head, trim, [0, 1.418, 0.02], [0.432, 0.068, 0.4], { exponent: 0.5, detail: 1.55, finish: Waffle })
+  s.form(Head, Cream, [0, 1.785, 0.01], [0.105, 0.1, 0.105], { finish: Fur, hairs: 90 })
+}
+
 const wide = { tucksEars: true, height: 1.716 }
 const small = { tucksEars: false, height: bareHeight }
 
@@ -106,6 +117,7 @@ export const hats = {
   sunHat: { ...wide, build: (s, { trim, hatColor = Cream }) => brimmed(s, hatColor, trim, Cloth, trim) },
   brim: { ...wide, build: (s, { pants, trim, hatColor = pants }) => brimmed(s, hatColor, trim, Cloth, trim) },
   cap: { ...wide, build: cap },
+  beanie: { tucksEars: true, height: 1.88, build: beanie },
   swimCap: { ...wide, build: swimCap },
   // The beret squashes the ears but is no taller than they are.
   beret: { tucksEars: true, height: bareHeight, build: beret },

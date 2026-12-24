@@ -9,14 +9,14 @@ const codes: Record<string, string> = {
 export type TouchAction = { code: string; label: string }
 
 // Keyboard prompts are written as '<kbd>E</kbd> Sit down'. Turn each key into a button.
-// Driving uses the stick, while bites, sips and splashes already have their own buttons.
+// Driving uses the stick, while bites, sips, splashes and twirls already have their own buttons.
 export function touchPrompt(prompt: string) {
   const [text, ...parts] = prompt.split(/<kbd>(.*?)<\/kbd>/)
   const actions: TouchAction[] = []
   for (let i = 0; i < parts.length; i += 2) {
     const code = codes[parts[i]]
     const label = parts[i + 1].replace(/ ·\s*$/, '').trim()
-    if (code && label !== 'Splash') actions.push({ code, label })
+    if (code && label !== 'Splash' && label !== 'Twirl') actions.push({ code, label })
   }
   return { text: text.trim(), actions }
 }

@@ -1,6 +1,7 @@
 import { jumpDuration as jumpSeconds, landingDuration } from '../characters/poses.ts'
 import { distance, offset, type Point } from '../core/geometry.ts'
 import { loungers, loungerSeat, restingGuest, waterAt } from '../lagoon/geography.ts'
+import { frozen } from '../lagoon/ice.ts'
 import { constrain } from '../world/boundaries.ts'
 import { benches, chairs, seatedVisitors } from '../world/scenery.ts'
 
@@ -35,6 +36,8 @@ export function closestSeat(point: Point) {
 export class Movement {
   seat?: Seat
   depth = 0
+  /** On the frozen lagoon, even while in the air above it. */
+  icy = false
   driftHeading?: number
   tube = false
   private bob = 0
@@ -46,6 +49,14 @@ export class Movement {
   }
   private vx = 0
   private vz = 0
+  get speed() {
+    return Math.hypot(this.vx, this.vz)
+  }
+  /** Set off without taking a step. */
+  push(x: number, z: number) {
+    this.vx = x
+    this.vz = z
+  }
   private jumpTime = Infinity
   get airborne() {
     return this.jumpTime < jumpSeconds
@@ -79,7 +90,7 @@ export class Movement {
     this.jumpTime = 0
     return true
   }
-  step(p: Point & { y: number }, dt: number, x: number, z: number, run: boolean) {
+  step(p: Point & { y: number }, dt: number, x: number, z: number, run: boolean, skates = false) {
     const moving = Math.hypot(x, z)
     if (this.seat) {
       if (!moving) return
@@ -87,8 +98,11 @@ export class Movement {
     }
     const current = this.wet ? waterAt(p, dt) : null
     const swim = this.tube ? (run ? 3.5 : 2.25) : run ? 4.9 : 2.85
-    const rate = (this.wet ? swim : run ? 7.7 : 3.26) / (moving || 1)
-    const k = 1 - Math.exp(-dt * (this.airborne ? 4.8 : this.wet ? (this.tube ? 4.9 : 6) : moving ? 17 : 29))
+    // Blades glide for a long way. Shoes only shuffle, and still slip.
+    const ice = skates ? (run ? 8.6 : 5.8) : run ? 2.7 : 1.9
+    const rate = (this.icy ? ice : this.wet ? swim : run ? 7.7 : 3.26) / (moving || 1)
+    const grip = skates ? (moving ? 2.4 : 0.6) : 2.2
+    const k = 1 - Math.exp(-dt * (this.icy ? grip : this.airborne ? 4.8 : this.wet ? (this.tube ? 4.9 : 6) : moving ? 17 : 29))
     this.vx += k * (x * rate - this.vx)
     this.vz += k * (z * rate - this.vz)
     p.x += this.vx * dt + (current?.dx ?? 0)
@@ -98,10 +112,17 @@ export class Movement {
       p.y = jumpArc(this.jumpTime)
       if (!this.airborne && !this.landing) this.jumpTime = Infinity
     }
+    const { x: reachedX, z: reachedZ } = p
     constrain(p)
+    // A skater who meets the rail or a post slides along it.
+    if (this.icy && dt > 0) {
+      this.vx += (p.x - reachedX) / dt
+      this.vz += (p.z - reachedZ) / dt
+    }
     const water = waterAt(p)
-    this.depth = this.airborne ? 0 : water.depth
-    this.driftHeading = water.flow > 0 ? water.heading : undefined
+    this.icy = frozen() && water.depth > 0
+    this.depth = this.airborne || this.icy ? 0 : water.depth
+    this.driftHeading = this.wet && water.flow > 0 ? water.heading : undefined
     if (!this.wet) this.tube = false
     if (!this.airborne) {
       this.bob += dt * 3.4

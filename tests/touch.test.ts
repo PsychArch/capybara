@@ -25,6 +25,7 @@ test('keys with their own touch controls are left out of the prompt', () => {
     'Escape',
   ])
   assert.deepEqual(codes('<kbd>E</kbd> Float in tube <kbd>Space</kbd> Splash'), ['KeyE'])
+  assert.deepEqual(codes('<kbd>Space</kbd> Twirl'), [])
   assert.deepEqual(codes('<kbd>E</kbd> Stand up <kbd>B</kbd> Bite · <kbd>N</kbd> Sip'), ['KeyE'])
 })
 

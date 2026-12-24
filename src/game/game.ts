@@ -101,7 +101,16 @@ export async function createGame(
     audio,
     controls,
     hud,
-    splashDown: () => water.splash(p, clock.t, 1.92),
+    splashDown() {
+      if (motion.icy) {
+        // Slide on across the ice.
+        motion.push(-6.5, 0)
+        audio.effect('skate')
+        return
+      }
+      player.start('shake', 0.76)
+      water.splash(p, clock.t, 1.92)
+    },
   })
   const cinema = createCinemaVisit(renderer, camera, player, audio, (watching) => {
     hud.mark('watching', watching)
@@ -228,7 +237,7 @@ export async function createGame(
   function locomotion(pose: string) {
     if (rides.enclosed) return 'tunnel'
     if (rides.active) return 'ride'
-    return !motion.wet && (pose === 'walk' || pose === 'run') ? pose : 'idle'
+    return !motion.wet && !motion.icy && (pose === 'walk' || pose === 'run') ? pose : 'idle'
   }
 
   /** Move the park forward. Everything waits while a menu or a film is showing. */
@@ -248,7 +257,7 @@ export async function createGame(
     const pose = riding ?? (changing.busy ? changing.step() : onFoot.step(dt, direction))
     player.turn(dt, rides.tilt, !!rides.active)
     view()
-    water.tick(t, dt, camera.position, p, motion.wet, motion.tube)
+    water.tick(t, dt, camera.position, p, motion.wet || motion.icy, motion.tube)
     if (motion.depth >= 0.58) player.day.swim()
     player.body.setWet(changing.showering || player.day.stage === 'rinsed' ? 1 : motion.depth)
     player.body.update(t, dt, dining.biting ? player.eatingPose : pose, 0)
@@ -270,9 +279,9 @@ export async function createGame(
     const ashore = !motion.wet && !motion.airborne
     const watching = cinema.watching
     dining.pack.hidden = !player.takeaway || !!rides.active || watching || changing.busy || !ashore
-    hud.nameJump(motion.wet ? 'Splash' : 'Jump')
+    hud.nameJump(motion.wet ? 'Splash' : player.skating ? 'Twirl' : 'Jump')
     const { active, score } = water.tag
-    const party = motion.wet ? 'Splash with friends' : 'Tag on the deck · ' + score
+    const party = motion.wet ? 'Splash with friends' : motion.icy ? 'Skate with friends' : 'Tag on the deck · ' + score
     hud.showParty(active && !rides.active && !watching ? party : '')
     if (!prompt.show(promptText(), touching())) return
     hud.mark('swimming', motion.wet)
@@ -286,7 +295,7 @@ export async function createGame(
       return
     }
     const { t } = clock
-    water.render(t, detail.level, p, motion.wet)
+    water.render(t, detail.level, p, motion.wet, player.skating && !motion.airborne && !rides.active)
     world.draw(t, camera.position)
     sky(t, camera, rides.sealed ? 0 : menu.graphics.current.reflections)
     map.small(p, bearing())
@@ -314,7 +323,8 @@ export async function createGame(
       airborne: motion.airborne,
       depth: motion.depth,
       floating: motion.tube,
-      swimsuit: player.day.swimsuit,
+      outfit: player.day.outfit,
+      icy: motion.icy,
       stage: player.day.stage,
       ...rides.inspect(),
       graphics: menu.graphics.current,

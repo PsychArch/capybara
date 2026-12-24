@@ -177,10 +177,10 @@ function paintCompass(c: Brush, x: number, y: number, r: number) {
   }
 }
 
-function paintLagoon(c: Brush) {
+function paintLagoon(c: Brush, now: Season) {
   c.beginPath()
   c.ellipse(river.x, river.z, river.rx * (1 + river.width), river.rz * (1 + river.width), 0, 0, tau)
-  c.fillStyle = '#31c3cd'
+  c.fillStyle = now === 'winter' ? '#d3ecf7' : '#31c3cd'
   c.fill()
   c.strokeStyle = '#fff5ce'
   c.lineWidth = 0.54
@@ -265,7 +265,7 @@ function paintPark(now: Season, dark: boolean) {
   c.scale(art.scale, art.scale)
   paintWater(c)
   paintGround(c)
-  paintLagoon(c)
+  paintLagoon(c, now)
   for (const [x, z, r] of beds) paintBed(c, x, z, r, now)
   for (const [x, z, size] of trees) paintTree(c, x, z, size, now)
   dot(c, fountain.x, fountain.z, 4, '#4ecac7', '#fff5ce')

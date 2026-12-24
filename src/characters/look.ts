@@ -9,6 +9,7 @@ import {
   guestGarments,
   guestHats,
   type Outfit,
+  skatingGear,
   swimsuit,
   Teal,
 } from './wardrobe.ts'
@@ -35,7 +36,7 @@ export type Look = {
   /** 'park' is worn first. */
   outfits: { park: Outfit } & Partial<Record<OutfitName, Outfit>>
 }
-export type OutfitName = 'park' | 'swim'
+export type OutfitName = 'park' | 'swim' | 'skate'
 
 const coats: Coat[] = [
   { fur: 0xbd733e, muzzle: 0x88452b, paw: 0x5c3022 },
@@ -83,7 +84,7 @@ export function guestLook(seed: number): Look {
     ...spirit(random),
     gait: strolling,
     closeUp: false,
-    outfits: { park: { garment, shirt, pants, trim, hat, backpack } },
+    outfits: { park: { garment, shirt, pants, trim, hat, backpack }, skate: skatingGear(shirt, pants, trim) },
   }
 }
 
@@ -144,6 +145,7 @@ export const players = {
         hatFinish: GreenDots,
         goggles: 0x00b454,
       },
+      skate: skatingGear(0x1f8f8d, 0x24406b, 0xf0512f),
     }),
   },
   girl: {
@@ -171,6 +173,7 @@ export const players = {
         hatFinish: WhiteDots,
         goggles: 0xffb800,
       },
+      skate: skatingGear(0xf27ba6, 0x5a3f8f, 0xffd257),
     }),
   },
 } satisfies Record<string, { label: string; girl: boolean; look: Look }>

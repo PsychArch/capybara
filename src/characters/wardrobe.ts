@@ -1,6 +1,6 @@
 import type { Cut } from './clothing.ts'
 import type { HatName } from './hats.ts'
-import { Breton, Cloth, Gingham } from './material.ts'
+import { Breton, Cloth, Gingham, Waffle } from './material.ts'
 
 export const Espresso = 0x49241d,
   Ink = 0x2e1919,
@@ -28,7 +28,15 @@ export type Outfit = {
   goggles?: number
   stockings?: number
   shoes?: number
+  scarf?: number
+  mittens?: number
+  kneePads?: number
+  /** Blades under the shoes. The capybara stands a little taller. */
+  skates?: boolean
 }
+
+/** How far blades lift the soles off the ground, in meters. */
+export const bladeHeight = 0.075
 
 export const garments = {
   bretonOveralls: { cut: 'overalls', top: Breton, bottom: Cloth },
@@ -37,6 +45,21 @@ export const garments = {
   bretonTrousers: { cut: 'trousers', top: Breton, bottom: Cloth },
   plainDress: { cut: 'dress', top: Cloth, bottom: Cloth },
 } satisfies Record<string, Garment>
+
+/** Everything for the ice, over a warm coat. */
+export const skatingGear = (coat: number, pants: number, trim: number): Outfit => ({
+  garment: { cut: 'trousers', top: Waffle, bottom: Cloth },
+  shirt: coat,
+  pants,
+  trim,
+  hat: 'beanie',
+  scarf: trim,
+  mittens: trim,
+  kneePads: 0x2c3f5c,
+  stockings: 0xf7f2e6,
+  shoes: 0xf7f2e6,
+  skates: true,
+})
 
 export const swimsuit = (pattern: number): Garment => ({ cut: 'trousers', top: pattern, bottom: pattern })
 

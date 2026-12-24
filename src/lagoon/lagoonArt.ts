@@ -9,7 +9,7 @@ import { waterfall } from '../attractions/glowGrove/route.ts'
 import type { Triple } from '../core/geometry.ts'
 import { cos, pi, sin, tau } from '../core/math.ts'
 import { random } from '../core/random.ts'
-import { createSteam } from './steam.ts'
+import { frozen } from './ice.ts'
 import { arches, bucketCycle, groveRadius, groves, island, loungers, orangeBucket, palms, river } from './geography.ts'
 
 function shore(scene: T.Scene) {
@@ -54,6 +54,22 @@ function shore(scene: T.Scene) {
       float sparkle=sin(uv.x*4.+time*2.)*sin(uv.y*5.+time);
       water+=smoothstep(.93,1.,sparkle)*(.28+.57*detail);
       water+=band*.38*smoothstep(.86,1.,cos(35.*drift+sin(r*70.)))*smoothstep(.82,1.,sin(r*92.+sin(drift*10.)));
+      if(season.z>0.){
+        // Clouded ice, with old skate marks, a few cracks and snow along the edge.
+        float haze=.5+.5*sin(p.x*.9+sin(p.y*1.1)*1.7)*sin(p.y*.7+sin(p.x*.8));
+        water=mix(vec3(.44,.74,.88),vec3(.19,.5,.7),smoothstep(.3,3.2,shore));
+        water=mix(water,vec3(.76,.9,.97),haze*.42+speck*.05);
+        float marks=0.;
+        for(int i=0;i<9;i++){
+          float k=float(i);
+          vec2 c=p-vec2(6.*sin(k*2.4),9.*cos(k*1.7));
+          float ring=abs(length(c)-1.4-mod(k*1.37,3.2));
+          marks=max(marks,(1.-smoothstep(.01,.04,ring))*smoothstep(-.1,.5,sin(atan(c.y,c.x)+k*3.)));
+        }
+        float crack=abs(sin(p.x*.55+sin(p.y*.9)*1.3+.35*sin(p.y*4.1))*sin(p.y*.42+sin(p.x*.7)+.3*sin(p.x*3.7)));
+        water+=marks*.2+.16*(1.-smoothstep(.0,.014,crack));
+        water=mix(water,vec3(.84,.91,.98),1.-smoothstep(.05,.7,shore+.25*sin(p.x*2.)*sin(p.y*2.3)));
+      }
       float wet=smoothstep(-.04,.06,shore);
       // Sand near the water is damp.
       diffuseColor.rgb=sand*(1.-.22*smoothstep(-1.1,0.,shore));
@@ -73,7 +89,8 @@ function shore(scene: T.Scene) {
           '#include <roughnessmap_fragment>',
           `
       #include <roughnessmap_fragment>
-      roughnessFactor=shore>0.? .29 : .95;
+      roughnessFactor=shore>0.? mix(.29,.24,season.z) : .95;
+      snowCover*=1.-wet;
     `,
         )
   })
@@ -321,7 +338,6 @@ export function lagoonArt(scene: T.Scene) {
   landscaping(b)
   beach(b)
   const tip = bucket(scene, b)
-  const rise = createSteam(scene)
   // A translucent, flowing curtain below the slide mouth, with individual
   // breaking droplets and foam along the bottom.
   const curtain = new T.Mesh(
@@ -330,10 +346,10 @@ export function lagoonArt(scene: T.Scene) {
       transparent: true,
       side: T.DoubleSide,
       depthWrite: false,
-      uniforms: { clock: { value: 0 }, night: { value: 0 } },
+      uniforms: { clock: { value: 0 }, night: { value: 0 }, ice: { value: 0 } },
       vertexShader: `varying vec2 st;
       void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 st;uniform float clock,night;
+      fragmentShader: `varying vec2 st;uniform float clock,night,ice;
       void main(){
         float v=st.y+clock*.8;
         float x=st.x+.014*sin(14.*v+st.x*8.);
@@ -341,8 +357,9 @@ export function lagoonArt(scene: T.Scene) {
         float foam=pow(.5+.5*sin(x*70.+sin(12.*v)),5.);
         float streak=sin(x*36.+3.*v)*.5+.5;
         vec3 color=mix(vec3(.04,.67,.85),vec3(.86,1.,1.),foam+.29*streak);
+        color=mix(color,vec3(.62,.84,.96)+.3*foam,ice*.75);
         color*=mix(vec3(1.),vec3(.34,.42,.55),night);
-        gl_FragColor=vec4(color,edge*(.25+.24*streak+.24*foam));
+        gl_FragColor=vec4(color,edge*(.25+.24*streak+.24*foam+.3*ice));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -364,9 +381,13 @@ export function lagoonArt(scene: T.Scene) {
   const dummy = new T.Object3D()
   return (t: number, quality: number) => {
     paint(t, quality)
-    rise(t)
-    curtain.material.uniforms.clock.value = t
-    const pour = tip(t)
+    // Cold stops the waterfall in place, and leaves the orange bucket empty.
+    const ice = frozen()
+    if (!ice) curtain.material.uniforms.clock.value = t
+    curtain.material.uniforms.ice.value = ice ? 1 : 0
+    const pour = tip(ice ? 0 : t)
+    drops.visible = !ice
+    if (ice) return
     let count = 0
     const sheet = (x: number, z: number, h: number, w: number, amount: number, axis: number) => {
       if (!amount) return

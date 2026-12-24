@@ -14,6 +14,8 @@ export type Ambience = {
   volume: number
   seconds: number
   render: (track: Clip) => void
+  /** Silent while the lagoon is frozen. */
+  thaws?: boolean
 }
 
 function birds(track: Clip) {
@@ -76,6 +78,6 @@ export const ambience: Ambience[] = [
   { point: { x: -10, z: 8 }, radius: 18, volume: 0.085, seconds: 9.79, render: (b) => chatter(b, 46) },
   { point: wheel, radius: 17, volume: 0.115, seconds: 16.5, render: creaking },
   { point: cups, radius: 10, volume: 0.13, seconds: 8.3, render: bubbling },
-  { point: landing, radius: 9, volume: 0.18, seconds: 5, render: (b) => noise(b, 152, 0.5) },
+  { point: landing, radius: 9, volume: 0.18, seconds: 5, render: (b) => noise(b, 152, 0.5), thaws: true },
   { point: river, radius: 19, volume: 0.25, seconds: 16, render: lagoonTune },
 ]

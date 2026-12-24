@@ -25,9 +25,13 @@ Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu L
 
 Use the gap in the low pool fence facing the bridge to swim or return to shore. Press **E** to float in an orange-slice tube or get out. Follow the fruit into the lazy river for a 50-second lap. Listen for the bell by the giant orange on the north bend. Press **Space** to splash nearby swimmers.
 
+In winter the lagoon freezes. The cubbies hand out skating gear instead: a beanie, scarf, mittens, knee pads and skates. No shower or towel is needed. Skates are quick and keep gliding after you let go, and **Space** does a twirl. Ordinary shoes only shuffle on the ice.
+
+![Capybaras in beanies and skates on the frozen lagoon](screenshots/frozen-lagoon.jpg)
+
 ![A capybara at Yuzu Lagoon with the citrus groves and Glow Grove waterslide](screenshots/yuzu-lagoon.jpg)
 
-At the far side of the lagoon, press **E** by the **Glow Grove** tower. The lift takes you to an enclosed slide with glowing citrus windows. The view switches to the rider camera as you enter the tunnel. Press **C** to switch views or **Esc** to return to the tower. Finish the ride to splash down in the lagoon. The south beach has loungers for a rest.
+At the far side of the lagoon, press **E** by the **Glow Grove** tower. The lift takes you to an enclosed slide with glowing citrus windows. The view switches to the rider camera as you enter the tunnel. Press **C** to switch views or **Esc** to return to the tower. Finish the ride to splash down in the lagoon, or to slide out onto the ice in winter. The south beach has loungers for a rest.
 
 Inside the park, follow the promenade south of the 5D Cinema past Capy Bumpers to **Flying Capybara**. Press **E** on the teal circle to try the low practice swing, or walk east to the red circle and press **E** to climb the ladder. The trapeze swings and releases you automatically. Press **C** for the rider's view.
 
@@ -72,9 +76,9 @@ Follow the promenade past the carousel and creamery to the bridge. The wheel boa
 
 | Control | Action |
 | --- | --- |
-| WASD or arrow keys | Walk or swim relative to the camera |
+| WASD or arrow keys | Walk, swim or skate relative to the camera |
 | Shift | Hold to run or paddle faster |
-| Space | Jump on land or splash in water |
+| Space | Jump on land, splash in water or twirl on the ice |
 | Drag the mouse | Look around |
 | Scroll | Zoom the external camera |
 | E | Interact on land or toggle a tube in water |
@@ -93,12 +97,12 @@ Touch the screen on a phone or iPad to show the on-screen controls. Press a key 
 
 | Touch | Action |
 | --- | --- |
-| Stick | Walk, swim or drive a bumper car |
+| Stick | Walk, swim, skate or drive a bumper car |
 | Stick pushed to its edge | Run or paddle faster |
 | Drag the park | Look around |
 | Pinch | Zoom |
 | Orange buttons | Board, sit, interact, change camera or leave a ride |
-| **Jump** or **Splash** | Jump on land or splash in water |
+| **Jump**, **Splash** or **Twirl** | Jump on land, splash in water or twirl on the ice |
 | **Wave** | Wave at nearby capybaras |
 | Tap the park | Eat your ice cream or popcorn |
 | Tap a film | Show the pause and lobby buttons |
@@ -116,7 +120,7 @@ The park follows your device's clock and the northern hemisphere's calendar. Lam
 | Spring | March to May | Pink blossom and drifting petals |
 | Summer | June to August | Green trees full of mandarins |
 | Autumn | September to November | Red and gold trees and falling leaves |
-| Winter | December to February | Snow, and a steaming yuzu bath at the lagoon |
+| Winter | December to February | Snow, and skating on the frozen lagoon |
 
 Open **Pause → Day & season** to choose your own time of day or season, or **Auto** to follow the clock again. Your browser remembers the choice. The menus and the park map change to match.
 

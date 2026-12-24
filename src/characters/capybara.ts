@@ -10,7 +10,7 @@ import type { Pose } from './poses.ts'
 import { Sculpt } from './sculpt.ts'
 import { Body, createSkeleton } from './skeleton.ts'
 import type { Treat } from './treats.ts'
-import type { Outfit } from './wardrobe.ts'
+import { bladeHeight, type Outfit } from './wardrobe.ts'
 
 function sculpt(look: Look, outfit: Outfit, detail: number) {
   const s = new Sculpt(detail)
@@ -40,10 +40,11 @@ export function createCapybara(look: Look) {
   let outfit: OutfitName = 'park'
   let detail = look.closeUp ? 2 : 0
   const models = new Map<string, T.BufferGeometry>()
+  const worn = () => look.outfits[outfit] ?? look.outfits.park
   function model() {
     const key = outfit + detail
     let geometry = models.get(key)
-    if (!geometry) models.set(key, (geometry = sculpt(look, look.outfits[outfit] ?? look.outfits.park, detail)))
+    if (!geometry) models.set(key, (geometry = sculpt(look, worn(), detail)))
     return geometry
   }
   const skinned = new T.SkinnedMesh(model(), dollMaterial)
@@ -85,6 +86,7 @@ export function createCapybara(look: Look) {
     setTreat: (treat?: Treat | T.Group) => held.set(treat),
     wear(name: OutfitName) {
       outfit = name
+      size.position.y = worn().skates ? bladeHeight * look.scale : 0
       skinned.geometry = model()
     },
   }

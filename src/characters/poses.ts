@@ -92,6 +92,19 @@ const kicking: LimbPose = ({ i, upper, lower }, m) => {
   upper.rotation.x = 0.32 + 0.38 * sin(angle)
   lower.rotation.x = 0.39 + 0.3 * cos(angle)
 }
+/** One long stride after the other, pushing out to the side. */
+const stride = (i: number, m: Moment) => sin(m.t * 5.2 + m.phase + i * pi)
+const outstretched: LimbPose = ({ f, upper, lower }, { t, phase }) => {
+  upper.rotation.set(-0.12, 0, f * (1.08 + 0.06 * sin(2 * t + phase)), 'ZXY')
+  lower.rotation.set(-0.2, 0, f * 0.14)
+}
+/** Knees softly bent, with the blades flat on the ice. */
+const onEdge: LimbPose = ({ f, upper, lower, foot }, { lean }) => {
+  const thigh = -0.34 + f * 0.13
+  upper.rotation.x = thigh - lean
+  lower.rotation.x = 0.4
+  foot.rotation.x = -thigh - 0.4
+}
 const reach = (f: number, m: Moment) => f * sin(m.age * 12.57)
 
 /** Every pose. A new one needs an entry here, and nothing else in the animation. */
@@ -117,6 +130,27 @@ const styles = {
     arms: paddling((angle) => 0.64 + 0.45 * cos(angle)),
   },
   splash: { lean: 0.51, nod: -0.48, bothPaws: true, legs: kicking, arms: paddling(() => 1.72) },
+  skate: {
+    lean: 0.2,
+    nod: -0.15,
+    legs({ i, f, upper, lower, foot }, m) {
+      const push = Math.max(0, stride(i, m))
+      const thigh = -0.3 + 0.62 * push
+      upper.rotation.x = thigh - m.lean
+      upper.rotation.z = f * 0.42 * push
+      lower.rotation.x = 0.38 - 0.1 * push
+      foot.rotation.x = -thigh - lower.rotation.x + 0.2 * push
+    },
+    arms({ i, f, upper, lower }, m) {
+      upper.rotation.set(-0.2 - 0.62 * stride(i, m), 0, f * (0.3 + 0.12 * m.breath), 'ZXY')
+      lower.rotation.set(-0.5, 0, 0)
+    },
+  },
+  glide: { lean: 0.11, nod: -0.08, smile: true, legs: onEdge, arms: outstretched },
+  // A turn in the air, with the arms high.
+  twirl: { smile: true, nod: -0.12, arms: raised },
+  // In ordinary shoes on the ice.
+  wobble: { gait: 'walk', lean: 0.05, tilt: 0.05, arms: outstretched },
   climb: {
     bothPaws: true,
     legs({ f, upper, lower, foot }, m) {
