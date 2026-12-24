@@ -1,12 +1,17 @@
 import * as T from 'three'
 import { Batch } from '../art/materials.ts'
+import { surfaced } from '../art/surface.ts'
 import { random } from '../core/random.ts'
 
 // Concentric ridgelines surround the lake. Color the slopes with altitude
 // gradients, keeping contrast low behind the park's skyline.
 export function mountains(scene: T.Scene) {
   const rnd = random(387)
-  const ridgeMaterial = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  const ridgeMaterial = surfaced(
+    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+    'leaf',
+    5,
+  )
   const trees = new Batch()
   for (let layer = 0; layer < 3; layer++) {
     const rows = 24,
@@ -58,8 +63,8 @@ export function mountains(scene: T.Scene) {
           const w = h * (0.28 - 0.05 * k)
           trees.add('cone', k % 2 ? 0x3c8972 : 0x307d70, x, y + h * (0.18 + k * 0.26), z, w, h * 0.7, w)
         }
-      } else trees.add('bud', i % 2 ? 0x6baa58 : 0x83b958, x, y, z, h * 0.46, h * 0.54, h * 0.46)
+      } else trees.add('puff', i % 2 ? 0x6baa58 : 0x83b958, x, y, z, h * 0.46, h * 0.54, h * 0.46)
     }
   }
-  trees.build(scene, false, new T.MeshLambertMaterial())
+  trees.build(scene, false, surfaced(new T.MeshLambertMaterial(), 'leaf', 2.4))
 }

@@ -2,38 +2,168 @@ import { dot } from '../art/mapBrush.ts'
 import { attractionCatalog } from '../attractions/catalog.ts'
 import { entrance, pierHalfWidth, wheel } from '../attractions/places.ts'
 import type { Point } from '../core/geometry.ts'
-import { cos, tau } from '../core/math.ts'
+import { cos, pi, sin, tau } from '../core/math.ts'
+import { random } from '../core/random.ts'
 import { groves, island, orangeBucket, poolFence, river } from '../lagoon/geography.ts'
 import { cinema, fountain, popcornStand, shop } from '../world/places.ts'
-import { beds } from '../world/scenery.ts'
+import { beds, trees } from '../world/scenery.ts'
 
 type Brush = CanvasRenderingContext2D
 
 /** The whole park is painted once, ten pixels to the meter. */
-const art = { width: 1580, height: 1120, scale: 10, center: 560 }
+const art = { width: 1580, height: 1160, scale: 10, center: 560 }
 
 function paintWater(c: Brush) {
-  c.fillStyle = '#7cd9dc'
-  c.fillRect(-56, -56, 158, 112)
-  c.fillStyle = '#b2eeeb'
-  for (let i = -55; i < 102; i += 4) for (let j = -55; j < 56; j += 6) c.fillRect(i, j + cos(i), 1.8, 0.22)
+  const depth = c.createRadialGradient(12, 6, 20, 12, 6, 92)
+  depth.addColorStop(0, '#8fe3dd')
+  depth.addColorStop(1, '#4fb9c9')
+  c.fillStyle = depth
+  c.fillRect(-56, -56, 158, 116)
+  // Little waves, in pairs.
+  const rnd = random(17)
+  c.strokeStyle = '#d5f7ef99'
+  c.lineWidth = 0.28
+  c.lineCap = 'round'
+  for (let i = 0; i < 260; i++) {
+    const x = rnd() * 158 - 56,
+      y = rnd() * 116 - 56
+    c.beginPath()
+    c.arc(x, y, 0.9, pi * 1.15, pi * 1.85)
+    c.arc(x + 1.6, y, 0.9, pi * 1.15, pi * 1.85)
+    c.stroke()
+  }
 }
 
+/** The dry land, as one outline. */
+function ground() {
+  const land = new Path2D()
+  land.rect(-32, -15, 64, 42)
+  land.rect(-32, 27, 40, 8)
+  land.rect(-8, 35, 16, 14)
+  land.rect(32, 23, 12, 4)
+  return land
+}
 function paintGround(c: Brush) {
-  c.fillStyle = '#fae4a7'
+  const land = ground(),
+    sand = new Path2D(),
+    boards = new Path2D()
+  sand.roundRect(island.left, -island.halfLength, island.right - island.left, island.halfLength * 2, 4)
+  boards.rect(-5, -31, 14, 10)
+  boards.rect(wheel.x - pierHalfWidth, -22, 2 * pierHalfWidth, 8)
+  boards.rect(32, -14, 8, 12)
+  boards.rect(32, -island.bridgeWidth / 2, island.left - 32, island.bridgeWidth)
+  // Foam, then a shadow on the water, then the land itself.
+  c.lineJoin = 'round'
+  for (const [width, color] of [
+    [3, '#c9f4ea88'],
+    [1.5, '#f1fff5cc'],
+  ] as const) {
+    c.strokeStyle = color
+    c.lineWidth = width
+    for (const shape of [land, sand, boards]) c.stroke(shape)
+  }
+  c.save()
+  c.translate(0, 0.8)
+  c.fillStyle = '#a8713f'
+  for (const shape of [land, sand, boards]) c.fill(shape)
+  c.restore()
+
+  const rnd = random(23)
+  c.save()
+  c.clip(land)
+  c.fillStyle = '#f7e2b0'
+  c.fillRect(-32, -15, 80, 66)
+  for (let j = 0; j < 44; j++)
+    for (let i = 0; i < 34; i++) {
+      c.fillStyle = ['#fbeabf', '#f3d9a2', '#f8ddb0', '#fff0cc'][Math.floor(rnd() * 4)]
+      c.beginPath()
+      c.roundRect(-34 + i * 2.4 + (j % 2) * 1.2, -15 + j * 1.5, 2.2, 1.3, 0.25)
+      c.fill()
+    }
+  c.restore()
+  c.save()
+  c.clip(sand)
+  c.fillStyle = '#fce3a6'
+  c.fillRect(island.left, -island.halfLength, 40, 40)
+  for (let i = 0; i < 700; i++) {
+    c.fillStyle = i % 2 ? '#e9bd7466' : '#fff6d499'
+    c.fillRect(island.left + rnd() * 32, rnd() * 40 - 20, 0.3, 0.3)
+  }
+  c.restore()
+  c.save()
+  c.clip(boards)
+  for (let z = -31; z < 3; z += 0.8) {
+    c.fillStyle = ['#d99a5f', '#e2a66c', '#cf8d54'][Math.floor(rnd() * 3)]
+    c.fillRect(-6, z, 48, 0.7)
+  }
+  c.restore()
+}
+
+/** A flower bed with a stone curb. */
+function paintBed(c: Brush, x: number, z: number, r: number) {
+  dot(c, x, z + 0.4, r + 0.1, '#a8713f66')
+  dot(c, x, z, r, '#8cc552', '#efb378', 0.6)
+  const petals = ['#ff714d', '#fff8cc', '#fca4b2', '#ffc31d', '#b989fc']
+  const n = Math.round(r * 5)
+  for (let i = 0; i < n; i++) {
+    const a = (i * tau) / n
+    dot(c, x + cos(a) * (r - 0.75), z + sin(a) * (r - 0.75), 0.24, petals[i % 5])
+  }
+}
+
+function paintTree(c: Brush, x: number, z: number, size: number) {
+  dot(c, x + 0.4, z + 0.8, 2.3 * size, '#47682f55')
+  for (let i = 0; i < 7; i++) {
+    const a = (i * tau) / 7
+    dot(c, x + cos(a) * 1.25 * size, z + sin(a) * 1.25 * size, 1.15 * size, '#4f9c43')
+  }
+  dot(c, x, z, 1.7 * size, '#6cb547')
+  dot(c, x - 0.5, z - 0.6, 1.05 * size, '#93cf57')
+  for (const [dx, dz] of [
+    [0.9, 0.5],
+    [-1.1, 0.8],
+    [0.4, -1.2],
+  ])
+    dot(c, x + dx * size, z + dz * size, 0.32, '#ff9416')
+}
+
+/** The name of a place on a paper tag. */
+function paintLabel(c: Brush, name: string, x: number, y: number) {
+  const width = c.measureText(name).width + 18
   c.beginPath()
-  c.rect(-32, -15, 64, 42)
-  c.rect(-32, 27, 40, 8)
-  c.rect(-8, 35, 16, 14)
-  c.rect(32, 23, 12, 4)
-  c.rect(-5, -31, 14, 10)
-  c.rect(wheel.x - pierHalfWidth, -22, 2 * pierHalfWidth, 8)
+  c.roundRect(x - width / 2, y - 17, width, 24, 12)
+  c.save()
+  c.shadowColor = '#5b2c1355'
+  c.shadowBlur = 5
+  c.shadowOffsetY = 2
+  c.fillStyle = '#fffaeb'
   c.fill()
-  c.beginPath()
-  c.roundRect(island.left, -island.halfLength, island.right - island.left, island.halfLength * 2, 4)
-  c.rect(32, -14, 8, 12)
-  c.rect(32, -island.bridgeWidth / 2, island.left - 32, island.bridgeWidth)
-  c.fill()
+  c.restore()
+  c.strokeStyle = '#e4b678'
+  c.lineWidth = 1.5
+  c.stroke()
+  c.fillStyle = '#713624'
+  c.fillText(name, x, y)
+}
+
+function paintCompass(c: Brush, x: number, y: number, r: number) {
+  dot(c, x, y, r, '#fffaebdd', '#d99a5f', 2)
+  for (let i = 0; i < 8; i++) {
+    const long = i % 2 ? 0.45 : 0.78
+    for (const side of [-1, 1]) {
+      c.save()
+      c.translate(x, y)
+      c.rotate((i * tau) / 8)
+      c.beginPath()
+      c.moveTo(0, -r * long)
+      c.lineTo(side * r * 0.15, -r * 0.13)
+      c.lineTo(0, 0)
+      c.closePath()
+      c.fillStyle = i === 0 ? (side < 0 ? '#ef6043' : '#c43f24') : side < 0 ? '#d99a5f' : '#8b5230'
+      c.fill()
+      c.restore()
+    }
+  }
 }
 
 function paintLagoon(c: Brush) {
@@ -88,7 +218,7 @@ const icons: { place: Point; icon: (c: Brush) => void }[] = [
 const labels: { name: string; x: number; z: number }[] = [
   ...attractionCatalog.map(({ place, map }) => ({ name: place.name, ...map.label })),
   { name: cinema.name, x: 28, z: 23 },
-  { name: 'Capy Restaurant', x: 36, z: -15 },
+  { name: 'Capy Restaurant', x: 37, z: -18.4 },
   { name: 'Capy Creamery', x: 10, z: 19 },
   { name: 'Lake Gardens', x: fountain.x, z: 25 },
   { name: island.name, x: river.x, z: -22 },
@@ -108,7 +238,8 @@ function paintPark() {
   paintWater(c)
   paintGround(c)
   paintLagoon(c)
-  for (const [x, z, r] of beds) dot(c, x, z, r, '#9bce65', '#6bb876', 0.5)
+  for (const [x, z, r] of beds) paintBed(c, x, z, r)
+  for (const [x, z, size] of trees) paintTree(c, x, z, size)
   dot(c, fountain.x, fountain.z, 4, '#4ecac7', '#fff5ce')
   for (const { place, icon } of icons) {
     c.save()
@@ -171,15 +302,10 @@ export function createMaps() {
       large.drawImage(park, left, top, width * pixels, height * pixels, 0, 0, width, height)
       large.lineJoin = 'round'
       large.textAlign = 'center'
-      large.lineWidth = 7
-      large.font = '900 18px Nunito'
-      for (const { name, x, z } of labels) {
-        large.strokeStyle = '#fff7df'
-        large.strokeText(name, mapX(x), mapY(z))
-        large.fillStyle = '#713624'
-        large.fillText(name, mapX(x), mapY(z))
-      }
+      large.font = '900 16px Nunito'
       for (const { x, z } of entrances) dot(large, mapX(x), mapY(z), 5, '#ae5c28')
+      for (const { name, x, z } of labels) paintLabel(large, name, mapX(x), mapY(z))
+      paintCompass(large, 52, height - 54, 36)
       paintPlayer(large, mapX(p.x), mapY(p.z), yaw, 19)
     },
   }

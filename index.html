@@ -49,6 +49,11 @@
       <button id="map" title="Park map (Tab)" aria-label="Open park map">
         <canvas width="420" height="420"></canvas><span>N</span>
       </button>
+      <output id="rate" hidden></output>
+      <div id="slow" role="status" hidden>
+        <span>Running slowly?</span><button id="lighter">Use lighter graphics</button
+        ><button id="keep" aria-label="Keep these graphics">×</button>
+      </div>
       <div id="countdown" role="status"></div>
       <div id="ticket" hidden></div>
       <div id="prompt" role="status" hidden></div>
@@ -88,36 +93,48 @@
       <button class="close" aria-label="Close">×</button>
       <section id="settings">
         <h1>Park break</h1>
-        <div id="controls">
-          <div><kbd>WASD</kbd> Walk or swim</div>
-          <div><kbd>Shift</kbd> Run or paddle</div>
-          <div><kbd>Drag</kbd> Look around</div>
-          <div><kbd>Scroll</kbd> Zoom</div>
-          <div><kbd>E</kbd> Interact or float</div>
-          <div><kbd>F</kbd> Wave</div>
-          <div><kbd>Click</kbd> Eat a treat</div>
-          <div><kbd>B</kbd> Bite <kbd>N</kbd> Sip</div>
-          <div><kbd>T</kbd> End party</div>
-          <div><kbd>Tab</kbd> Park map</div>
-          <div><kbd>P</kbd> Hide HUD</div>
-          <div><kbd>Space</kbd> Jump or splash</div>
-          <div><kbd>C</kbd> Ride camera</div>
-          <div><kbd>H</kbd> Controls</div>
-          <div><kbd>Esc</kbd> Pause or exit ride</div>
-          <div><kbd>M</kbd> Sound</div>
+        <div id="tabs" class="segments">
+          <button data-panel="help-panel">Controls</button><button data-panel="graphics-panel">Graphics</button>
         </div>
-        <div id="gestures">
-          <div><b>Stick</b> Walk, swim or drive</div>
-          <div><b>Stick to the edge</b> Run or paddle</div>
-          <div><b>Drag the park</b> Look around</div>
-          <div><b>Pinch</b> Zoom</div>
-          <div><b>Orange buttons</b> Ride, sit or interact</div>
-          <div><b>Tap the park</b> Eat a treat</div>
-          <div><b>Tap a film</b> Pause or leave</div>
-          <div><b>Tap the little map</b> Park map</div>
+        <div id="help-panel">
+          <div id="controls">
+            <div><kbd>WASD</kbd> Walk or swim</div>
+            <div><kbd>Shift</kbd> Run or paddle</div>
+            <div><kbd>Drag</kbd> Look around</div>
+            <div><kbd>Scroll</kbd> Zoom</div>
+            <div><kbd>E</kbd> Interact or float</div>
+            <div><kbd>F</kbd> Wave</div>
+            <div><kbd>Click</kbd> Eat a treat</div>
+            <div><kbd>B</kbd> Bite <kbd>N</kbd> Sip</div>
+            <div><kbd>T</kbd> End party</div>
+            <div><kbd>Tab</kbd> Park map</div>
+            <div><kbd>P</kbd> Hide HUD</div>
+            <div><kbd>Space</kbd> Jump or splash</div>
+            <div><kbd>C</kbd> Ride camera</div>
+            <div><kbd>H</kbd> Controls</div>
+            <div><kbd>Esc</kbd> Pause or exit ride</div>
+            <div><kbd>M</kbd> Sound</div>
+          </div>
+          <div id="gestures">
+            <div><b>Stick</b> Walk, swim or drive</div>
+            <div><b>Stick to the edge</b> Run or paddle</div>
+            <div><b>Drag the park</b> Look around</div>
+            <div><b>Pinch</b> Zoom</div>
+            <div><b>Orange buttons</b> Ride, sit or interact</div>
+            <div><b>Tap the park</b> Eat a treat</div>
+            <div><b>Tap a film</b> Pause or leave</div>
+            <div><b>Tap the little map</b> Park map</div>
+          </div>
         </div>
-        <h2>Graphics</h2>
-        <div id="quality"><button>Balanced</button><button>High</button><button>Ultra</button></div>
+        <div id="graphics-panel" hidden>
+          <div id="quality"></div>
+          <p id="quality-hint" role="status"></p>
+          <details id="fine">
+            <summary>Fine-tune</summary>
+            <div id="tuning"></div>
+            <label id="show-rate"><input type="checkbox" /> Show frame rate</label>
+          </details>
+        </div>
       </section>
       <section id="parkmap" hidden>
         <h1>Park map</h1>

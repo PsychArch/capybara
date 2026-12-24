@@ -1,35 +1,17 @@
 import * as T from 'three'
 import type { Triple } from '../core/geometry.ts'
 import { pi } from '../core/math.ts'
-import { random } from '../core/random.ts'
+import type { Finish } from './grain.ts'
 import { lamp } from './palette.ts'
+import { type Axis, finishCode, partsMaterial, plankShift } from './surface.ts'
 
 // Small indexed batches keep the rides' trim, railings and fasteners inexpensive to draw.
 
-type Batch = { pos: number[]; nor: number[]; uv: number[]; col: number[]; idx: number[] }
+type Batch = { pos: number[]; nor: number[]; finish: number[]; col: number[]; idx: number[] }
 function emptyBatch(): Batch {
-  return { pos: [], nor: [], uv: [], col: [], idx: [] }
+  return { pos: [], nor: [], finish: [], col: [], idx: [] }
 }
 
-function makeGrain() {
-  const rnd = random(77)
-  const size = 128
-  const texels = new Uint8Array(size * size)
-  for (let i = 0; i < texels.length; i++) texels[i] = rnd() * 256
-  const map = new T.DataTexture(texels, size, size, T.RedFormat)
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.magFilter = T.LinearFilter
-  map.minFilter = T.LinearMipMapLinearFilter
-  map.generateMipmaps = map.needsUpdate = true
-  return map
-}
-const enamel = new T.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.45,
-  metalness: 0.12,
-  bumpMap: makeGrain(),
-  bumpScale: 0.003,
-})
 const bulb = new T.MeshBasicMaterial({ color: new T.Color(2.9, 1.9, 0.82) })
 const box = new T.BoxGeometry()
 const balls = new Map<number, T.SphereGeometry>()
@@ -48,6 +30,15 @@ export class Art {
   solid = emptyBatch()
   light = emptyBatch()
   base = new T.Matrix4()
+  private finish = finishCode('paint')
+  private parts = 0
+  /** Make everything in `draw` from wood, bark or cloth. The grain runs along one axis of the model. */
+  made(finish: Finish, axis: Axis, draw: () => void) {
+    const outer = this.finish
+    this.finish = finishCode(finish, axis)
+    draw()
+    this.finish = outer
+  }
   frame(x: number, y: number, z: number, yaw: number, draw: () => void, s = 1) {
     const parent = this.base
     this.base = parent
@@ -62,7 +53,8 @@ export class Art {
     normal.getNormalMatrix(mat)
     const b = c === lamp ? this.light : this.solid
     const offset = b.pos.length / 3
-    const { position, normal: nor, uv } = geo.attributes
+    const { position, normal: nor } = geo.attributes
+    const finish = this.finish + plankShift(this.parts++)
     if (c !== lamp) color.setHex(c)
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(mat)
@@ -70,7 +62,7 @@ export class Art {
       if (c !== lamp) {
         n.fromBufferAttribute(nor, i).applyNormalMatrix(normal)
         b.nor.push(n.x, n.y, n.z)
-        b.uv.push(uv.getX(i), uv.getY(i))
+        b.finish.push(finish)
         b.col.push(color.r, color.g, color.b)
       }
     }
@@ -126,14 +118,12 @@ export class Art {
   surface(c: number, cols: number, rows: number, point: (u: number, v: number) => Triple, reverse = false) {
     const geo = new T.BufferGeometry()
     const positions: number[] = [],
-      uvs: number[] = [],
       indices: number[] = []
     for (let j = 0; j <= rows; j++)
       for (let i = 0; i <= cols; i++) {
         const u = i / cols,
           f = j / rows
         positions.push(...point(u, f))
-        uvs.push(u, f)
         if (i === cols || j === rows) continue
         const a = j * (cols + 1) + i,
           b = a + 1,
@@ -143,14 +133,13 @@ export class Art {
         else indices.push(a, b, d, d, b, e)
       }
     geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
-    geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
     geo.setIndex(indices)
     geo.computeVertexNormals()
     this.add(geo, c)
   }
   build(parent: T.Object3D, cast = true) {
     for (const [b, m] of [
-      [this.solid, enamel],
+      [this.solid, partsMaterial],
       [this.light, bulb],
     ] as const) {
       if (b.pos.length === 0) continue
@@ -159,7 +148,7 @@ export class Art {
       if (b === this.solid) {
         geo.setAttribute('normal', new T.Float32BufferAttribute(b.nor, 3))
         geo.setAttribute('color', new T.Float32BufferAttribute(b.col, 3))
-        geo.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2))
+        geo.setAttribute('finish', new T.Float32BufferAttribute(b.finish, 1))
       }
       geo.setIndex(b.idx)
       const mesh = new T.Mesh(geo, m)

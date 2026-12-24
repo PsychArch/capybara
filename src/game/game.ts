@@ -1,6 +1,7 @@
 import { Admission } from '../admission/admission.ts'
 import { createGate } from '../admission/gate.ts'
 import { occlusion, shadow } from '../art/materials.ts'
+import { detail } from '../art/quality.ts'
 import { attractionCatalog } from '../attractions/catalog.ts'
 import { ParkAudio } from '../audio/parkAudio.ts'
 import { createCinemaVisit } from '../cinema/cinemaVisit.ts'
@@ -27,6 +28,7 @@ import { spawn } from '../world/places.ts'
 import { createActions } from './actions.ts'
 import { atCounter, createActivities } from './activities.ts'
 import { createControls } from './controls.ts'
+import { type Graphics, saveGraphics } from './graphics.ts'
 import { bindKeys } from './keys.ts'
 import { createOnFoot } from './onFoot.ts'
 import { Player } from './player.ts'
@@ -35,7 +37,10 @@ import { createRideSession } from './rideSession.ts'
 import { WalkingCamera } from './walkingCamera.ts'
 
 /** Build the park and connect its parts. Reports progress while it loads. */
-export async function createGame(loading: (percent: number, detail: string) => Promise<void>) {
+export async function createGame(
+  graphics: Graphics,
+  loading: (percent: number, detail: string) => Promise<void>,
+) {
   const canvas = get<HTMLCanvasElement>('game')
   const stick = createStick(get('stick'))
   const touching = trackTouch(stick.reset)
@@ -43,6 +48,8 @@ export async function createGame(loading: (percent: number, detail: string) => P
   const { scene, cam: camera, configure, render, renderer } = setup(canvas)
   const picked = await pickPlayer(renderer)
 
+  // Build the park with these settings, so that nothing is made twice.
+  configure(graphics)
   const clock = { t: 0 }
   const audio = new ParkAudio()
   const map = createMaps()
@@ -51,7 +58,7 @@ export async function createGame(loading: (percent: number, detail: string) => P
   p.set(spawn.x, 0, spawn.z)
 
   await loading(17, 'Planting the mandarin trees…')
-  const sky = horizon(scene)
+  const sky = horizon(renderer, scene)
   const world = park(scene)
   const admission = new Admission()
   const updateGate = createGate(scene)
@@ -151,8 +158,14 @@ export async function createGame(loading: (percent: number, detail: string) => P
     pause: (paused) => audio.setPaused(paused),
     drawMap: () => map.large(p, bearing()),
     resumeLabel: () => (cinema.watching ? 'Resume film' : rides.active ? 'Resume ride' : 'Back to the park'),
-    setQuality: configure,
+    setGraphics(next) {
+      configure(next)
+      saveGraphics(next)
+      // Resizing clears the canvas, and the park behind the menu is a preview.
+      draw()
+    },
   })
+  menu.graphics.show(graphics)
   const choosing = () => popcorn.menu.open || rides.choosing || cinema.choosing
   const press = bindKeys({
     player,
@@ -263,9 +276,9 @@ export async function createGame(loading: (percent: number, detail: string) => P
       return
     }
     const { t } = clock
-    water.render(t, menu.quality, p, motion.wet)
+    water.render(t, detail.level, p, motion.wet)
     world.draw(t)
-    sky(t, camera, menu.quality > 0 && !rides.sealed)
+    sky(t, camera, rides.sealed ? 0 : menu.graphics.current.reflections)
     map.small(p, bearing())
     render()
   }
@@ -274,7 +287,7 @@ export async function createGame(loading: (percent: number, detail: string) => P
     advance,
     draw,
     paused,
-    setQuality: menu.setQuality,
+    graphics: menu.graphics,
     /** Put the player anywhere, for the development test hooks. */
     teleport(x: number, z: number, yaw: number, pitch: number, zoom: number) {
       stopWatchingPopper()
@@ -294,7 +307,7 @@ export async function createGame(loading: (percent: number, detail: string) => P
       swimsuit: player.day.swimsuit,
       stage: player.day.stage,
       ...rides.inspect(),
-      quality: menu.quality,
+      graphics: menu.graphics.current,
       treat: player.treat === 'ice cream' ? player.treat : player.treat?.flavor,
       popcorn: world.popcorn.machine.phase,
       muted: mute.muted,

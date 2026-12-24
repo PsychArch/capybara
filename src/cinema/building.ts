@@ -18,9 +18,9 @@ export const createChair = fixture('Mandarin armchair', (k) => {
     k.cyl([side * 0.51, 0.55, 0.3], 0.05, 0.043, 0.28, brass)
     k.ellipse([side * 0.32, 1.29, -0.408], [0.11, 0.119, 0.062], p.brown)
   }
-  k.box([0, 0.906, -0.42], [1.08, 0.87, 0.16], p.toast, 0.16, [-0.12, 0, 0], 'grain')
+  k.box([0, 0.906, -0.42], [1.08, 0.87, 0.16], p.toast, 0.16, [-0.12, 0, 0], 'wood')
   k.box([0, 0.4, 0], [1.1, 0.15, 0.864], p.teal, 0.06)
-  k.box([0, 0.486, 0.05], [0.97, 0.105, 0.782], p.coral, 0.064, undefined, 'twill')
+  k.box([0, 0.486, 0.05], [0.97, 0.105, 0.782], p.coral, 0.064, undefined, 'cloth')
   k.ellipse([0, 0.963, -0.325], [0.244, 0.127, 0.044], p.brown)
   for (const side of [-1, 1]) {
     k.ellipse([side * 0.27, 1.084, -0.33], [0.04, 0.05, 0.028], p.cocoa)
@@ -50,7 +50,7 @@ export const createCinema = fixture('5D Cinema', (k) => {
   k.box([0, 1.66, 4.234], [4.184, 3.4, 0.21], '#211931', 0.1)
   for (let i = -7; i <= 7; i++)
     k.cyl([i * 0.247, 1.6, 4.368], 0.171, 0.129, 3.22, i % 2 ? velvet : '#d83547', undefined, 10)
-  k.box([0, 0.025, 5.058], [4.29, 0.05, 2.8], velvet, 0.02, undefined, 'twill')
+  k.box([0, 0.025, 5.058], [4.29, 0.05, 2.8], velvet, 0.02, undefined, 'cloth')
   for (const side of [-1, 1]) {
     for (const x of [2.48, 5.9]) {
       k.cyl([side * x, 1.906, 4.16], 0.228, 0.3, 3.81, p.coral)

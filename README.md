@@ -107,7 +107,16 @@ Touch the screen on a phone or iPad to show the on-screen controls. Press a key 
 
 ### Graphics quality
 
-High is the default. Balanced reduces shadow resolution and skips reflections and screen effects. Ultra increases the pixel budget, antialiasing samples and shadow resolution.
+Open **Pause → Graphics** to choose a preset. The park behind the menu changes right away, and your browser remembers the choice.
+
+| Preset | For | What it draws |
+| --- | --- | --- |
+| Light | Older phones and tablets | Plain paint and a tidy garden, without shadows |
+| Balanced | Saving battery | Textures, leafier trees, grass and simple shadows |
+| High | Most devices. This is the default | Raised textures, lake reflections, glowing lights and sharper shadows |
+| Ultra | A strong graphics card | The fullest garden and the clearest reflections, shadows and edges |
+
+**Fine-tune** sets textures, the garden, shadows, lake reflections, glow and sharpness one by one, and can show the frame rate. If the park runs slowly for a few seconds, it offers the next lighter preset once.
 
 ## Development
 
@@ -150,6 +159,8 @@ flowchart LR
 | A player character | Add an entry to `players` in `characters/look.ts`. It appears on the first screen. |
 | Clothes or an outfit | Combine garments, colors and hats in an `Outfit`. New garments go in `garments` in `characters/wardrobe.ts`, and new shapes in `cuts` in `characters/clothing.ts`. |
 | A hat | Add it to `hats` in `characters/hats.ts`, and to `guestHats` if visitors may wear it. |
+| A surface | Use `surfaced()` in `art/surface.ts` with a finish such as wood, stone or cloth. In `Kit`, name the finish when you add a part. In `Art`, wrap the parts in `made()`. New finishes go in `art/grain.ts`. |
+| A graphics setting | Add it to `choices` and `presets` in `game/graphics.ts`, then apply it in `configure()` in `game/renderer.ts`. |
 | A pose | Add it to `styles` in `characters/poses.ts`. |
 | A guest | Add a tour to `crowd/tours.ts`. Their number decides how they look. |
 | An activity on foot | Add it to `game/activities.ts`, which supplies both the prompt and the action. |

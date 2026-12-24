@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Art } from '../art/art.ts'
+import { surfaced } from '../art/surface.ts'
 import { typeLabel } from '../art/lettering.ts'
 import { capy, citrus } from '../art/motifs.ts'
 import { brass, coral, cream, gold, lamp, leaf, orange, pine, porcelain, teal } from '../art/palette.ts'
@@ -10,12 +11,11 @@ import { random } from '../core/random.ts'
 import { arches, bucketCycle, groveRadius, groves, island, loungers, orangeBucket, palms, river } from './geography.ts'
 
 function shore(scene: T.Scene) {
-  const material = new T.MeshStandardMaterial({ roughness: 0.65 })
   const time = { value: 0 },
     detail = { value: 1 }
   // One shadow-receiving surface covers the beach and pool. The pool is
   // opaque below the waterline so submerged feet never show through the deck.
-  material.onBeforeCompile = (shader) => {
+  const material = surfaced(new T.MeshStandardMaterial({ roughness: 0.65 }), 'sand', 1, (shader) => {
     shader.uniforms.time = time
     shader.uniforms.detail = detail
     shader.vertexShader =
@@ -38,8 +38,8 @@ function shore(scene: T.Scene) {
       float r=length(d);
       float shore=min((${1 + river.width}-r)*10.,length(vec2(p.x,abs(p.y)-${groves[1]}))-${groveRadius});
       vec2 uv=p*2.;
-      float grain=fract(sin(dot(floor(uv*24.),vec2(63.2,179.57)))*14474.);
-      vec3 sand=mix(vec3(.93,.6,.3),vec3(1.,.79,.49),.6+.12*sin(uv.y+sin(uv.x))+grain*.27);
+      float speck=fract(sin(dot(floor(uv*24.),vec2(63.2,179.57)))*14474.);
+      vec3 sand=mix(vec3(.93,.6,.3),vec3(1.,.79,.49),.6+.12*sin(uv.y+sin(uv.x))+speck*.27);
       vec3 water=mix(vec3(.22,.93,.77),vec3(.015,.53,.69),smoothstep(.2,2.4,shore));
       float drift=atan(d.y,d.x)-time*${tau / river.period};
       float band=smoothstep(.78,.94,r)*(1.-smoothstep(1.07,1.17,r));
@@ -52,7 +52,19 @@ function shore(scene: T.Scene) {
       float sparkle=sin(uv.x*4.+time*2.)*sin(uv.y*5.+time);
       water+=smoothstep(.93,1.,sparkle)*(.28+.57*detail);
       water+=band*.38*smoothstep(.86,1.,cos(35.*drift+sin(r*70.)))*smoothstep(.82,1.,sin(r*92.+sin(drift*10.)));
-      diffuseColor.rgb=mix(sand,water,smoothstep(-.04,.06,shore));
+      float wet=smoothstep(-.04,.06,shore);
+      // Sand near the water is damp.
+      diffuseColor.rgb=sand*(1.-.22*smoothstep(-1.1,0.,shore));
+    `,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `
+      diffuseColor.rgb=mix(diffuseColor.rgb,water,wet);
+      #if SURFACE > 1
+        slope*=1.-wet;
+      #endif
+      #include <normal_fragment_maps>
     `,
         )
         .replace(
@@ -62,7 +74,7 @@ function shore(scene: T.Scene) {
       roughnessFactor=shore>0.? .29 : .95;
     `,
         )
-  }
+  })
   const floor = new T.Mesh(new T.PlaneGeometry(island.right - island.left, island.halfLength * 2), material)
   floor.rotation.x = -pi / 2
   floor.position.set((island.left + island.right) / 2, 0, 0)
@@ -89,7 +101,10 @@ function landscaping(b: Art) {
       const a = i * 2.4,
         d = Math.sqrt(rng()) * r
       b.frame(x + sin(a) * d, 0, z + cos(a) * d, a, () => {
-        b.ell([0x208951, 0x7ebb40, 0xb6cf35, 0x409849][i % 4], 0, 0.26, 0, 0.41, 0.31 + rng() * 0.28, 0.45, 8)
+        const tall = 0.31 + rng() * 0.28
+        b.made('leaf', 0, () =>
+          b.ell([0x208951, 0x7ebb40, 0xb6cf35, 0x409849][i % 4], 0, 0.26, 0, 0.41, tall, 0.45, 8),
+        )
         if (i % 2 === 0) b.frame(0, 0.56, 0.26, 0, () => flower(b, [coral, cream, 0xff7492][i % 3]), 0.68)
       })
     }
@@ -99,7 +114,7 @@ function landscaping(b: Art) {
     const bend = rng() * 1.2 - 0.6
     for (let j = 0; j < 10; j++) {
       const at = (u: number): Triple => [x + bend * u * u, height * u, z]
-      b.rod(j % 2 ? 0xb87540 : 0xc78a4c, at(j / 10), at((j + 1) / 10), 0.225 - j * 0.008, 9)
+      b.made('bark', 1, () => b.rod(j % 2 ? 0xb87540 : 0xc78a4c, at(j / 10), at((j + 1) / 10), 0.225 - j * 0.008, 9))
     }
     for (let j = 0; j < 10; j++)
       b.frame(x + bend, height, z, (j * tau) / 10, () => {
@@ -116,17 +131,20 @@ function landscaping(b: Art) {
     foliage(x, z, 0.85)
   }
   for (const z of groves) {
-    b.ell(0x78bd46, 54, 0, z, 3.17, 0.55, 3.17, 24)
+    b.made('leaf', 0, () => b.ell(0x78bd46, 54, 0, z, 3.17, 0.55, 3.17, 24))
     foliage(54, z, 2.74)
     for (const sign of [-1, 1]) {
       b.frame(54 + sign * 1.62, 0, z + 1, sign, () => {
         b.rod(brass, [0, 0, 0], [0, 3.6, 0], 0.24, 10)
         for (let i = 0; i < 7; i++) {
           const a = (tau * i) / 7
-          b.ell([leaf, 0x248c55, 0x96c943][i % 3], 0.91 * cos(a), 3.59 + rng() * 0.86, 0.91 * sin(a), 1.08, 1.33, 1.13)
+          const y = 3.59 + rng() * 0.86
+          b.made('leaf', 0, () =>
+            b.ell([leaf, 0x248c55, 0x96c943][i % 3], 0.91 * cos(a), y, 0.91 * sin(a), 1.08, 1.33, 1.13),
+          )
           b.frame(1.69 * cos(a), 3 + rng() * 0.53, 1.69 * sin(a), -a, () => citrus(b), 0.65)
         }
-        b.ell(leaf, 0, 4.96, 0, 1.57, 1.25, 1.58)
+        b.made('leaf', 0, () => b.ell(leaf, 0, 4.96, 0, 1.57, 1.25, 1.58))
       })
     }
   }

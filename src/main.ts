@@ -1,8 +1,10 @@
 import './styles/index.css'
 import { clamp } from './core/math.ts'
 import { createGame, type Game } from './game/game.ts'
+import { loadGraphics, presets } from './game/graphics.ts'
 import { exposeParkTest } from './game/parkTest.ts'
 import { get } from './ui/dom.ts'
+import { createFrameRate } from './ui/frameRate.ts'
 
 /** Simulation steps are at most this long, so that nobody passes through a wall. */
 const longestStep = 1 / 45
@@ -19,8 +21,13 @@ async function loading(percent: number, detail: string) {
 
 function play(game: Game) {
   let last = performance.now()
+  const rate = createFrameRate(game.graphics)
+  document.addEventListener('visibilitychange', rate.rest)
   function animate(now: number) {
-    const elapsed = clamp((now - last) * 0.001, 0, 0.15)
+    const seconds = (now - last) * 0.001
+    const elapsed = clamp(seconds, 0, 0.15)
+    if (game.paused()) rate.rest()
+    else rate.count(seconds)
     last = now
     if (!game.paused()) {
       const steps = Math.ceil(elapsed / longestStep)
@@ -34,8 +41,8 @@ function play(game: Game) {
 
 async function start() {
   await Promise.all([document.fonts.load('700 36px Fredoka'), document.fonts.load('900 22px Nunito')])
-  const game = await createGame(loading)
-  game.setQuality(testing && location.search.includes('low') ? 0 : 1)
+  const graphics = testing ? presets[location.search.includes('low') ? 0 : 2].graphics : loadGraphics()
+  const game = await createGame(graphics, loading)
   await loading(92, 'Lighting up the park…')
   game.advance(1 / 60)
   game.draw()

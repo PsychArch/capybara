@@ -95,7 +95,7 @@ function buildStage(lamps: T.Material[]) {
       i % 2 ? '#e9b579' : '#e2a470',
       0,
       undefined,
-      'grain',
+      'wood',
     )
   for (const { x, z } of [practice, flying]) {
     k.cyl([x, 0.006, z], 1.42, 1.42, 0.012, x === flying.x ? rose : p.teal, undefined, 40)
@@ -107,7 +107,7 @@ function buildStage(lamps: T.Material[]) {
     [low.x, low.z, 7.4, p.teal],
     [high.x + 1, high.z, 22, violet],
   ] as const) {
-    k.box([x, 0.05, z], [width, 0.1, 4.74], color, 0.05, undefined, 'twill')
+    k.box([x, 0.05, z], [width, 0.1, 4.74], color, 0.05, undefined, 'cloth')
     for (const s of [-1, 1]) {
       k.box([x, 0.101, z + s * 2.16], [width - 0.32, 0.014, 0.05], p.butter)
       for (let j = 0; j < width - 0.6; j++)
