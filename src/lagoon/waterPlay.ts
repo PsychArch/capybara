@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Art } from '../art/art.ts'
+import { dimAtNight, season } from '../art/climate.ts'
 import { cream, leaf, orange } from '../art/palette.ts'
 import type { ParkAudio } from '../audio/parkAudio.ts'
 import { createGuest } from '../characters/capybara.ts'
@@ -8,7 +9,12 @@ import { distance, type Point } from '../core/geometry.ts'
 import { cos, pi, sin, tau } from '../core/math.ts'
 import { BirthdayTag } from '../dining/dining.ts'
 import { island, loungerSeat, orangeBucket, restingGuest, river, riverPoint, waterAt } from './geography.ts'
+import { frozen } from './ice.ts'
+import { createSkateMarks } from './skateMarks.ts'
 import { floatRing, lagoonArt } from './lagoonArt.ts'
+
+/** Seconds for a guest to skate around the lagoon. */
+const skatingLap = 24
 
 export function waterPlay(scene: T.Scene, audio: ParkAudio) {
   const tag = new BirthdayTag()
@@ -50,9 +56,20 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
     new T.MeshBasicMaterial({ color: 0xe1ffff, transparent: true, opacity: 0.64, depthWrite: false }),
     42,
   )
+  for (const { material } of [drops, wakes]) dimAtNight(material)
   drops.frustumCulled = wakes.frustumCulled = false
   scene.add(wakes, drops)
   const dummy = new T.Object3D()
+  const scratch = createSkateMarks(scene)
+  // The butterflies and the floating fruit come back when the ice melts.
+  season.follow((now) => {
+    const winter = now === 'winter'
+    for (const { body, ring } of guests) {
+      body.wear(winter ? 'skate' : 'park')
+      if (ring) ring.visible = !winter
+    }
+    slices.visible = wings.visible = wakes.visible = drops.visible = !winter
+  })
   const bursts: { x: number; z: number; start: number; size: number }[] = []
   function splash(p: Point, t: number, size = 1) {
     bursts.push({ x: p.x, z: p.z, start: t, size })
@@ -75,9 +92,11 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
     return friend.position.clone()
   }
   let prevBucket = 0
-  function tick(t: number, dt: number, cam: T.Vector3, p: T.Vector3, wet: boolean, floating: boolean) {
+  /** `inside` is whether the player is in the water or on the ice. */
+  function tick(t: number, dt: number, cam: T.Vector3, p: T.Vector3, inside: boolean, floating: boolean) {
+    const ice = frozen()
     const cycle = t % orangeBucket.period
-    if (distance(orangeBucket, p) < 21) {
+    if (!ice && distance(orangeBucket, p) < 21) {
       if (prevBucket < 19 && cycle >= 19) audio.effect('bell')
       if (prevBucket < 21.9 && cycle >= 21.9) splash({ x: orangeBucket.x, z: orangeBucket.z - 3 }, t, 2)
     }
@@ -85,7 +104,7 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
     tube.visible = floating
     tube.position.set(p.x, p.y - 0.035, p.z)
     tube.rotation.y = t * 0.4
-    const angle = (t * tau) / river.period
+    const angle = (t * tau) / (ice ? skatingLap : river.period)
     slices.rotation.y = -angle
     slices.position.y = 0.024 * sin(2 * t)
     for (const [i, g] of guests.entries()) {
@@ -93,7 +112,7 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
       const a = angle + (i * tau) / 9
       let yaw = Math.atan2(-river.rx * sin(a), river.rz * cos(a))
       let target = riverPoint(a, 1 + 0.058 * sin(3 * a + i))
-      const chasing = i < 2 && tag.active && !wet
+      const chasing = i < 2 && tag.active && !inside
       if (chasing) {
         target = tag.friend(i, t)
         yaw = cos(t * 0.81 + i * pi) > 0 ? pi / 2 : -pi / 2
@@ -105,10 +124,15 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
         const near = { x: p.x + (i ? 1.45 : -1.45), z: p.z + (i ? 0.6 : -0.6) }
         target = waterAt(near).depth > 0.6 ? near : { x: p.x, z: p.z }
         yaw = Math.atan2(p.x - target.x, p.z - target.z)
+      } else if (i < 2 && ice) {
+        // A pair circles in the middle.
+        const b = t * 1.15 + i * pi
+        target = { x: river.x + 1.7 * cos(b), z: river.z + 1.7 * sin(b) }
+        yaw = Math.atan2(-sin(b), cos(b))
       } else if (i < 2) {
         target = { x: 50 + i * 2.22 + 0.73 * sin(t + i), z: 1.6 + 0.84 * cos(t + i * 4) }
         yaw = i ? -pi / 2 : pi / 2
-      } else if (i === 9 || i === 10) {
+      } else if (!ice && (i === 9 || i === 10)) {
         target = { x: 52 + (i - 9) * 4, z: 14.9 + 0.28 * cos(t + i) }
         yaw = pi
       } else if (beach) {
@@ -117,9 +141,9 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
       }
       const wave = g.greeting > t
       const d = distance(p, target)
-      const channel = i >= 2 && i <= 8
-      const separation = (ring ? 1.04 : 0.51) + (floating ? 1.04 : 0.51)
-      if (d < separation && !beach && wet) {
+      const channel = i >= 2 && i <= (ice ? 10 : 8)
+      const separation = (ring && !ice ? 1.04 : 0.51) + (floating ? 1.04 : 0.51)
+      if (d < separation && !beach && inside) {
         const k = (separation - d) / (d || 1)
         target.x += (target.x - p.x) * k
         target.z += (target.z - p.z) * k
@@ -140,10 +164,9 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
       const bob = 0.038 * sin(t * 3.1 + i)
       const depth = waterAt(target).depth
       const swimHeight = -(i < 2 ? 0.46 : 0.7) * depth + bob
-      const y = beach ? loungerSeat(restingGuest).height : ring ? 0.18 + bob : swimHeight
+      const y = beach ? loungerSeat(restingGuest).height : ice ? 0 : ring ? 0.18 + bob : swimHeight
       position.set(target.x, y, target.z)
-      if (ring) {
-        ring.visible = true
+      if (ring && !ice) {
         ring.position.copy(position).y -= 0.035
         ring.rotation.y = 0.3 * t + i
       }
@@ -151,14 +174,17 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
       if (g.response && t >= g.response && t - dt < g.response) splash(position, t, 0.87)
       if (g.response && t >= g.response + 0.46) g.response = 0
       let pose: Pose = chasing ? 'run' : depth < 0.6 ? 'walk' : 'swim'
-      if (ring || beach) pose = wave ? 'sitWave' : i % 4 === 0 || beach ? 'sleep' : 'sit'
+      if (beach || (ring && !ice)) pose = wave ? 'sitWave' : i % 4 === 0 || (beach && !ice) ? 'sleep' : 'sit'
       else if (wave) pose = 'wave'
+      else if (ice && !chasing) pose = sin(t * 0.9 + i * 2) > 0.35 ? 'glide' : 'skate'
       else if (g.response && t >= g.response) pose = 'splash'
       body.update(t + i, dt, pose, cam.distanceTo(position))
     }
   }
-  function render(t: number, q: number, p: T.Vector3, wet: boolean) {
+  function render(t: number, q: number, p: T.Vector3, wet: boolean, skating: boolean) {
     draw(t, q)
+    scratch(t, p, skating)
+    if (frozen()) return
     let count = 0,
       wakeCount = 0
     function ripple(x: number, z: number, r: number) {

@@ -1,3 +1,4 @@
+import { night, type Season, season } from '../art/climate.ts'
 import { dot } from '../art/mapBrush.ts'
 import { attractionCatalog } from '../attractions/catalog.ts'
 import { entrance, pierHalfWidth, wheel } from '../attractions/places.ts'
@@ -6,7 +7,7 @@ import { cos, pi, sin, tau } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import { groves, island, orangeBucket, poolFence, river } from '../lagoon/geography.ts'
 import { cinema, fountain, popcornStand, shop } from '../world/places.ts'
-import { beds, trees } from '../world/scenery.ts'
+import { beds, lamps, trees } from '../world/scenery.ts'
 
 type Brush = CanvasRenderingContext2D
 
@@ -99,10 +100,19 @@ function paintGround(c: Brush) {
   c.restore()
 }
 
+/** Lawn, then the shadowed, middle and sunny leaves of a tree, and the color of its flowers or fruit. */
+const gardens: Record<Season, { lawn: string; leaves: [string, string, string]; fruit: string }> = {
+  spring: { lawn: '#9bd35c', leaves: ['#e07f9d', '#f5a6bd', '#ffd0dc'], fruit: '#fff3f6' },
+  summer: { lawn: '#8cc552', leaves: ['#4f9c43', '#6cb547', '#93cf57'], fruit: '#ff9416' },
+  autumn: { lawn: '#c3b04a', leaves: ['#c2521f', '#e2812b', '#f3b23f'], fruit: '#ff9416' },
+  winter: { lawn: '#eef5fa', leaves: ['#4d8a63', '#a9c9c0', '#ffffff'], fruit: '#ff9416' },
+}
+
 /** A flower bed with a stone curb. */
-function paintBed(c: Brush, x: number, z: number, r: number) {
+function paintBed(c: Brush, x: number, z: number, r: number, now: Season) {
   dot(c, x, z + 0.4, r + 0.1, '#a8713f66')
-  dot(c, x, z, r, '#8cc552', '#efb378', 0.6)
+  dot(c, x, z, r, gardens[now].lawn, '#efb378', 0.6)
+  if (now === 'winter') return
   const petals = ['#ff714d', '#fff8cc', '#fca4b2', '#ffc31d', '#b989fc']
   const n = Math.round(r * 5)
   for (let i = 0; i < n; i++) {
@@ -111,20 +121,21 @@ function paintBed(c: Brush, x: number, z: number, r: number) {
   }
 }
 
-function paintTree(c: Brush, x: number, z: number, size: number) {
+function paintTree(c: Brush, x: number, z: number, size: number, now: Season) {
+  const { leaves, fruit } = gardens[now]
   dot(c, x + 0.4, z + 0.8, 2.3 * size, '#47682f55')
   for (let i = 0; i < 7; i++) {
     const a = (i * tau) / 7
-    dot(c, x + cos(a) * 1.25 * size, z + sin(a) * 1.25 * size, 1.15 * size, '#4f9c43')
+    dot(c, x + cos(a) * 1.25 * size, z + sin(a) * 1.25 * size, 1.15 * size, leaves[0])
   }
-  dot(c, x, z, 1.7 * size, '#6cb547')
-  dot(c, x - 0.5, z - 0.6, 1.05 * size, '#93cf57')
+  dot(c, x, z, 1.7 * size, leaves[1])
+  dot(c, x - 0.5, z - 0.6, 1.05 * size, leaves[2])
   for (const [dx, dz] of [
     [0.9, 0.5],
     [-1.1, 0.8],
     [0.4, -1.2],
   ])
-    dot(c, x + dx * size, z + dz * size, 0.32, '#ff9416')
+    dot(c, x + dx * size, z + dz * size, 0.32, fruit)
 }
 
 /** The name of a place on a paper tag. */
@@ -166,10 +177,10 @@ function paintCompass(c: Brush, x: number, y: number, r: number) {
   }
 }
 
-function paintLagoon(c: Brush) {
+function paintLagoon(c: Brush, now: Season) {
   c.beginPath()
   c.ellipse(river.x, river.z, river.rx * (1 + river.width), river.rz * (1 + river.width), 0, 0, tau)
-  c.fillStyle = '#31c3cd'
+  c.fillStyle = now === 'winter' ? '#d3ecf7' : '#31c3cd'
   c.fill()
   c.strokeStyle = '#fff5ce'
   c.lineWidth = 0.54
@@ -228,7 +239,24 @@ const entrances: Point[] = [
   entrance(cinema),
 ]
 
-function paintPark() {
+/** Dim the map, and light the lamps. */
+function paintNight(c: Brush) {
+  c.save()
+  c.globalCompositeOperation = 'multiply'
+  c.fillStyle = '#7f8cd0'
+  c.fillRect(-56, -56, 158, 116)
+  c.globalCompositeOperation = 'screen'
+  for (const [x, z] of lamps) {
+    const pool = c.createRadialGradient(x, z, 0, x, z, 6)
+    pool.addColorStop(0, '#ffc46b99')
+    pool.addColorStop(1, '#ffc46b00')
+    c.fillStyle = pool
+    c.fillRect(x - 6, z - 6, 12, 12)
+  }
+  c.restore()
+}
+
+function paintPark(now: Season, dark: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = art.width
   canvas.height = art.height
@@ -237,10 +265,11 @@ function paintPark() {
   c.scale(art.scale, art.scale)
   paintWater(c)
   paintGround(c)
-  paintLagoon(c)
-  for (const [x, z, r] of beds) paintBed(c, x, z, r)
-  for (const [x, z, size] of trees) paintTree(c, x, z, size)
+  paintLagoon(c, now)
+  for (const [x, z, r] of beds) paintBed(c, x, z, r, now)
+  for (const [x, z, size] of trees) paintTree(c, x, z, size, now)
   dot(c, fountain.x, fountain.z, 4, '#4ecac7', '#fff5ce')
+  if (dark) paintNight(c)
   for (const { place, icon } of icons) {
     c.save()
     c.translate(place.x, place.z)
@@ -275,7 +304,16 @@ export function createMaps() {
   const brush = (selector: string) => document.querySelector<HTMLCanvasElement>(selector)!.getContext('2d')!
   const small = brush('#map canvas'),
     large = brush('#parkmap canvas')
-  const park = paintPark()
+  let park: HTMLCanvasElement | undefined,
+    painted = ''
+  /** The park as it looks now. It is painted again only when the season or the light changes. */
+  function current() {
+    const dark = night.level > 0.5
+    const look = season.level + dark
+    if (!park || look !== painted) park = paintPark(season.level, dark)
+    painted = look
+    return park
+  }
   return {
     small(p: Point, yaw: number) {
       const size = small.canvas.width,
@@ -284,7 +322,7 @@ export function createMaps() {
         z = Math.min(12, Math.max(4.6, p.z - 16))
       const left = 120 + x * art.scale,
         top = 120 + z * art.scale
-      small.drawImage(park, left, top, span * art.scale, span * art.scale, 0, 0, size, size)
+      small.drawImage(current(), left, top, span * art.scale, span * art.scale, 0, 0, size, size)
       const dx = ((p.x - x) * size) / span,
         dz = ((p.z - z) * size) / span
       // Keep the arrow inside the round frame.
@@ -299,7 +337,7 @@ export function createMaps() {
       const pixels = art.scale / scale
       const left = art.center - mapX(0) * pixels,
         top = art.center - mapY(0) * pixels
-      large.drawImage(park, left, top, width * pixels, height * pixels, 0, 0, width, height)
+      large.drawImage(current(), left, top, width * pixels, height * pixels, 0, 0, width, height)
       large.lineJoin = 'round'
       large.textAlign = 'center'
       large.font = '900 16px Nunito'

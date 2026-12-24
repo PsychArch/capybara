@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { night, season } from '../art/climate.ts'
 import { detail } from '../art/quality.ts'
 import { bumpers, pierHalfWidth, trapezeDeck, wheel } from '../attractions/places.ts'
 import { sin, tau } from '../core/math.ts'
@@ -71,6 +72,8 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
         textureMatrix: { value: null },
         tDiffuse: { value: null },
         time: { value: 0 },
+        night: { value: 0 },
+        chill: { value: 0 },
         mirrored: { value: 0 },
         ripples: { value: null },
         sun: { value: sun.clone().normalize() },
@@ -87,7 +90,7 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
       fragmentShader: `
     varying vec4 ref;
     varying vec3 v;
-    uniform float time,mirrored;
+    uniform float time,mirrored,night,chill;
     uniform sampler2D tDiffuse,ripples;
     uniform vec3 sun;
     float box(vec2 p, vec4 b){
@@ -102,12 +105,13 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
     vec2 slope(vec2 uv){ return texture2D(ripples,uv).rg-.502; }
     void main(){
       vec2 p=v.xz;
+      vec3 dim=mix(mix(vec3(1.),vec3(1.15,.72,.92),chill),vec3(.1,.13,.27),night);
       #if RICH == 0
         float a=sin(p.x*4.+sin(p.y*14.+time)*.65+time*1.4)*sin(p.y*9.+time*.8);
         float k=sin(p.y*22.-time*2.1+sin(p.x*8.+time)*2.);
-        vec3 col=mix(vec3(.02,.51,.54),vec3(.27,.71,.8),.54+.14*a+.09*k);
+        vec3 col=mix(vec3(.02,.51,.54),vec3(.27,.71,.8),.54+.14*a+.09*k)*dim;
         if(mirrored>.5) col=mix(col,texture2D(tDiffuse,ref.xy/ref.w+vec2(a,k)*.007).rgb,.55);
-        col+=smoothstep(.85,1.,a*k)*.75;
+        col+=smoothstep(.85,1.,a*k)*.75*dim;
       #else
         vec3 eye=cameraPosition-v;
         float away=length(eye);
@@ -121,19 +125,19 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
         float d=shore(p);
         float swell=.5+.5*dot(wave,vec2(1.4,-1.1));
         vec3 col=mix(vec3(.1,.68,.64),vec3(.012,.33,.45),smoothstep(0.,13.,d+wave.x*3.));
-        col=mix(col,vec3(.16,.72,.72),clamp(swell*.42-.06,0.,.4));
+        col=mix(col,vec3(.16,.72,.72),clamp(swell*.42-.06,0.,.4))*dim;
         vec3 bounce=reflect(-eye,n);
-        vec3 mirror=mix(vec3(.36,.7,.72),vec3(.2,.6,.85),smoothstep(.0,.6,bounce.y));
+        vec3 mirror=mix(vec3(.36,.7,.72),vec3(.2,.6,.85),smoothstep(.0,.6,bounce.y))*dim;
         if(mirrored>.5) mirror=texture2D(tDiffuse,ref.xy/ref.w+wave*.075).rgb;
         float glancing=.1+.72*pow(1.-max(0.,dot(eye,n)),2.6);
         col=mix(col,mirror,glancing);
         float glint=max(0.,dot(bounce,sun));
-        col+=vec3(1.6,1.35,.95)*(pow(glint,420.)*2.4+pow(glint,36.)*.1);
+        col+=mix(vec3(1.6,1.35,.95),vec3(.5,.62,.85),night)*(pow(glint,420.)*2.4+pow(glint,36.)*.1);
         // Two lines of foam wash in and out along the walls.
         float edge=d+wave.x*1.1+wave.y*.8;
         float wash=.34+.12*sin(time*.9+p.x*.35+p.y*.28);
         float foam=1.-smoothstep(.05,.16,edge)+.6*(1.-smoothstep(.02,.1,abs(edge-wash-.2)));
-        col=mix(col,vec3(.93,1.,.97),clamp(foam,0.,1.)*.62);
+        col=mix(col,vec3(.93,1.,.97)*mix(vec3(1.),vec3(.2,.27,.42),night),clamp(foam,0.,1.)*.62);
       #endif
       gl_FragColor=vec4(col,1.);
       #include <tonemapping_fragment>
@@ -152,6 +156,9 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
     material.needsUpdate = true
     if (level) u.ripples.value ??= ripples()
   })
+  night.follow((dark) => (u.night.value = dark))
+  // Winter water is a deeper, grayer blue.
+  season.follow((now) => (u.chill.value = now === 'winter' ? 1 : 0))
   lake.rotation.x = -Math.PI / 2
   lake.position.y = -0.62
   scene.add(lake)

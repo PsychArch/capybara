@@ -25,9 +25,13 @@ Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu L
 
 Use the gap in the low pool fence facing the bridge to swim or return to shore. Press **E** to float in an orange-slice tube or get out. Follow the fruit into the lazy river for a 50-second lap. Listen for the bell by the giant orange on the north bend. Press **Space** to splash nearby swimmers.
 
+In winter the lagoon freezes. The cubbies hand out skating gear instead: a beanie, scarf, mittens, knee pads and skates. No shower or towel is needed. Skates are quick and keep gliding after you let go, and **Space** does a twirl. Ordinary shoes only shuffle on the ice.
+
+![Capybaras in beanies and skates on the frozen lagoon](screenshots/frozen-lagoon.jpg)
+
 ![A capybara at Yuzu Lagoon with the citrus groves and Glow Grove waterslide](screenshots/yuzu-lagoon.jpg)
 
-At the far side of the lagoon, press **E** by the **Glow Grove** tower. The lift takes you to an enclosed slide with glowing citrus windows. The view switches to the rider camera as you enter the tunnel. Press **C** to switch views or **Esc** to return to the tower. Finish the ride to splash down in the lagoon. The south beach has loungers for a rest.
+At the far side of the lagoon, press **E** by the **Glow Grove** tower. The lift takes you to an enclosed slide with glowing citrus windows. The view switches to the rider camera as you enter the tunnel. Press **C** to switch views or **Esc** to return to the tower. Finish the ride to splash down in the lagoon, or to slide out onto the ice in winter. The south beach has loungers for a rest.
 
 Inside the park, follow the promenade south of the 5D Cinema past Capy Bumpers to **Flying Capybara**. Press **E** on the teal circle to try the low practice swing, or walk east to the red circle and press **E** to climb the ladder. The trapeze swings and releases you automatically. Press **C** for the rider's view.
 
@@ -72,9 +76,9 @@ Follow the promenade past the carousel and creamery to the bridge. The wheel boa
 
 | Control | Action |
 | --- | --- |
-| WASD or arrow keys | Walk or swim relative to the camera |
+| WASD or arrow keys | Walk, swim or skate relative to the camera |
 | Shift | Hold to run or paddle faster |
-| Space | Jump on land or splash in water |
+| Space | Jump on land, splash in water or twirl on the ice |
 | Drag the mouse | Look around |
 | Scroll | Zoom the external camera |
 | E | Interact on land or toggle a tube in water |
@@ -93,17 +97,32 @@ Touch the screen on a phone or iPad to show the on-screen controls. Press a key 
 
 | Touch | Action |
 | --- | --- |
-| Stick | Walk, swim or drive a bumper car |
+| Stick | Walk, swim, skate or drive a bumper car |
 | Stick pushed to its edge | Run or paddle faster |
 | Drag the park | Look around |
 | Pinch | Zoom |
 | Orange buttons | Board, sit, interact, change camera or leave a ride |
-| **Jump** or **Splash** | Jump on land or splash in water |
+| **Jump**, **Splash** or **Twirl** | Jump on land, splash in water or twirl on the ice |
 | **Wave** | Wave at nearby capybaras |
 | Tap the park | Eat your ice cream or popcorn |
 | Tap a film | Show the pause and lobby buttons |
 | Tap the small map | Open the park map |
 | Pause button | Touch guide and graphics settings |
+
+### Day, night and the seasons
+
+The park follows your device's clock and the northern hemisphere's calendar. Lamps come on after sunset, which comes earlier in winter than in summer.
+
+![The promenade under the stars, with snow on the trees and the lamps lit](screenshots/winter-night.jpg)
+
+| Season | Months | What changes |
+| --- | --- | --- |
+| Spring | March to May | Pink blossom and drifting petals |
+| Summer | June to August | Green trees full of mandarins |
+| Autumn | September to November | Red and gold trees and falling leaves |
+| Winter | December to February | Snow, and skating on the frozen lagoon |
+
+Open **Pause → Day & season** to choose your own time of day or season, or **Auto** to follow the clock again. Your browser remembers the choice. The menus and the park map change to match.
 
 ### Graphics quality
 
@@ -161,6 +180,9 @@ flowchart LR
 | A hat | Add it to `hats` in `characters/hats.ts`, and to `guestHats` if visitors may wear it. |
 | A surface | Use `surfaced()` in `art/surface.ts` with a finish such as wood, stone or cloth. In `Kit`, name the finish when you add a part. In `Art`, wrap the parts in `made()`. New finishes go in `art/grain.ts`. |
 | A graphics setting | Add it to `choices` and `presets` in `game/graphics.ts`, then apply it in `configure()` in `game/renderer.ts`. |
+| Something green | Use the `leaf` finish, and `seasonalLeaf` in `art/climate.ts` recolors it for each season. |
+| Anything else that changes with the light or season | Follow `night` or `season` in `art/climate.ts`. |
+| A lamp | Add its pool of light to `pools` in `world/lampLight.ts`. Any number of them costs the same. |
 | A pose | Add it to `styles` in `characters/poses.ts`. |
 | A guest | Add a tour to `crowd/tours.ts`. Their number decides how they look. |
 | An activity on foot | Add it to `game/activities.ts`, which supplies both the prompt and the action. |
@@ -178,4 +200,4 @@ Before the first deployment, restrict the GitHub `production` environment to the
 
 A failed live check can occur after publication. For rollback, select the last known good version by commit SHA in the Cloudflare **capybara** Worker's deployment history and roll back to it. Revert the faulty change on `main` before the next deployment.
 
-For deterministic development screenshots, open the dev server with `?qa` or `?qa=low`. In the browser console, `parkTest.step(1)` advances one simulated second and draws a frame. `parkTest.go(x,z,yaw,pitch,distance)` places the player for the next frame. The production build excludes these controls.
+For deterministic development screenshots, open the dev server with `?qa` or `?qa=low`. In the browser console, `parkTest.step(1)` advances one simulated second and draws a frame. `parkTest.go(x,z,yaw,pitch,distance)` places the player for the next frame. Tests see a summer's day unless the address adds `&light=night`, `&season=winter`, or `auto` for either with `&now=2026-12-24T21:00`. The production build excludes these controls.

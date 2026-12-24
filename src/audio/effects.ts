@@ -56,6 +56,13 @@ const sounds = {
       noise(b, 61, 0.32, 0.31)
     },
   },
+  skate: {
+    seconds: 0.42,
+    render: (b) => {
+      noise(b, 271, 0.4, 0.17)
+      note(b, 0, 1900, 2700, 0.3, 0.02, 0.08, 1.4)
+    },
+  },
   eat: {
     seconds: 0.61,
     render: (b) => {

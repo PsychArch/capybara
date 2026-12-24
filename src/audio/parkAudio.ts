@@ -1,11 +1,12 @@
 import { type FilmId, films } from '../cinema/screenings.ts'
+import { frozen } from '../lagoon/ice.ts'
 import { type Ambience, ambience } from './ambience.ts'
 import { type Effect, effects, rolling } from './effects.ts'
 import { filmScore } from './filmScore.ts'
 import { march } from './music.ts'
 import { type Clip, sr } from './synth.ts'
 
-type Voice = Pick<Ambience, 'point' | 'radius' | 'volume'> & { gain: GainNode; pan: StereoPannerNode }
+type Voice = Pick<Ambience, 'point' | 'radius' | 'volume' | 'thaws'> & { gain: GainNode; pan: StereoPannerNode }
 
 /**
  * Plays the park. Phrases are rendered to mono buffers once. The audio thread can then
@@ -67,7 +68,7 @@ export class ParkAudio {
     fill(buffer.getChannelData(0))
     return buffer
   }
-  private loop({ point, radius, volume, seconds, render }: Ambience) {
+  private loop({ point, radius, volume, seconds, render, thaws }: Ambience) {
     const c = this.ctx!
     const source = c.createBufferSource(),
       pan = c.createStereoPanner(),
@@ -77,7 +78,7 @@ export class ParkAudio {
     source.loop = true
     source.connect(pan).connect(gain).connect(this.master!)
     source.start()
-    this.voices.push({ point, radius, volume, gain, pan })
+    this.voices.push({ point, radius, volume, thaws, gain, pan })
   }
   private build() {
     this.trapezeTune = this.render(6.4, march)
@@ -185,7 +186,7 @@ export class ParkAudio {
           dist = Math.hypot(dx, dz)
         const pan = (0.82 * (dx * rightX + dz * rightZ)) / Math.max(dist, 3)
         v.pan.pan.setTargetAtTime(pan, c.currentTime, 0.09)
-        v.gain.gain.setTargetAtTime(v.volume / (1 + (dist / v.radius) ** 2), c.currentTime, 0.12)
+        v.gain.gain.setTargetAtTime((v.thaws && frozen() ? 0 : v.volume) / (1 + (dist / v.radius) ** 2), c.currentTime, 0.12)
       }
     }
     if (locomotion !== 'walk' && locomotion !== 'run') this.nextStep = timeSeconds

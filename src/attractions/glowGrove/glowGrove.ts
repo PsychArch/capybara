@@ -4,6 +4,7 @@ import { typeLabel } from '../../art/lettering.ts'
 import { capy, citrus } from '../../art/motifs.ts'
 import { cream, gold, lamp, leaf, mint, pine, teal } from '../../art/palette.ts'
 import { clamp, cos, pi, sin, smooth, tau } from '../../core/math.ts'
+import { frozen } from '../../lagoon/ice.ts'
 import { island, landing, supports } from '../../lagoon/geography.ts'
 import {
   type Attraction,
@@ -194,6 +195,8 @@ export function createGlowGrove(scene: T.Scene) {
         time += dt
         const pose = slidePose(time)
         mount.position.copy(pose.position)
+        // The ride ends on top of the ice in winter.
+        if (frozen()) mount.position.y = Math.max(0, mount.position.y)
         mount.quaternion.copy(pose.rotation)
         if (time >= slideDuration) time = -1
       }

@@ -22,6 +22,8 @@ export function createPrompt(press: (code: string) => void) {
       }
       const prompt = touchPrompt(text)
       element.replaceChildren()
+      // A twirl alone needs no line, since it has its own button.
+      element.hidden = !prompt.text && !prompt.actions.length
       if (prompt.text) append(element, 'span', '', prompt.text)
       for (const { code, label } of prompt.actions) append(element, 'button', '', label).onclick = () => press(code)
       return true

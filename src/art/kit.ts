@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Triple } from '../core/geometry.ts'
+import { lampLit, night } from './climate.ts'
 import type { Finish } from './grain.ts'
 import { type Axis, finishCode, partsMaterial, plankShift } from './surface.ts'
 
@@ -40,12 +41,14 @@ export function painting(w: number, h: number, draw: (ctx: CanvasRenderingContex
 }
 
 export function print(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
-  return new T.MeshStandardMaterial({
+  const material = new T.MeshStandardMaterial({
     map: painting(w, h, draw),
     roughness: 0.64,
     alphaTest: 0.45,
     side: T.FrontSide,
   })
+  material.onBeforeCompile = lampLit
+  return material
 }
 
 export const brass = new T.MeshStandardMaterial({ color: palette.gold, metalness: 0.47, roughness: 0.29 })
@@ -55,6 +58,8 @@ export const bulb = new T.MeshStandardMaterial({
   emissiveIntensity: 0.8,
   roughness: 0.33,
 })
+brass.onBeforeCompile = lampLit
+night.follow((dark) => (bulb.emissiveIntensity = 0.8 + 1.7 * dark))
 export const windowGlass = new T.MeshStandardMaterial({
   color: '#a0f1ed',
   roughness: 0.17,

@@ -94,7 +94,8 @@
       <section id="settings">
         <h1>Park break</h1>
         <div id="tabs" class="segments">
-          <button data-panel="help-panel">Controls</button><button data-panel="graphics-panel">Graphics</button>
+          <button data-panel="help-panel">Controls</button><button data-panel="surroundings-panel">Day &amp; season</button
+          ><button data-panel="graphics-panel">Graphics</button>
         </div>
         <div id="help-panel">
           <div id="controls">
@@ -125,6 +126,13 @@
             <div><b>Tap a film</b> Pause or leave</div>
             <div><b>Tap the little map</b> Park map</div>
           </div>
+        </div>
+        <div id="surroundings-panel" hidden>
+          <h2 id="light-title">Time of day</h2>
+          <div id="light-choices" class="cards" role="group" aria-labelledby="light-title"></div>
+          <h2 id="season-title">Season</h2>
+          <div id="season-choices" class="cards" role="group" aria-labelledby="season-title"></div>
+          <p id="surroundings-hint" role="status"></p>
         </div>
         <div id="graphics-panel" hidden>
           <div id="quality"></div>

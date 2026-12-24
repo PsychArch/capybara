@@ -1,5 +1,6 @@
 import type * as T from 'three'
 import type { ParkAudio } from '../audio/parkAudio.ts'
+import { jumpDuration } from '../characters/poses.ts'
 import { heading } from '../core/math.ts'
 import type { createCrowd } from '../crowd/crowd.ts'
 import type { Restaurant } from '../dining/restaurant.ts'
@@ -46,6 +47,7 @@ export function createActions(game: {
       }
       player.stand()
       if (!motion.jump()) return
+      if (player.skating) player.start('twirl', jumpDuration)
       player.stop('wave')
       audio.effect('jump')
     },

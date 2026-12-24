@@ -114,7 +114,25 @@ export function changingRoom(scene: T.Group) {
   b.build(towel)
   scene.add(towel)
   spray.visible = towel.visible = false
+  // In winter a pair of skates hangs from every hook, ready to borrow.
+  const skates = new T.Group()
+  for (const side of [-1, 1])
+    b.frame(front - 0.34, 0, z + side * 2.5 * bay, pi / 2, () => {
+      for (const [i, x] of [-0.4, 0, 0.4].entries())
+        for (const foot of [-1, 1])
+          b.frame(x + foot * 0.075, 1.2 - (foot > 0 ? 0.05 : 0), -0.1, 0, () => {
+            const color = [cream, coral, teal][i]
+            b.rod(cream, [0, 0.22, 0], [-foot * 0.075, 0.38, -0.08], 0.008)
+            b.block(color, 0, 0.12, -0.05, 0.11, 0.22, 0.13)
+            b.ell(color, 0, 0.03, 0.03, 0.062, 0.062, 0.14)
+            for (const at of [-0.06, 0.09]) b.block(brass, 0, -0.055, at, 0.02, 0.07, 0.03)
+            b.block(0xdfe9f2, 0, -0.1, 0.02, 0.016, 0.035, 0.31)
+          })
+    })
+  b.build(skates)
+  scene.add(skates)
   return {
+    skates,
     curtain(center: number, open: number) {
       curtains.get(center)!.scale.z = 1 - 0.92 * open
     },

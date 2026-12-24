@@ -145,7 +145,7 @@ for (const girl of [false, true]) {
     }
     const door = { x, z: cubbies[girl ? 2 : 1] }
     assert.equal(day.interaction(shower)?.action, undefined)
-    day.change(true)
+    day.change('swim')
     assert.equal(day.interaction(shower)?.action, 'shower')
     day.finishWash('shower')
     assert.equal(day.interaction(bench)?.action, undefined)
@@ -158,7 +158,7 @@ for (const girl of [false, true]) {
     assert.equal(day.interaction(bench)?.action, 'dry')
     day.finishWash('dry')
     assert.equal(day.interaction(door)?.action, 'change')
-    day.change(false)
+    day.change('park')
     day.swim()
     assert.equal(day.swimsuit, false)
   })
@@ -168,7 +168,7 @@ test('diagonal movement after rinsing stays dry all the way to the girls’ wing
   const motion = new Movement()
   const p = new Vector3(shower.x, 0, shower.z)
   const day = new SwimDay(true)
-  day.change(true)
+  day.change('swim')
   day.swim()
   day.finishWash('shower')
   function walk(x: number, z: number, done: () => boolean) {

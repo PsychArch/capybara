@@ -66,12 +66,20 @@
   border-radius: 18px;
 }
 #cover {
+  --sky: #6fcdf0;
+  --horizon: #fdf1c6;
+  --sun: #fffbe8;
+  --sunshine: #fff3c4aa;
+  --rays: #ffffff38;
+  --hill: #7fc05a;
+  --hill-2: #93cf63;
+  --hill-3: #b9df83;
   z-index: 0;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 42%, #fffbe8 0 12%, #fff3c4aa 26%, transparent 46%),
-    repeating-conic-gradient(from 3deg at 50% 42%, #ffffff38 0 9deg, transparent 0 18deg),
-    linear-gradient(#6fcdf0, #fdf1c6 88%);
+    radial-gradient(circle at 50% 42%, var(--sun) 0 12%, var(--sunshine) 26%, transparent 46%),
+    repeating-conic-gradient(from 3deg at 50% 42%, var(--rays) 0 9deg, transparent 0 18deg),
+    linear-gradient(var(--sky), var(--horizon) 88%);
 }
 #cover::before,
 #cover::after {
@@ -93,7 +101,7 @@
   z-index: -1;
   height: 24vh;
   background:
-    radial-gradient(60% 130% at 14% 118%, #7fc05a 99%, transparent),
-    radial-gradient(70% 120% at 88% 122%, #93cf63 99%, transparent),
-    radial-gradient(90% 100% at 50% 104%, #b9df83 99%, transparent);
+    radial-gradient(60% 130% at 14% 118%, var(--hill) 99%, transparent),
+    radial-gradient(70% 120% at 88% 122%, var(--hill-2) 99%, transparent),
+    radial-gradient(90% 100% at 50% 104%, var(--hill-3) 99%, transparent);
 }

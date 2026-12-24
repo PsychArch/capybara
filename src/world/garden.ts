@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { season } from '../art/climate.ts'
 import { breeze, canopyMaterial, growGrass, scatterLeaves, Sprigs } from '../art/foliage.ts'
 import { lawnMaterial } from '../art/ground.ts'
 import { Batch } from '../art/materials.ts'
@@ -9,7 +10,7 @@ import { beds, trees } from './scenery.ts'
 const flowers = [0xff714d, 0xff4c61, 0xffc31d, 0xfff8cc, 0xfca4b2, 0xb989fc]
 
 /** Parts that share a material, so that the whole garden takes a few draw calls. */
-type Beds = { garden: Batch; curbs: Batch; trunks: Batch; leaves: Batch; blossom: Batch; canopy: Batch; sprigs: Sprigs }
+type Beds = { garden: Batch; fruit: Batch; curbs: Batch; trunks: Batch; leaves: Batch; blossom: Batch; canopy: Batch; sprigs: Sprigs }
 type Shade = (x: number, z: number, w: number, d: number) => void
 
 function plantBeds(scene: T.Scene, { curbs, leaves, blossom, sprigs }: Beds, shade: Shade, rng: () => number) {
@@ -67,7 +68,7 @@ function plantBeds(scene: T.Scene, { curbs, leaves, blossom, sprigs }: Beds, sha
   }
 }
 
-function plantTrees({ garden, trunks, canopy, leaves, sprigs }: Beds, shade: Shade, rng: () => number) {
+function plantTrees({ fruit, trunks, canopy, leaves, sprigs }: Beds, shade: Shade, rng: () => number) {
   for (const [x, z, s] of trees) {
     trunks.add('pole', 0xa0633a, x, 1.8 * s, z, s * 0.398, 3.6 * s, 0.37 * s)
     // Roots spread into the lawn.
@@ -95,7 +96,7 @@ function plantTrees({ garden, trunks, canopy, leaves, sprigs }: Beds, shade: Sha
         const cx = px + (1.52 * s * d + 0.39) * sin(u),
           cy = py + 1.32 * s * v - 0.24,
           cz = pz + (1.54 * s * d + 0.39) * cos(u)
-        garden.add('ball', j % 3 ? 0xff9416 : 0xffbd16, cx, cy, cz, 0.204, 0.188, 0.204)
+        fruit.add('ball', j % 3 ? 0xff9416 : 0xffbd16, cx, cy, cz, 0.204, 0.188, 0.204)
         leaves.add('bud', 0x26824e, cx + 0.12, cy + 0.185, cz, 0.19, 0.045, 0.092, 0, 0, 0.5)
       }
     }
@@ -124,6 +125,7 @@ function plantBorders({ canopy, sprigs }: Beds, rng: () => number) {
 export function createGarden(scene: T.Scene, shade: Shade, rng: () => number, extras: (garden: Batch) => void) {
   const parts: Beds = {
     garden: new Batch(),
+    fruit: new Batch(),
     curbs: new Batch(),
     trunks: new Batch(),
     leaves: new Batch(),
@@ -137,11 +139,20 @@ export function createGarden(scene: T.Scene, shade: Shade, rng: () => number, ex
   extras(parts.garden)
   const foliage = canopyMaterial()
   parts.garden.build(scene, true)
+  const fruit = new T.Group(),
+    flowers = new T.Group()
+  scene.add(fruit, flowers)
+  parts.fruit.build(fruit, true)
   parts.curbs.build(scene, true, surfaced(new T.MeshStandardMaterial({ roughness: 0.86 }), 'stone', 0.6))
   parts.trunks.build(scene, true, surfaced(new T.MeshStandardMaterial({ roughness: 0.95 }), 'bark'))
   parts.canopy.build(scene, true, foliage)
   parts.leaves.build(scene, false, foliage)
-  parts.blossom.build(scene, false, foliage)
+  parts.blossom.build(flowers, false, foliage)
+  season.follow((now) => {
+    // The trees blossom before they bear fruit, and the flower beds sleep under the snow.
+    fruit.visible = now !== 'spring'
+    flowers.visible = now !== 'winter'
+  })
   parts.sprigs.build(scene)
   growGrass(
     scene,

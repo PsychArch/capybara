@@ -1,10 +1,12 @@
 import { backpack } from './backpack.ts'
 import { daisy } from './daisy.ts'
 import type { Coat } from './look.ts'
-import { Cloth, Fur, Leather, Shiny } from './material.ts'
+import { Cloth, Fur, Leather, Shiny, Waffle } from './material.ts'
 import type { Sculpt } from './sculpt.ts'
 import { Ankle, Arm, Body, Elbow, Knee, Leg } from './skeleton.ts'
-import { Cream, Espresso, Golden, type Outfit } from './wardrobe.ts'
+import { bladeHeight, Cream, Espresso, Golden, type Outfit } from './wardrobe.ts'
+
+const Steel = 0xc9d6e2
 
 function skirt(s: Sculpt, { garment, pants, trim }: Outfit) {
   s.form(Body, pants, [0, 0.507, 0], [0.36, 0.198, 0.296], {
@@ -81,6 +83,23 @@ function shoulderStrap(s: Sculpt, f: number, strap: number) {
   if (s.q) s.form(Body, Golden, [f * 0.155, 0.792, 0.262], [0.025, 0.025, 0.014], { finish: Shiny, detail: 0.67 })
 }
 
+/** A scarf around the neck, with one end hanging in front. */
+function scarf(s: Sculpt, color: number) {
+  s.form(Body, color, [0, 0.95, 0.03], [0.315, 0.082, 0.292], { exponent: 0.75, detail: 1.5, finish: Waffle })
+  s.form(Body, color, [0.13, 0.8, 0.274], [0.066, 0.165, 0.035], { rotation: [-0.1, 0, 0.1], exponent: 0.5, finish: Waffle })
+  if (s.q) s.form(Body, Cream, [0.146, 0.662, 0.287], [0.068, 0.02, 0.034], { rotation: [-0.1, 0, 0.1], exponent: 0.5 })
+}
+
+/** A steel blade on two posts, below the sole. */
+function blade(s: Sculpt, ankle: number, x: number) {
+  for (const z of [-0.06, 0.13]) s.form(ankle, Steel, [x, -0.012, z], [0.026, 0.034, 0.03], { finish: Shiny, detail: 0.6 })
+  s.form(ankle, Steel, [x, -bladeHeight + 0.026, 0.046], [0.016, 0.026, 0.215], {
+    exponent: 0.6,
+    finish: Shiny,
+    detail: 0.9,
+  })
+}
+
 export function apparel(s: Sculpt, outfit: Outfit, { fur, paw }: Coat) {
   const { garment, shirt, pants, trim, stockings, shoes = trim } = outfit
   const { q } = s
@@ -93,6 +112,7 @@ export function apparel(s: Sculpt, outfit: Outfit, { fur, paw }: Coat) {
     shadow: 0.32,
   })
   cut.build(s, outfit)
+  if (outfit.scarf !== undefined) scarf(s, outfit.scarf)
   for (let i = 0; i < 2; i++) {
     const f = i * 2 - 1
     if (cut.straps || outfit.backpack) shoulderStrap(s, f, outfit.backpack ? trim : pants)
@@ -103,9 +123,9 @@ export function apparel(s: Sculpt, outfit: Outfit, { fur, paw }: Coat) {
       finish: garment.top,
     })
     s.form(Arm + i, trim, [f * 0.351, 0.697, 0], [0.114, 0.034, 0.134], { rotation: [0, 0, f * 0.17], finish: Cloth })
-    s.form(Elbow + i, fur, [f * 0.369, 0.586, 0.015], [0.089, 0.146, 0.097], { finish: Fur, hairs: 130 })
-    s.form(Elbow + i, paw, [f * 0.375, 0.489, 0.04], [0.089, 0.085, 0.101], { finish: Fur, exponent: 0.79 })
-    if (q)
+    s.form(Elbow + i, outfit.mittens === undefined ? fur : shirt, [f * 0.369, 0.586, 0.015], [0.089, 0.146, 0.097], outfit.mittens === undefined ? { finish: Fur, hairs: 130 } : { finish: garment.top })
+    s.form(Elbow + i, outfit.mittens ?? paw, [f * 0.375, 0.489, 0.04], [0.089, 0.085, 0.101], { finish: Fur, exponent: 0.79 })
+    if (q && outfit.mittens === undefined)
       for (let k = -1; k <= 1; k++) {
         s.form(Elbow + i, Espresso, [f * 0.377 + k * 0.041, 0.426, 0.079], [0.018, 0.026, 0.027], { detail: 0.51 })
       }
@@ -114,6 +134,9 @@ export function apparel(s: Sculpt, outfit: Outfit, { fur, paw }: Coat) {
     else s.form(Knee + i, fur, [f * 0.148, 0.206, 0], [0.113, 0.142, 0.117], { finish: Fur })
     if (cut.legs)
       s.form(Leg + i, pants, [f * 0.148, 0.329, 0], [0.134, 0.124, 0.149], { finish: Cloth, exponent: 0.65 })
+    if (outfit.kneePads !== undefined)
+      s.form(Knee + i, outfit.kneePads, [f * 0.148, 0.262, 0.108], [0.084, 0.07, 0.05], { exponent: 0.7, finish: Leather })
+    if (outfit.skates) blade(s, Ankle + i, f * 0.148)
     s.form(Ankle + i, shoes, [f * 0.148, 0.092, 0.046], [0.125, 0.087, 0.182], { exponent: 0.72, finish: Leather })
     s.form(Ankle + i, Cream, [f * 0.148, 0.038, 0.046], [0.129, 0.035, 0.184], { exponent: 0.59 })
     if (q) {

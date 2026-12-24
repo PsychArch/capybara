@@ -90,7 +90,6 @@ export function createRideSession(
     player.body.root.rotation.set(0, facing, 0)
     if (landing?.splash) {
       player.motion.step(player.position, 0, 0, 0, false)
-      player.start('shake', 0.76)
       game.splashDown()
     }
     player.showTreat()

@@ -4,7 +4,7 @@ export type Detail = 0 | 1 | 2
 export type Plants = 0 | 1 | 2
 
 /** A setting that parts of the park follow. Followers hear the current value straight away. */
-function setting<Level extends number>(value: Level) {
+export function setting<Level>(value: Level) {
   const followers: ((level: Level) => void)[] = []
   return {
     get level() {

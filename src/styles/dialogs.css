@@ -47,7 +47,7 @@ dialog::backdrop {
   gap: 2px;
   padding: 4px;
   border-radius: 20px;
-  background: #eedebb;
+  background: var(--track);
   box-shadow: inset 0 2px 4px #a86f3c47;
 }
 .segments button {
@@ -81,37 +81,64 @@ h2 {
   text-align: left;
 }
 #controls kbd {
-  background: white;
-  border: 1px solid #eccb95;
+  background: var(--card);
+  border: 1px solid var(--line);
   margin-right: 0.4em;
 }
-#quality {
+#quality,
+.cards {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 9px;
 }
-#quality button {
+#light-choices {
+  grid-template-columns: repeat(3, 1fr);
+}
+#season-choices {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+#quality button,
+.cards button {
   padding: 12px 4px;
-  border: 3px solid #f4d49f;
+  border: 3px solid var(--line);
   border-radius: 16px;
-  background: white;
+  background: var(--card);
   font: 700 17px Fredoka;
 }
-#quality .active {
-  border-color: #1c9384;
-  background: #dff5e6;
-  color: #11685d;
+.cards button {
+  padding: 9px 2px 8px;
+  font-size: clamp(13px, 3.4vw, 16px);
+}
+.cards svg {
+  display: block;
+  width: 30px;
+  margin: 0 auto 4px;
+  stroke-width: 1.8;
+}
+#surroundings-panel h2:first-child {
+  margin-top: 0;
+}
+#surroundings-hint {
+  margin: 16px 0 0;
+  color: var(--faint);
+}
+#quality .active,
+.cards .active {
+  border-color: var(--picked-edge);
+  background: var(--picked);
+  color: var(--link);
   box-shadow: 0 3px #11685d;
 }
 #quality-hint {
   margin: 10px 0 14px;
-  color: #94623f;
+  color: var(--faint);
 }
 #fine summary {
   width: max-content;
   margin: auto;
   padding: 8px 16px;
-  color: #11685d;
+  color: var(--link);
   font: 700 16px Fredoka;
   cursor: pointer;
 }
@@ -166,14 +193,14 @@ h2 {
   flex-direction: column;
   align-items: center;
   flex: 1;
-  background: white;
-  border: 3px solid #f4d49f;
+  background: var(--card);
+  border: 3px solid var(--line);
   border-radius: 19px;
   padding: 12px 0;
   font-size: clamp(12px, 3vw, 17px);
 }
 .choices button[aria-pressed='true'] {
-  background: #fff0bc;
+  background: var(--chosen);
   border-color: var(--coral);
   box-shadow: 0 3px #cd412b;
 }

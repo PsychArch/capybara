@@ -180,6 +180,7 @@ export class Animator {
   }
 
   private sit(m: Moment, { f, upper, lower, foot }: Limb) {
+    upper.rotation.z = 0
     upper.rotation.x = -1.42 + f * 0.079 * sin(m.t * 4 + m.phase) - m.lean
     lower.rotation.x = 0.22
     foot.rotation.x = 0.09
@@ -190,6 +191,7 @@ export class Animator {
     const passing = Math.max(0, -f * cos(this.step)) * m.swing
     const thigh = f * m.swing * m.cycle - 0.7 * passing - (0.61 + 0.54 * f) * tuck - bend
     const knee = 1.52 * passing + 1.39 * tuck + bend + shin
+    upper.rotation.z = 0
     upper.rotation.x = thigh - m.lean
     lower.rotation.x = knee
     foot.rotation.x = -thigh - knee + 0.13 * passing + (0.51 - f * 0.24) * tuck

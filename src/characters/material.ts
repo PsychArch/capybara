@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lampLit } from '../art/climate.ts'
 import { tau } from '../core/math.ts'
 import { dice } from '../core/random.ts'
 
@@ -57,6 +58,7 @@ export const dollMaterial = new T.MeshStandardMaterial({ vertexColors: true, rou
 const swatch = makeSwatch()
 dollMaterial.onBeforeCompile = (shader) => {
   shader.uniforms.swatch = { value: swatch }
+  lampLit(shader)
   shader.vertexShader =
     `
     attribute float finish;

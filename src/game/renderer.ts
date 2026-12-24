@@ -1,8 +1,17 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import { night, type Season, season } from '../art/climate.ts'
 import { detail, plants } from '../art/quality.ts'
 import { createGlow } from './glow.ts'
 import type { Graphics } from './graphics.ts'
+
+/** The sun, how bright the open sky is, and the haze over the lake. */
+const daylight: Record<Season, { sun: number; power: number; sky: number; haze: number }> = {
+  spring: { sun: 0xffead6, power: 2.3, sky: 1.87, haze: 0xe6f2ff },
+  summer: { sun: 0xffe4c4, power: 2.34, sky: 1.87, haze: 0xd9f3ff },
+  autumn: { sun: 0xffd3a0, power: 2.4, sky: 1.8, haze: 0xf5e8d6 },
+  winter: { sun: 0xfff0e0, power: 1.8, sky: 1.5, haze: 0xe4edf6 },
+}
 
 export function setup(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl2', { alpha: false, powerPreference: 'high-performance', antialias: true })
@@ -18,7 +27,8 @@ export function setup(canvas: HTMLCanvasElement) {
   renderer.info.autoReset = false
   const scene = new T.Scene()
   scene.background = new T.Color(0x8cd9f4)
-  scene.fog = new T.FogExp2(0xd9f3ff, 0.0073)
+  const haze = new T.FogExp2(0xd9f3ff, 0.0073)
+  scene.fog = haze
   const cam = new T.PerspectiveCamera(64, 1, 0.08, 310)
   const sun = new T.DirectionalLight(0xffe4c4, 2.34)
   sun.position.set(-32, 54, 24)
@@ -32,6 +42,23 @@ export function setup(canvas: HTMLCanvasElement) {
   rim.position.set(-5, 7, -18)
   const hemi = new T.HemisphereLight(0xe5f6ff, 0xffe1cf, 1.87)
   scene.add(sun, sun.target, hemi, rim)
+  const moonlit = new T.Color()
+  function light() {
+    const dark = night.level,
+      day = daylight[season.level]
+    const mix = (color: T.Color, from: number, to: number) => color.set(from).lerp(moonlit.set(to), dark)
+    const fade = (from: number, to: number) => from + (to - from) * dark
+    mix(sun.color, day.sun, 0x9db8ff)
+    mix(rim.color, 0xffedb4, 0x8fa6ff)
+    mix(hemi.color, 0xe5f6ff, 0x7088d8)
+    mix(hemi.groundColor, 0xffe1cf, 0x4a4470)
+    mix(haze.color, day.haze, 0x1c2550)
+    sun.intensity = fade(day.power, 0.62)
+    rim.intensity = fade(1.28, 0.3)
+    hemi.intensity = fade(day.sky, 1.05)
+  }
+  night.follow(light)
+  season.follow(light)
   const hdr = renderer.extensions.has('EXT_color_buffer_float')
   const target = new T.WebGLRenderTarget(1, 1, {
     type: hdr ? T.HalfFloatType : T.UnsignedByteType,

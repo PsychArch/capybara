@@ -13,6 +13,7 @@ import { createFountain } from './fountain.ts'
 import { createBalloons, createBench, createBin, createCart, createLamp, createSign } from './furniture.ts'
 import { createGarden } from './garden.ts'
 import { layPaving, layPier, layTiles } from './ground.ts'
+import { layLampLight } from './lampLight.ts'
 import { floatLilies } from './lilies.ts'
 import { createPetals } from './petals.ts'
 import { archZ, cinema, popcornStand, shop } from './places.ts'
@@ -72,8 +73,9 @@ export function park(scene: T.Scene) {
   const sway = createGarden(scene, shade, rng, hangBunting)
   const spray = createFountain(scene, rng)
   const drift = createPetals(scene)
+  layLampLight()
 
-  function draw(time: number) {
+  function draw(time: number, camera: T.Vector3) {
     popcorn.draw()
     sway(time)
     balloons.forEach((balloon, i) => {
@@ -81,7 +83,7 @@ export function park(scene: T.Scene) {
       balloon.rotation.x = 0.074 * cos(time + i)
     })
     spray(time)
-    drift(time)
+    drift(time, camera)
   }
   return { draw, popcorn }
 }

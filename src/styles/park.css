@@ -7,6 +7,14 @@
   --milk: #fff9de;
   --choc: #603722;
   --coral: #ef6043;
+  --card: white;
+  --line: #f4d49f;
+  --track: #eedebb;
+  --faint: #94623f;
+  --link: #11685d;
+  --picked: #dff5e6;
+  --picked-edge: #1c9384;
+  --chosen: #fff0bc;
   --g: clamp(16px, 2vw, 38px);
   /* Cream card with faint fibers. */
   --paper:
@@ -274,7 +282,6 @@ kbd,
   justify-content: center;
   flex-direction: column;
   gap: 13px;
-  background: linear-gradient(#85d8f3, #fdf4ce 84%);
   text-align: center;
   padding: 20px;
 }

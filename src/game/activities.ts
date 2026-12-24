@@ -7,6 +7,7 @@ import { distance } from '../core/geometry.ts'
 import { diningAt } from '../dining/places.ts'
 import type { Restaurant } from '../dining/restaurant.ts'
 import type { ChangingVisit } from '../lagoon/changingVisit.ts'
+import { frozen } from '../lagoon/ice.ts'
 import type { Hud } from '../ui/hud.ts'
 import { counter } from '../world/places.ts'
 import type { Clock } from './clock.ts'
@@ -65,6 +66,12 @@ export function createActivities(game: {
     }
   }
 
+  function skating(): Offer | undefined {
+    if (!motion.icy) return
+    if (player.skating) return { label: '', extra: ['<kbd>Space</kbd> Twirl', snack()].filter(Boolean).join(' · ') }
+    return { label: 'Slippery! Borrow skates at the Changing Room', extra: snack() }
+  }
+
   function tickets(): Offer | undefined {
     if (admission.pass === 'stub') return
     const label = admission.prompt(p)
@@ -85,7 +92,7 @@ export function createActivities(game: {
   }
 
   function changingRoom(): Offer | undefined {
-    const spot = day.interaction(p)
+    const spot = day.interaction(p, frozen())
     if (!spot?.action) return spot
     return {
       label: spot.label,
@@ -94,7 +101,7 @@ export function createActivities(game: {
           changing.startWash(spot.action)
           return
         }
-        changing.startChange(spot.z)
+        changing.startChange(spot.z, spot.into)
         controls.release()
         walking.orbit.set(Math.PI / 2, 0.1)
       },
@@ -179,6 +186,7 @@ export function createActivities(game: {
     ride,
     movies,
     sitDown,
+    skating,
     carrying,
     creamery,
     welcome,
