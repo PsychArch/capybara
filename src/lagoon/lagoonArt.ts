@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Art } from '../art/art.ts'
+import { dimAtNight, night } from '../art/climate.ts'
 import { surfaced } from '../art/surface.ts'
 import { typeLabel } from '../art/lettering.ts'
 import { capy, citrus } from '../art/motifs.ts'
@@ -8,6 +9,7 @@ import { waterfall } from '../attractions/glowGrove/route.ts'
 import type { Triple } from '../core/geometry.ts'
 import { cos, pi, sin, tau } from '../core/math.ts'
 import { random } from '../core/random.ts'
+import { createSteam } from './steam.ts'
 import { arches, bucketCycle, groveRadius, groves, island, loungers, orangeBucket, palms, river } from './geography.ts'
 
 function shore(scene: T.Scene) {
@@ -319,6 +321,7 @@ export function lagoonArt(scene: T.Scene) {
   landscaping(b)
   beach(b)
   const tip = bucket(scene, b)
+  const rise = createSteam(scene)
   // A translucent, flowing curtain below the slide mouth, with individual
   // breaking droplets and foam along the bottom.
   const curtain = new T.Mesh(
@@ -327,10 +330,10 @@ export function lagoonArt(scene: T.Scene) {
       transparent: true,
       side: T.DoubleSide,
       depthWrite: false,
-      uniforms: { clock: { value: 0 } },
+      uniforms: { clock: { value: 0 }, night: { value: 0 } },
       vertexShader: `varying vec2 st;
       void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 st;uniform float clock;
+      fragmentShader: `varying vec2 st;uniform float clock,night;
       void main(){
         float v=st.y+clock*.8;
         float x=st.x+.014*sin(14.*v+st.x*8.);
@@ -338,6 +341,7 @@ export function lagoonArt(scene: T.Scene) {
         float foam=pow(.5+.5*sin(x*70.+sin(12.*v)),5.);
         float streak=sin(x*36.+3.*v)*.5+.5;
         vec3 color=mix(vec3(.04,.67,.85),vec3(.86,1.,1.),foam+.29*streak);
+        color*=mix(vec3(1.),vec3(.34,.42,.55),night);
         gl_FragColor=vec4(color,edge*(.25+.24*streak+.24*foam));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -347,17 +351,20 @@ export function lagoonArt(scene: T.Scene) {
   curtain.rotation.y = -pi / 2
   curtain.position.set(waterfall.x - 0.16, (waterfall.height + 1.42) / 2, waterfall.z)
   scene.add(curtain)
+  night.follow((dark) => (curtain.material.uniforms.night.value = dark))
   b.build(scene)
   const drops = new T.InstancedMesh(
     new T.SphereGeometry(1, 6, 4),
     new T.MeshBasicMaterial({ color: 0xacfbff, transparent: true, opacity: 0.68, depthWrite: false }),
     384,
   )
+  dimAtNight(drops.material)
   drops.frustumCulled = false
   scene.add(drops)
   const dummy = new T.Object3D()
   return (t: number, quality: number) => {
     paint(t, quality)
+    rise(t)
     curtain.material.uniforms.clock.value = t
     const pour = tip(t)
     let count = 0

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { cos, pi, sin, tau } from '../core/math.ts'
 import { random } from '../core/random.ts'
+import { lampLit, night, season, seasonalLeaf, type Season, snowColor, uniforms } from './climate.ts'
 import { plants } from './quality.ts'
 import { surfaced } from './surface.ts'
 
@@ -18,6 +19,37 @@ function sway(shader: Shader) {
       `transformed.x += sin(instanceMatrix[3].x*3. + breeze*1.8)*(.06 + .045*position.y);
       #include <project_vertex>`,
     )
+}
+
+/** Recolor plants that are drawn as many small copies. `snow` is a formula for how much of it settles. */
+function change(shader: Shader, turf: boolean, snow: string) {
+  shader.uniforms.season = uniforms.season
+  lampLit(shader)
+  shader.vertexShader =
+    `${seasonalLeaf}
+    varying vec2 changed;
+    ` +
+    shader.vertexShader.replace(
+      '#include <color_vertex>',
+      `#include <color_vertex>
+      vec4 leaf = seasonalLeaf(vColor.rgb, instanceMatrix[3].xyz, ${turf ? '1.' : '0.'});
+      vColor.rgb = leaf.rgb;
+      changed = vec2(leaf.a, season.z*(${snow}));`,
+    )
+  shader.fragmentShader =
+    'varying vec2 changed;\n' +
+    shader.fragmentShader
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        // Take the green out of the texture where the leaf is no longer green.
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), changed.x);`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${snowColor}, changed.y);`,
+      )
 }
 
 /** Solid canopies and bushes, which move with the breeze. */
@@ -103,10 +135,18 @@ function sprigGeometry() {
   return geometry
 }
 
+/** Leaves let no sun through at night. */
+const darkness = { value: 0 }
+night.follow((dark) => (darkness.value = dark))
+
 function sprigMaterial() {
   const material = new T.MeshLambertMaterial({ map: drawSprig(), alphaTest: 0.42, side: T.DoubleSide })
   material.onBeforeCompile = (shader) => {
     sway(shader)
+    // Snow lies on the sprigs that face the sky.
+    change(shader, false, 'smoothstep(.1, .75, normalize(instanceMatrix[2].xyz).y + .3*sin(instanceMatrix[3].x*31.))')
+    shader.uniforms.night = darkness
+    shader.fragmentShader = 'uniform float night;\n' + shader.fragmentShader
     // Both sides of a sprig face away from the middle of the bush. Its leaves let some sun through.
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -116,7 +156,7 @@ function sprigMaterial() {
       .replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
-        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(.2, .23, .05);`,
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(.2, .23, .05) * (1. - .93*night);`,
       )
   }
   return material
@@ -239,6 +279,7 @@ export function growGrass(scene: T.Object3D, lawns: number[][]) {
         transformed.x += position.y*position.y*(.2*sin(root.x*.9 + root.z*.6 + breeze*1.6) + .07*sin(root.z*5. + breeze*4.));
         #include <project_vertex>`,
       )
+    change(shader, true, '.35 + .5*position.y')
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_begin>',
       T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'),
@@ -261,13 +302,21 @@ export function growGrass(scene: T.Object3D, lawns: number[][]) {
   }
 }
 
+/** What lies under the trees. Snow hides it in winter. */
+const litter: Record<Season, number[]> = {
+  spring: [0xffc7d9, 0xffaec6, 0xffe3ea, 0xff9dbb, 0xffd0de, 0x9ec441],
+  summer: [0x9ec441, 0xffb052, 0xffc7c9, 0xfff0d2, 0x7fae3c, 0xff9f7d],
+  autumn: [0xe8932a, 0xd9541e, 0xf0b93a, 0xb93a1c, 0xc97a24, 0xe86a22],
+  winter: [0xffffff],
+}
+
 /** Leaves and petals that have come to rest around the trees, given as [x, z, reach]. */
 export function scatterLeaves(scene: T.Object3D, spots: number[][]) {
   const rnd = random(515)
   const petal = new T.CircleGeometry(1, 6).rotateX(-pi / 2)
-  const colors = [0x9ec441, 0xffb052, 0xffc7c9, 0xfff0d2, 0x7fae3c, 0xff9f7d]
   const spot = new T.Object3D()
-  const list: Instance[] = []
+  const list: Instance[] = [],
+    kinds: number[] = []
   for (const [x, z, reach] of spots)
     for (let i = 0; i < 46; i++) {
       const a = rnd() * tau,
@@ -280,8 +329,21 @@ export function scatterLeaves(scene: T.Object3D, spots: number[][]) {
       spot.scale.set(s, 1, s * 1.7)
       spot.updateMatrix()
       // Nothing settles on the lake.
-      if (Math.abs(px) < 31.8 && pz > -14.8 && pz < 34.5 && (px < 7.8 || pz < 26.8))
-        list.push({ matrix: spot.matrix.clone(), color: new T.Color(colors[Math.floor(rnd() * colors.length)]) })
+      if (Math.abs(px) < 31.8 && pz > -14.8 && pz < 34.5 && (px < 7.8 || pz < 26.8)) {
+        list.push({ matrix: spot.matrix.clone(), color: new T.Color() })
+        kinds.push(Math.floor(rnd() * 6))
+      }
     }
-  drawShare(plant(scene, petal, new T.MeshLambertMaterial(), list), [0, 0.6, 1])
+  const material = new T.MeshLambertMaterial()
+  material.onBeforeCompile = lampLit
+  const mesh = plant(scene, petal, material, list)
+  drawShare(mesh, [0, 0.6, 1])
+  const color = new T.Color()
+  season.follow((now) => {
+    const colors = litter[now]
+    kinds.forEach((kind, i) => mesh.setColorAt(i, color.set(colors[kind % colors.length])))
+    mesh.instanceColor!.needsUpdate = true
+    // Keep the share that the graphics settings chose.
+    material.visible = now !== 'winter'
+  })
 }

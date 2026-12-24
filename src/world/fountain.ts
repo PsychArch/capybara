@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { night } from '../art/climate.ts'
 import { Batch } from '../art/materials.ts'
 import { surfaced } from '../art/surface.ts'
 import { cos, sin, tau } from '../core/math.ts'
@@ -56,11 +57,11 @@ function createPool() {
   const pool = new T.Mesh(
     new T.CircleGeometry(3.33, 48),
     new T.ShaderMaterial({
-      uniforms: { time: { value: 0 } },
+      uniforms: { time: { value: 0 }, night: { value: 0 } },
       vertexShader: `varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `
     varying vec2 p;
-    uniform float time;
+    uniform float time,night;
     void main(){
       float r=length(p);
       // The ten jets come down on a circle three meters out.
@@ -73,12 +74,15 @@ function createPool() {
       color+=vec3(.2,.26,.22)*(1.-smoothstep(0.,.3,caustic));
       color+=.3*max(0.,ring)+.7*smoothstep(.22,.05,landing);
       color=mix(color,vec3(.02,.36,.42),smoothstep(3.1,3.33,r)*.5);
+      // Lamps under the water light it at night.
+      color*=mix(vec3(1.),vec3(.4,.62,.72),night);
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
     }),
   )
+  night.follow((dark) => (pool.material.uniforms.night.value = dark))
   pool.rotation.x = -Math.PI / 2
   return pool
 }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lampLit, seasonalLeaf, snowColor, uniforms } from './climate.ts'
 import { type Finish, finishes, grainTexture } from './grain.ts'
 import { detail } from './quality.ts'
 
@@ -26,6 +27,8 @@ export const plankShift = (n: number) => 0.05 + ((n * 0.618) % 1) * 0.9
 const vertexHead = `
   varying vec3 surfacePoint;
   varying vec3 surfaceNormal;
+  // The point in the park, and how far the surface faces up.
+  varying vec4 surfacePlace;
   #ifdef FINISH_PER_PART
     attribute float finish;
     flat varying float surfaceFinish;
@@ -47,11 +50,16 @@ const vertexBody = `
   #ifdef FINISH_PER_PART
     surfaceFinish = finish;
   #endif
+  surfacePlace.xyz = (modelMatrix * vec4(surfacePoint, 1.)).xyz;
+  surfacePlace.w = normalize(mat3(modelMatrix) * surfaceNormal).y;
 `
 
 // Patterns are projected along the three axes of the model, so nothing needs its own
 // texture coordinates and the scale stays the same on a teacup and on a wall.
 const fragmentHead = `
+  ${seasonalLeaf}
+  float snowCover = 0.;
+  varying vec4 surfacePlace;
   varying vec3 surfacePoint;
   varying vec3 surfaceNormal;
   #ifdef FINISH_PER_PART
@@ -85,6 +93,12 @@ const fragmentColor = `
   int finishId = int(surfaceCode() + .5);
   int grainAxis = finishId / 10;
   finishId -= grainAxis * 10;
+  #ifdef TURF
+    const float turf = 1.;
+  #else
+    const float turf = 0.;
+  #endif
+  if (finishId == LEAF) diffuseColor.rgb = seasonalLeaf(diffuseColor.rgb, surfacePlace.xyz, turf).rgb;
   #if SURFACE > 0
     vec3 surfaceN = normalize(surfaceNormal);
     vec3 grainN = alongGrain(surfaceN, grainAxis);
@@ -114,6 +128,26 @@ const fragmentColor = `
     #endif
     diffuseColor.rgb *= max(.1, 1. + (grain.r - .5) * surfaceTint[finishId]);
   #endif
+  if (season.z > 0.) {
+    vec3 at = surfacePlace.xyz;
+    float drift = sin(at.x*.9 + sin(at.z*.7)*1.6)*sin(at.z*.8 + sin(at.x*.6)*1.4);
+    float up = surfacePlace.w;
+    #if SURFACE > 0
+      drift += (grain.r - .5)*1.4;
+    #endif
+    if (finishId == LEAF) snowCover = smoothstep(.28, .72, up + drift*.14);
+    #ifdef FINISH_PER_PART
+      // Roofs and rails keep their snow. Seats, floors and anything indoors stay clear.
+      else snowCover = smoothstep(.5, .8, up + drift*.12)*smoothstep(2.9, 3.4, at.y);
+    #else
+      else if (finishId == PAINT) snowCover = smoothstep(.5, .8, up + drift*.12)*smoothstep(2.9, 3.4, at.y);
+      else if (finishId == BARK) snowCover = smoothstep(.35, .8, up + drift*.2)*.8;
+      // Paths are swept, which leaves thin patches.
+      else if (finishId != CLOTH) snowCover = smoothstep(0., .9, drift)*smoothstep(.6, .9, up)*.85;
+    #endif
+    snowCover *= season.z;
+    diffuseColor.rgb = mix(diffuseColor.rgb, ${snowColor}, snowCover);
+  }
 `
 const fragmentNormal = `
   #include <normal_fragment_maps>
@@ -129,6 +163,7 @@ const fragmentRough = `
   #if SURFACE > 1
     roughnessFactor = clamp(roughnessFactor + (.4 - grain.a) * .4, .08, 1.);
   #endif
+  roughnessFactor = mix(roughnessFactor, .92, snowCover);
 `
 
 /**
@@ -144,10 +179,15 @@ export function surfaced<M extends T.MeshStandardMaterial | T.MeshLambertMateria
   material.defines = {
     ...material.defines,
     FINISH_SCALE: scale.toFixed(3),
+    PAINT: finishCode('paint'),
+    BARK: finishCode('bark'),
+    LEAF: finishCode('leaf'),
+    CLOTH: finishCode('cloth'),
     ...(finish === 'per part' ? { FINISH_PER_PART: '' } : { FINISH: finishCode(finish) }),
   }
   material.onBeforeCompile = (shader) => {
     if (detail.level) shader.uniforms.grainMap = { value: grainTexture() }
+    shader.uniforms.season = uniforms.season
     shader.vertexShader = vertexHead + shader.vertexShader.replace('#include <begin_vertex>', vertexBody)
     shader.fragmentShader =
       fragmentHead +
@@ -155,6 +195,7 @@ export function surfaced<M extends T.MeshStandardMaterial | T.MeshLambertMateria
         .replace('#include <color_fragment>', fragmentColor)
         .replace('#include <normal_fragment_maps>', fragmentNormal)
         .replace('#include <roughnessmap_fragment>', fragmentRough)
+    lampLit(shader)
     extend?.(shader)
   }
   // Materials share compiled shaders only when they are extended in the same way.

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { night, season } from '../art/climate.ts'
 import { Batch, paint } from '../art/materials.ts'
 import { detail } from '../art/quality.ts'
 import { surfaced } from '../art/surface.ts'
@@ -10,13 +11,17 @@ const sun = new T.Vector3(-0.72, 0.57, -0.42)
 
 export function horizon(renderer: T.WebGLRenderer, scene: T.Scene) {
   mountains(scene)
-  const wind = { value: 0 }
+  const wind = { value: 0 },
+    dark = { value: 0 },
+    overcast = { value: 0 }
+  night.follow((now) => (dark.value = now))
+  season.follow((now) => (overcast.value = now === 'winter' ? 1 : 0))
   const sky = new T.Mesh(
     new T.SphereGeometry(214, 40, 20),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { time: wind },
+      uniforms: { time: wind, night: dark, overcast },
       vertexShader: `
     varying vec3 v;
     void main(){
@@ -25,7 +30,7 @@ export function horizon(renderer: T.WebGLRenderer, scene: T.Scene) {
     }`,
       fragmentShader: `
     varying vec3 v;
-    uniform float time;
+    uniform float time,night,overcast;
     float hash(vec2 p){
       vec3 x=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
       x+=dot(x,x.yzx+33.33);
@@ -42,23 +47,45 @@ export function horizon(renderer: T.WebGLRenderer, scene: T.Scene) {
       }
       return d;
     }
+    // One star in some of the cells of a grid around the sky.
+    float stars(vec3 n){
+      vec3 p=n*46.,cell=floor(p);
+      float pick=hash(cell.xy+cell.z*17.3);
+      vec3 at=cell+.3+.4*vec3(hash(cell.yz+3.),hash(cell.zx+7.),hash(cell.xy+11.));
+      float twinkle=.75+.25*sin(time*(1.+pick*2.)+pick*90.);
+      return step(.8,pick)*smoothstep(.16,.02,length(p-at))*(.35+pick*.5)*twinkle;
+    }
     void main(){
       vec3 n=normalize(v);
       float y=max(.0,n.y);
       vec3 color=mix(vec3(.93,.92,.77),vec3(.21,.68,.96),smoothstep(-.075,.24,y));
       color=mix(color,vec3(.032,.31,.77),smoothstep(.12,.85,y));
+      if(overcast>0.) color=mix(color,vec3(.72,.83,.93),.5*overcast);
+      if(night>0.){
+        vec3 dusk=mix(vec3(.13,.14,.33),vec3(.022,.035,.13),smoothstep(-.05,.5,y));
+        color=mix(color,dusk+stars(n)*smoothstep(.02,.2,y),night);
+      }
       vec2 uv=n.xz*1.65/(.045+y)+vec2(time*.007,3.28);
       float cloud=clouds(uv);
       float fog=smoothstep(.03,.2,y);
       // Compare with a sample nearer the sun, so that clouds have bright rims and soft undersides.
       float edge=clamp((clouds(uv+vec2(.21,.12))-cloud)*2.6+smoothstep(.6,.86,cloud)*.62,0.,1.);
-      vec3 cloudColor=mix(vec3(1.3,1.2,1.08),vec3(.7,.83,.96),edge*.9);
-      color=mix(color,cloudColor,smoothstep(.545,.7,cloud)*.95*fog);
+      vec3 cloudColor=mix(vec3(1.3,1.2,1.08),vec3(.7,.83,.96),edge*.9)*mix(vec3(1.),vec3(.075,.09,.2),night);
+      color=mix(color,cloudColor,smoothstep(.545-.09*overcast,.7-.06*overcast,cloud)*mix(.95,.72,night)*fog);
       // High, thin streaks behind them.
       float streak=noise(uv*vec2(.7,3.1)+7.)*noise(uv*vec2(2.3,9.)+3.);
-      color=mix(color,vec3(1.05),smoothstep(.3,.75,streak)*.28*fog);
+      color=mix(color,vec3(1.05),smoothstep(.3,.75,streak)*.28*fog*(1.-night));
       float sun=max(0.,dot(n,normalize(vec3(${sun.toArray()}))));
-      color+=vec3(1.4,1.,.65)*(.18*pow(sun,5.)+.36*pow(sun,65.)+3.*pow(sun,1450.));
+      vec3 daylight=vec3(1.4,1.,.65)*(.18*pow(sun,5.)+.36*pow(sun,65.)+3.*pow(sun,1450.));
+      if(night>0.){
+        // The moon takes the sun's place, so that the lake glints below it.
+        float disc=smoothstep(.99885,.99905,sun);
+        float seas=noise(n.xy*62.+4.)*.6+noise(n.zy*120.)*.4;
+        vec3 moon=vec3(.12,.17,.36)*(.3*pow(sun,8.)+.8*pow(sun,240.));
+        color=mix(color,vec3(1.5,1.44,1.22)*(.72+.4*seas),disc*night);
+        daylight=mix(daylight,moon,night);
+      }
+      color+=daylight;
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -125,7 +152,7 @@ export function horizon(renderer: T.WebGLRenderer, scene: T.Scene) {
 
 /** Light everything with the colors of the sky, so that brass and enamel shine. */
 function lightFrom(renderer: T.WebGLRenderer, scene: T.Scene, sky: T.Mesh) {
-  let light: T.Texture | undefined
+  const lights: (T.Texture | undefined)[] = []
   function capture() {
     const surroundings = new T.Scene()
     const ground = new T.Mesh(new T.CircleGeometry(60, 24), new T.MeshBasicMaterial({ color: 0xc9b08c }))
@@ -138,7 +165,14 @@ function lightFrom(renderer: T.WebGLRenderer, scene: T.Scene, sky: T.Mesh) {
     return texture
   }
   scene.environmentIntensity = 0.27
-  detail.follow((level) => {
-    scene.environment = level ? (light ??= capture()) : null
-  })
+  let shown = -1
+  /** Capture the sky once by day and once at night, when each is first needed. */
+  function update() {
+    const now = !detail.level ? -1 : night.level > 0.5 ? 1 : 0
+    if (now === shown) return
+    shown = now
+    scene.environment = now < 0 ? null : (lights[now] ??= capture())
+  }
+  detail.follow(update)
+  night.follow(update)
 }

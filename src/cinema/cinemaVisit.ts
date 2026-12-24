@@ -1,4 +1,5 @@
 import type * as T from 'three'
+import { indoors } from '../art/climate.ts'
 import type { ParkAudio } from '../audio/parkAudio.ts'
 import type { Player } from '../game/player.ts'
 import { get } from '../ui/dom.ts'
@@ -32,7 +33,7 @@ export function createCinemaVisit(
   function previewSeats() {
     const candy = load('candy')
     candy.update(-1, camera.aspect)
-    candy.render(renderer)
+    indoors(() => candy.render(renderer))
   }
   const lobby = createLobby(play, previewSeats)
 
@@ -98,7 +99,8 @@ export function createCinemaVisit(
         subtitles.textContent = line
         subtitles.hidden = !line
       }
-      film.render(renderer)
+      const { render } = film
+      indoors(() => render(renderer))
     },
     inspect: () => ({
       movieTime: time,

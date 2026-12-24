@@ -25,6 +25,7 @@ import { createStick, pressOnTouch, trackTouch } from '../ui/touch.ts'
 import { horizon } from '../world/horizon.ts'
 import { park } from '../world/park.ts'
 import { spawn } from '../world/places.ts'
+import type { Almanac } from './almanac.ts'
 import { createActions } from './actions.ts'
 import { atCounter, createActivities } from './activities.ts'
 import { createControls } from './controls.ts'
@@ -34,11 +35,13 @@ import { createOnFoot } from './onFoot.ts'
 import { Player } from './player.ts'
 import { setup } from './renderer.ts'
 import { createRideSession } from './rideSession.ts'
+import { saveSurroundings } from './surroundings.ts'
 import { WalkingCamera } from './walkingCamera.ts'
 
 /** Build the park and connect its parts. Reports progress while it loads. */
 export async function createGame(
   graphics: Graphics,
+  almanac: Almanac,
   loading: (percent: number, detail: string) => Promise<void>,
 ) {
   const canvas = get<HTMLCanvasElement>('game')
@@ -164,6 +167,12 @@ export async function createGame(
       // Resizing clears the canvas, and the park behind the menu is a preview.
       draw()
     },
+    almanac,
+    setSurroundings(next) {
+      almanac.pick(next)
+      saveSurroundings(next)
+      draw()
+    },
   })
   menu.graphics.show(graphics)
   const choosing = () => popcorn.menu.open || rides.choosing || cinema.choosing
@@ -230,6 +239,7 @@ export async function createGame(
       return
     }
     clock.t += dt
+    almanac.tick(dt)
     const { t } = clock
     dining.tick(t, dt, camera.position)
     popcorn.step(dt)
@@ -277,7 +287,7 @@ export async function createGame(
     }
     const { t } = clock
     water.render(t, detail.level, p, motion.wet)
-    world.draw(t)
+    world.draw(t, camera.position)
     sky(t, camera, rides.sealed ? 0 : menu.graphics.current.reflections)
     map.small(p, bearing())
     render()
@@ -308,6 +318,7 @@ export async function createGame(
       stage: player.day.stage,
       ...rides.inspect(),
       graphics: menu.graphics.current,
+      surroundings: almanac.shown,
       treat: player.treat === 'ice cream' ? player.treat : player.treat?.flavor,
       popcorn: world.popcorn.machine.phase,
       muted: mute.muted,

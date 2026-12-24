@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Triple } from '../core/geometry.ts'
 import { pi } from '../core/math.ts'
+import { night } from './climate.ts'
 import type { Finish } from './grain.ts'
 import { lamp } from './palette.ts'
 import { type Axis, finishCode, partsMaterial, plankShift } from './surface.ts'
@@ -12,7 +13,8 @@ function emptyBatch(): Batch {
   return { pos: [], nor: [], finish: [], col: [], idx: [] }
 }
 
-const bulb = new T.MeshBasicMaterial({ color: new T.Color(2.9, 1.9, 0.82) })
+const bulb = new T.MeshBasicMaterial()
+night.follow((dark) => bulb.color.setRGB(2.9, 1.9, 0.82).multiplyScalar(1 + 0.25 * dark))
 const box = new T.BoxGeometry()
 const balls = new Map<number, T.SphereGeometry>()
 const rods = new Map<number, T.CylinderGeometry>()

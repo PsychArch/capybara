@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Art } from '../art/art.ts'
+import { dimAtNight } from '../art/climate.ts'
 import { cream, leaf, orange } from '../art/palette.ts'
 import type { ParkAudio } from '../audio/parkAudio.ts'
 import { createGuest } from '../characters/capybara.ts'
@@ -50,6 +51,7 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
     new T.MeshBasicMaterial({ color: 0xe1ffff, transparent: true, opacity: 0.64, depthWrite: false }),
     42,
   )
+  for (const { material } of [drops, wakes]) dimAtNight(material)
   drops.frustumCulled = wakes.frustumCulled = false
   scene.add(wakes, drops)
   const dummy = new T.Object3D()

@@ -112,4 +112,9 @@ export function createPaving() {
   }
 }
 
-export const lawnMaterial = () => surfaced(new T.MeshStandardMaterial({ color: 0x86b545, roughness: 0.95 }), 'leaf', 0.45)
+export function lawnMaterial() {
+  const material = new T.MeshStandardMaterial({ color: 0x86b545, roughness: 0.95 })
+  // Grass fades in autumn, where leaves turn red.
+  material.defines = { ...material.defines, TURF: '' }
+  return surfaced(material, 'leaf', 0.45)
+}

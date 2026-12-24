@@ -105,6 +105,21 @@ Touch the screen on a phone or iPad to show the on-screen controls. Press a key 
 | Tap the small map | Open the park map |
 | Pause button | Touch guide and graphics settings |
 
+### Day, night and the seasons
+
+The park follows your device's clock and the northern hemisphere's calendar. Lamps come on after sunset, which comes earlier in winter than in summer.
+
+![The promenade under the stars, with snow on the trees and the lamps lit](screenshots/winter-night.jpg)
+
+| Season | Months | What changes |
+| --- | --- | --- |
+| Spring | March to May | Pink blossom and drifting petals |
+| Summer | June to August | Green trees full of mandarins |
+| Autumn | September to November | Red and gold trees and falling leaves |
+| Winter | December to February | Snow, and a steaming yuzu bath at the lagoon |
+
+Open **Pause → Day & season** to choose your own time of day or season, or **Auto** to follow the clock again. Your browser remembers the choice. The menus and the park map change to match.
+
 ### Graphics quality
 
 Open **Pause → Graphics** to choose a preset. The park behind the menu changes right away, and your browser remembers the choice.
@@ -161,6 +176,9 @@ flowchart LR
 | A hat | Add it to `hats` in `characters/hats.ts`, and to `guestHats` if visitors may wear it. |
 | A surface | Use `surfaced()` in `art/surface.ts` with a finish such as wood, stone or cloth. In `Kit`, name the finish when you add a part. In `Art`, wrap the parts in `made()`. New finishes go in `art/grain.ts`. |
 | A graphics setting | Add it to `choices` and `presets` in `game/graphics.ts`, then apply it in `configure()` in `game/renderer.ts`. |
+| Something green | Use the `leaf` finish, and `seasonalLeaf` in `art/climate.ts` recolors it for each season. |
+| Anything else that changes with the light or season | Follow `night` or `season` in `art/climate.ts`. |
+| A lamp | Add its pool of light to `pools` in `world/lampLight.ts`. Any number of them costs the same. |
 | A pose | Add it to `styles` in `characters/poses.ts`. |
 | A guest | Add a tour to `crowd/tours.ts`. Their number decides how they look. |
 | An activity on foot | Add it to `game/activities.ts`, which supplies both the prompt and the action. |
@@ -178,4 +196,4 @@ Before the first deployment, restrict the GitHub `production` environment to the
 
 A failed live check can occur after publication. For rollback, select the last known good version by commit SHA in the Cloudflare **capybara** Worker's deployment history and roll back to it. Revert the faulty change on `main` before the next deployment.
 
-For deterministic development screenshots, open the dev server with `?qa` or `?qa=low`. In the browser console, `parkTest.step(1)` advances one simulated second and draws a frame. `parkTest.go(x,z,yaw,pitch,distance)` places the player for the next frame. The production build excludes these controls.
+For deterministic development screenshots, open the dev server with `?qa` or `?qa=low`. In the browser console, `parkTest.step(1)` advances one simulated second and draws a frame. `parkTest.go(x,z,yaw,pitch,distance)` places the player for the next frame. Tests see a summer's day unless the address adds `&light=night`, `&season=winter`, or `auto` for either with `&now=2026-12-24T21:00`. The production build excludes these controls.

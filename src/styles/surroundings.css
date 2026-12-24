@@ -1,0 +1,93 @@
+/* The page follows the park. Seasons change the cover's hills, and night turns cream paper to dusk. */
+[data-season='spring'] #cover {
+  --horizon: #ffe6ec;
+  --hill: #f3a9c0;
+  --hill-2: #8fd06a;
+  --hill-3: #c4e58f;
+}
+[data-season='autumn'] #cover {
+  --sky: #86c6e4;
+  --horizon: #ffe3b0;
+  --hill: #d9702c;
+  --hill-2: #eba23a;
+  --hill-3: #f2c65c;
+}
+[data-season='winter'] #cover {
+  --sky: #93c8e6;
+  --horizon: #f1f7fb;
+  --hill: #cfe2ee;
+  --hill-2: #e2eef5;
+  --hill-3: #ffffff;
+}
+[data-light='night'] body {
+  background: #141c44;
+}
+[data-light='night'] #cover {
+  --sky: #111a45;
+  --horizon: #51508c;
+  --sun: #fdf6d8;
+  --sunshine: #8f95d655;
+  --rays: #ffffff0a;
+  --hill: #1d4a45;
+  --hill-2: #245650;
+  --hill-3: #2d655a;
+  color: #fff3d6;
+}
+[data-light='night'][data-season='spring'] #cover {
+  --hill: #6b4a78;
+}
+[data-light='night'][data-season='autumn'] #cover {
+  --hill: #6b3a34;
+  --hill-2: #7d4c35;
+  --hill-3: #8f6040;
+}
+[data-light='night'][data-season='winter'] #cover {
+  --hill: #6c7fb4;
+  --hill-2: #8496c6;
+  --hill-3: #a3b3da;
+}
+/* The words sit on the moon, which stays bright. */
+[data-light='night'] #cover strong,
+[data-light='night'] #cover #stage {
+  text-shadow: 0 1px 8px #111a45, 0 0 3px #111a45;
+}
+[data-light='night'] :is(.tool, #map, #menu, .choice-menu, #players, #slow) {
+  --milk: #26315f;
+  --choc: #fff0d2;
+  --card: #2b3768;
+  --line: #525f9b;
+  --track: #18204a;
+  --faint: #c3c8ea;
+  --link: #8fe6d6;
+  --picked: #1d5560;
+  --picked-edge: #4fcab8;
+  --chosen: #5b4358;
+  --paper:
+    repeating-linear-gradient(48deg, #ffffff06 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-41deg, #ffffff05 0 1px, transparent 1px 7px), #222c58;
+  color: #fff0d2;
+  border-color: #6f7bb5;
+}
+[data-light='night'] .tool {
+  box-shadow:
+    inset 0 -3px 0 #18204a,
+    0 3px 0 #0d1330a8,
+    0 6px 12px #0d133055;
+}
+[data-light='night'] :is(#menu, .choice-menu, #players) {
+  box-shadow:
+    inset 0 0 44px #11183d88,
+    0 8px #11183d,
+    0 18px 54px #080c2488;
+}
+[data-light='night'] #slow {
+  box-shadow: 0 4px #11183d, 0 9px 20px #080c2466;
+}
+[data-light='night'] #gestures b {
+  color: #ffab8f;
+}
+/* The rest of the board stays cream paper, like the keys and tickets on it. */
+[data-light='night'] #players button {
+  color: #603722;
+  border-color: #6f7bb5;
+}

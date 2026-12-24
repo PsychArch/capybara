@@ -1,6 +1,9 @@
+import type { Almanac } from '../game/almanac.ts'
 import type { Graphics } from '../game/graphics.ts'
+import type { Surroundings } from '../game/surroundings.ts'
 import { get } from './dom.ts'
 import { createGraphicsPanel } from './graphicsPanel.ts'
+import { createSurroundingsPanel } from './surroundingsPanel.ts'
 
 /** The pause screen, which holds the controls and graphics settings or the park map. */
 export function createPauseMenu(actions: {
@@ -11,12 +14,16 @@ export function createPauseMenu(actions: {
   resumeLabel: () => string
   /** Apply new graphics settings, and draw the park with them. */
   setGraphics: (graphics: Graphics) => void
+  almanac: Almanac
+  /** Change the light and season, and draw the park with them. */
+  setSurroundings: (choice: Surroundings) => void
 }) {
   const menu = get<HTMLDialogElement>('menu')
   const map = get('parkmap'),
     settings = get('settings'),
     resume = get('resume')
   const graphics = createGraphicsPanel(actions.setGraphics)
+  const surroundings = createSurroundingsPanel(actions.almanac, actions.setSurroundings)
   const tabs = document.querySelectorAll<HTMLButtonElement>('#tabs button')
   function showPanel(chosen: HTMLButtonElement) {
     for (const tab of tabs) {
@@ -27,8 +34,8 @@ export function createPauseMenu(actions: {
     }
     preview()
   }
-  /** Leave the park clear behind the graphics settings, to compare them. */
-  const preview = () => menu.classList.toggle('previewing', map.hidden && !get('graphics-panel').hidden)
+  /** Leave the park clear behind settings that change how it looks. */
+  const preview = () => menu.classList.toggle('previewing', !!map.hidden && !!get('help-panel').hidden)
   tabs.forEach((tab) => (tab.onclick = () => showPanel(tab)))
   showPanel(tabs[0])
 
@@ -38,6 +45,7 @@ export function createPauseMenu(actions: {
     map.hidden = !showMap
     settings.hidden = showMap
     preview()
+    surroundings.show()
     if (showMap) actions.drawMap()
     menu.showModal()
     actions.pause(true)
