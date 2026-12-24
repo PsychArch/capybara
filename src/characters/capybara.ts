@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { season } from '../art/climate.ts'
 import { Animator } from './animator.ts'
 import { apparel } from './clothing.ts'
 import { face } from './face.ts'
@@ -26,8 +27,11 @@ function detailAt(distance: number, current: number) {
   return distance < (current ? 13.5 : 12) ? 1 : 0
 }
 
-/** Build a capybara from its look: one skinned mesh on an animated skeleton. */
-export function createCapybara(look: Look) {
+/**
+ * Build a capybara from its look: one skinned mesh on an animated skeleton. Outdoors, they dress
+ * for the season.
+ */
+export function createCapybara(look: Look, outdoors = true) {
   const root = new T.Group()
   root.name = look.name
   const size = new T.Group()
@@ -40,9 +44,10 @@ export function createCapybara(look: Look) {
   let outfit: OutfitName = 'park'
   let detail = look.closeUp ? 2 : 0
   const models = new Map<string, T.BufferGeometry>()
-  const worn = () => look.outfits[outfit] ?? look.outfits.park
+  const wrappedUp = () => outdoors && outfit === 'park' && season.level === 'winter' && !!look.outfits.winter
+  const worn = () => look.outfits[wrappedUp() ? 'winter' : outfit] ?? look.outfits.park
   function model() {
-    const key = outfit + detail
+    const key = (wrappedUp() ? 'winter' : outfit) + detail
     let geometry = models.get(key)
     if (!geometry) models.set(key, (geometry = sculpt(look, worn(), detail)))
     return geometry
@@ -75,6 +80,7 @@ export function createCapybara(look: Look) {
     }
     skinned.castShadow = distance < 26
   }
+  if (outdoors) season.follow(() => (skinned.geometry = model()))
   update(0, 0, 'idle', look.closeUp ? 0 : 35)
   animator.restart()
 
@@ -96,3 +102,5 @@ export type Capybara = ReturnType<typeof createCapybara>
 export const createGuest = (seed: number) => createCapybara(guestLook(seed))
 export const createVendor = (seed: number) => createCapybara(vendorLook(seed))
 export const createPlayer = (name: PlayerName = 'boy') => createCapybara(players[name].look)
+/** A player in a film, where the seasons outside don't matter. */
+export const createActor = () => createCapybara(players.boy.look, false)

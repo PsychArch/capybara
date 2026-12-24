@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Art } from '../art/art.ts'
 import { brass, coral, cream, gold, lamp, mint, pine, teal } from '../art/palette.ts'
-import { createCapybara, createPlayer } from '../characters/capybara.ts'
+import { createActor, createCapybara } from '../characters/capybara.ts'
 import type { Triple } from '../core/geometry.ts'
 import { cos, pi, sin } from '../core/math.ts'
 import { random } from '../core/random.ts'
@@ -213,7 +213,7 @@ function candyWalk(scene: T.Scene, camera: T.PerspectiveCamera, pip: ReturnType<
 }
 
 export function landStory(scene: T.Scene, camera: T.PerspectiveCamera, id: 'dino' | 'candy') {
-  const pip = createPlayer(),
+  const pip = createActor(),
     forest = woods(false),
     table = id === 'dino' ? picnic() : undefined
   const follow = shadow(scene, pip.root, 0.57)

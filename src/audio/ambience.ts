@@ -14,7 +14,7 @@ export type Ambience = {
   volume: number
   seconds: number
   render: (track: Clip) => void
-  /** Silent while the lagoon is frozen. */
+  /** Silent in winter, when the water is frozen. */
   thaws?: boolean
 }
 
@@ -71,8 +71,8 @@ function bubbling(buf: Clip) {
 /** Everything heard around the park. Add a line here to give a new place its own sound. */
 export const ambience: Ambience[] = [
   { point: carousel, radius: 13, volume: 0.36, seconds: 48 * beat, render: waltz },
-  { point: fountain, radius: 9, volume: 0.142, seconds: 6.2, render: splashing },
-  { point: { x: 1, z: -16 }, radius: 21, volume: 0.12, seconds: 9.8, render: (b) => noise(b, 5, 0.14) },
+  { point: fountain, radius: 9, volume: 0.142, seconds: 6.2, render: splashing, thaws: true },
+  { point: { x: 1, z: -16 }, radius: 21, volume: 0.12, seconds: 9.8, render: (b) => noise(b, 5, 0.14), thaws: true },
   { point: { x: -9, z: 18 }, radius: 23, volume: 0.12, seconds: 17, render: birds },
   { point: counter, radius: 17, volume: 0.089, seconds: 9.08, render: (b) => chatter(b, 81) },
   { point: { x: -10, z: 8 }, radius: 18, volume: 0.085, seconds: 9.79, render: (b) => chatter(b, 46) },

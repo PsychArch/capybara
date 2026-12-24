@@ -5,12 +5,13 @@ import { lawnMaterial } from '../art/ground.ts'
 import { Batch } from '../art/materials.ts'
 import { surfaced } from '../art/surface.ts'
 import { cos, sin, tau } from '../core/math.ts'
+import { random } from '../core/random.ts'
 import { beds, trees } from './scenery.ts'
 
 const flowers = [0xff714d, 0xff4c61, 0xffc31d, 0xfff8cc, 0xfca4b2, 0xb989fc]
 
 /** Parts that share a material, so that the whole garden takes a few draw calls. */
-type Beds = { garden: Batch; fruit: Batch; curbs: Batch; trunks: Batch; leaves: Batch; blossom: Batch; canopy: Batch; sprigs: Sprigs }
+type Beds = { garden: Batch; fruit: Batch; curbs: Batch; trunks: Batch; leaves: Batch; blossom: Batch; canopy: Batch; crowns: Batch; twigs: Batch; sprigs: Sprigs }
 type Shade = (x: number, z: number, w: number, d: number) => void
 
 function plantBeds(scene: T.Scene, { curbs, leaves, blossom, sprigs }: Beds, shade: Shade, rng: () => number) {
@@ -68,7 +69,24 @@ function plantBeds(scene: T.Scene, { curbs, leaves, blossom, sprigs }: Beds, sha
   }
 }
 
-function plantTrees({ fruit, trunks, canopy, leaves, sprigs }: Beds, shade: Shade, rng: () => number) {
+/** What is left of a branch in winter: twigs, with snow in the forks. */
+function winterTwigs(twigs: Batch, tip: T.Vector3, a: number, s: number, rnd: () => number) {
+  const limb = (from: T.Vector3, turn: number, rise: number, length: number, r: number) => {
+    const to = from.clone().add(new T.Vector3(sin(turn), rise, cos(turn)).normalize().multiplyScalar(length * s))
+    twigs.rod(0x96613a, r * s, from.toArray(), to.toArray(), 'pole')
+    return to
+  }
+  for (let i = 0; i < 5; i++) {
+    const turn = a + (i - 2) * 0.75 + rnd() * 0.4
+    const fork = limb(tip, turn, 0.35 + rnd() * 1.2, 0.85 + rnd() * 0.5, 0.085)
+    twigs.add('ball', 0xf4f9ff, fork.x, fork.y + 0.05 * s, fork.z, 0.15 * s, 0.09 * s, 0.15 * s)
+    for (const side of [-0.6, 0.1, 0.7]) limb(fork, turn + side + rnd() * 0.3, 0.3 + rnd(), 0.5 + rnd() * 0.45, 0.042)
+  }
+  twigs.add('ball', 0xf4f9ff, tip.x, tip.y + 0.1 * s, tip.z, 0.27 * s, 0.13 * s, 0.27 * s)
+}
+
+function plantTrees({ fruit, trunks, crowns, twigs, sprigs }: Beds, shade: Shade, rng: () => number) {
+  const rnd = random(604)
   for (const [x, z, s] of trees) {
     trunks.add('pole', 0xa0633a, x, 1.8 * s, z, s * 0.398, 3.6 * s, 0.37 * s)
     // Roots spread into the lawn.
@@ -86,9 +104,10 @@ function plantTrees({ fruit, trunks, canopy, leaves, sprigs }: Beds, shade: Shad
         py = s * (4.4 + rng() * 0.67 + i * 0.26)
       trunks.rod(0xa8673a, 0.195 * s, [x, 2.34 * s, z], [px, py, pz], 'pole')
       const green = i > 3 ? 0x8cc334 : 0x5ba939
-      canopy.add('ball', green, px, py, pz, s * 1.6, s * 1.4, s * 1.63)
+      crowns.add('ball', green, px, py, pz, s * 1.6, s * 1.4, s * 1.63)
       const center = new T.Vector3(px, py, pz)
-      sprigs.cover(green, center, new T.Vector3(1.64, 1.44, 1.66).multiplyScalar(s), 78, 0.86 * s)
+      winterTwigs(twigs, center, a, s, rnd)
+      sprigs.cover(green, center, new T.Vector3(1.64, 1.44, 1.66).multiplyScalar(s), 78, 0.86 * s, -1, true)
       for (let j = 0; j < 16; j += 4) {
         const u = j * 2.4,
           v = j / 11 - 1,
@@ -97,7 +116,7 @@ function plantTrees({ fruit, trunks, canopy, leaves, sprigs }: Beds, shade: Shad
           cy = py + 1.32 * s * v - 0.24,
           cz = pz + (1.54 * s * d + 0.39) * cos(u)
         fruit.add('ball', j % 3 ? 0xff9416 : 0xffbd16, cx, cy, cz, 0.204, 0.188, 0.204)
-        leaves.add('bud', 0x26824e, cx + 0.12, cy + 0.185, cz, 0.19, 0.045, 0.092, 0, 0, 0.5)
+        crowns.add('bud', 0x26824e, cx + 0.12, cy + 0.185, cz, 0.19, 0.045, 0.092, 0, 0, 0.5)
       }
     }
   }
@@ -114,7 +133,7 @@ function plantBorders({ canopy, sprigs }: Beds, rng: () => number) {
     canopy.add('ball', green, x, 0.36, z, 1.7, 1.12, 1.37)
     sprigs.cover(green, new T.Vector3(x, 0.36, z), new T.Vector3(1.7, 1.12, 1.37), 44, 0.74, 0)
     if (i % 3) continue
-    const cypress = i % 2 ? 0x337e54 : 0x519e56,
+    const cypress = i % 2 ? 0x337e54 : 0x519e6a,
       tall = 3 + rng() * 3
     canopy.add('ball', cypress, x, 0.8, z, 1.05, tall, 1.14)
     sprigs.cover(cypress, new T.Vector3(x, 0.8, z), new T.Vector3(1.05, tall, 1.14), Math.round(26 * tall), 0.66, 0.05)
@@ -131,6 +150,8 @@ export function createGarden(scene: T.Scene, shade: Shade, rng: () => number, ex
     leaves: new Batch(),
     blossom: new Batch(),
     canopy: new Batch(),
+    crowns: new Batch(),
+    twigs: new Batch(),
     sprigs: new Sprigs(),
   }
   plantBeds(scene, parts, shade, rng)
@@ -140,18 +161,25 @@ export function createGarden(scene: T.Scene, shade: Shade, rng: () => number, ex
   const foliage = canopyMaterial()
   parts.garden.build(scene, true)
   const fruit = new T.Group(),
-    flowers = new T.Group()
-  scene.add(fruit, flowers)
+    flowers = new T.Group(),
+    crowns = new T.Group(),
+    twigs = new T.Group()
+  scene.add(fruit, flowers, crowns, twigs)
   parts.fruit.build(fruit, true)
   parts.curbs.build(scene, true, surfaced(new T.MeshStandardMaterial({ roughness: 0.86 }), 'stone', 0.6))
-  parts.trunks.build(scene, true, surfaced(new T.MeshStandardMaterial({ roughness: 0.95 }), 'bark'))
+  const bark = surfaced(new T.MeshStandardMaterial({ roughness: 0.95 }), 'bark')
+  parts.trunks.build(scene, true, bark)
+  parts.twigs.build(twigs, true, bark)
+  parts.crowns.build(crowns, true, foliage)
   parts.canopy.build(scene, true, foliage)
   parts.leaves.build(scene, false, foliage)
   parts.blossom.build(flowers, false, foliage)
   season.follow((now) => {
-    // The trees blossom before they bear fruit, and the flower beds sleep under the snow.
-    fruit.visible = now !== 'spring'
-    flowers.visible = now !== 'winter'
+    // The trees blossom before they bear fruit. In winter they are bare, and the flower beds sleep under the snow.
+    const winter = now === 'winter'
+    fruit.visible = now !== 'spring' && !winter
+    flowers.visible = crowns.visible = !winter
+    twigs.visible = winter
   })
   parts.sprigs.build(scene)
   growGrass(

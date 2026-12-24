@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { season } from '../art/climate.ts'
 import { Batch, occlusion, shadow } from '../art/materials.ts'
 import { createChair, createCinema } from '../cinema/building.ts'
 import { createPopcornStand } from '../cinema/popcornStand.ts'
@@ -47,7 +48,13 @@ export function park(scene: T.Scene) {
   layPier(scene, base)
   layTiles(base)
   fencePier(base, fence)
-  floatLilies(fence, rng)
+  const lilies = new Batch(),
+    pond = new T.Group()
+  floatLilies(lilies, rng)
+  lilies.build(pond, true)
+  scene.add(pond)
+  // The pads sink to the bottom before the lake freezes.
+  season.follow((now) => (pond.visible = now !== 'winter'))
   fenceShore(fence)
   base.build(scene, false)
   fence.build(scene, true)

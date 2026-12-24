@@ -12,6 +12,7 @@ import {
   skatingGear,
   swimsuit,
   Teal,
+  warm,
 } from './wardrobe.ts'
 
 export type Coat = { fur: number; muzzle: number; paw: number }
@@ -33,8 +34,8 @@ export type Look = {
   gait: Gait
   /** Always use the most detailed model, because the camera follows this one. */
   closeUp: boolean
-  /** 'park' is worn first. */
-  outfits: { park: Outfit } & Partial<Record<OutfitName, Outfit>>
+  /** 'park' is worn first. Outdoors, 'winter' takes its place when it snows. */
+  outfits: { park: Outfit } & Partial<Record<OutfitName | 'winter', Outfit>>
 }
 export type OutfitName = 'park' | 'swim' | 'skate'
 
@@ -75,6 +76,7 @@ export function guestLook(seed: number): Look {
   const hat = elder ? undefined : pick(random, guestHats)
   const glasses = elder || random() < 0.09
   const backpack = random() < 0.21
+  const park: Outfit = { garment, shirt, pants, trim, hat, backpack }
   return {
     name: 'guest ' + seed,
     ...size,
@@ -84,7 +86,7 @@ export function guestLook(seed: number): Look {
     ...spirit(random),
     gait: strolling,
     closeUp: false,
-    outfits: { park: { garment, shirt, pants, trim, hat, backpack }, skate: skatingGear(shirt, pants, trim) },
+    outfits: { park, winter: warm(park), skate: skatingGear(shirt, pants, trim) },
   }
 }
 
@@ -92,6 +94,7 @@ export function guestLook(seed: number): Look {
 export function vendorLook(seed: number): Look {
   const random = dice(seed + 93)
   const [shirt, pants, trim] = guestColors[9]
+  const park: Outfit = { garment: garments.bretonOveralls, shirt, pants, trim, hat: 'sunHat' }
   return {
     name: 'vendor ' + seed,
     ...build(random, adult),
@@ -101,7 +104,7 @@ export function vendorLook(seed: number): Look {
     ...spirit(random),
     gait: strolling,
     closeUp: false,
-    outfits: { park: { garment: garments.bretonOveralls, shirt, pants, trim, hat: 'sunHat' } },
+    outfits: { park, winter: warm(park) },
   }
 }
 
@@ -116,7 +119,7 @@ function playerLook(name: string, outfits: Look['outfits']): Look {
     ...spirit(dice(93)),
     gait: { swing: 0.68, pace: 9.8 },
     closeUp: true,
-    outfits,
+    outfits: { winter: warm(outfits.park), ...outfits },
   }
 }
 

@@ -1,5 +1,5 @@
+import { frozen } from '../art/climate.ts'
 import { type FilmId, films } from '../cinema/screenings.ts'
-import { frozen } from '../lagoon/ice.ts'
 import { type Ambience, ambience } from './ambience.ts'
 import { type Effect, effects, rolling } from './effects.ts'
 import { filmScore } from './filmScore.ts'

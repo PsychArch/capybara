@@ -46,6 +46,16 @@ export const garments = {
   plainDress: { cut: 'dress', top: Cloth, bottom: Cloth },
 } satisfies Record<string, Garment>
 
+/** The same clothes with something warm on top. */
+export const warm = (outfit: Outfit): Outfit => ({
+  ...outfit,
+  hat: 'beanie',
+  hatColor: outfit.hatColor ?? outfit.trim,
+  mandarin: false,
+  scarf: outfit.trim,
+  mittens: outfit.trim,
+})
+
 /** Everything for the ice, over a warm coat. */
 export const skatingGear = (coat: number, pants: number, trim: number): Outfit => ({
   garment: { cut: 'trousers', top: Waffle, bottom: Cloth },

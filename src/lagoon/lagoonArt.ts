@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Art } from '../art/art.ts'
-import { dimAtNight, night } from '../art/climate.ts'
+import { dimAtNight, frozen, night, type Season, season } from '../art/climate.ts'
 import { surfaced } from '../art/surface.ts'
 import { typeLabel } from '../art/lettering.ts'
 import { capy, citrus } from '../art/motifs.ts'
@@ -9,7 +9,6 @@ import { waterfall } from '../attractions/glowGrove/route.ts'
 import type { Triple } from '../core/geometry.ts'
 import { cos, pi, sin, tau } from '../core/math.ts'
 import { random } from '../core/random.ts'
-import { frozen } from './ice.ts'
 import { arches, bucketCycle, groveRadius, groves, island, loungers, orangeBucket, palms, river } from './geography.ts'
 
 function shore(scene: T.Scene) {
@@ -113,7 +112,40 @@ function flower(b: Art, c: number) {
   b.ell(gold, 0, 0, 0.052, 0.106, 0.106, 0.078)
 }
 
-function landscaping(b: Art) {
+/** Parts that only some of the seasons have. */
+type Growth = { flowers: Art; fruit: Art; crowns: Art; twigs: Art; fronds: Art; frostedFronds: Art }
+
+const greenFronds = [0x329f5c, 0x7bc345, 0x239565, 0x92c82d],
+  snowyFronds = [0xa9c6c6, 0xdbe9ee, 0x93b4b8, 0xeef6fa]
+
+/** Bare branches around the top of a trunk. */
+function branches(b: Art) {
+  const rnd = random(377)
+  const snow = (at: Triple, r: number) => b.ell(porcelain, at[0], at[1] + r * 0.4, at[2], r, r * 0.55, r, 7)
+  b.made('bark', 1, () => {
+    for (let i = 0; i < 9; i++) {
+      const a = (tau * i) / 9 + rnd() * 0.4,
+        out = 0.75 + rnd() * 0.5
+      const fork: Triple = [out * cos(a), 3.9 + rnd() * 0.9, out * sin(a)]
+      b.rod(brass, [0, 2.7 + rnd() * 0.8, 0], fork, 0.085)
+      snow(fork, 0.15)
+      for (const side of [-0.7, 0, 0.7]) {
+        const turn = a + side,
+          long = 0.55 + rnd() * 0.5
+        const tip: Triple = [fork[0] + long * cos(turn), fork[1] + 0.25 + rnd() * 0.7, fork[2] + long * sin(turn)]
+        b.rod(brass, fork, tip, 0.042, 6)
+      }
+    }
+    snow([0, 3.6, 0], 0.3)
+  })
+}
+
+function landscaping(b: Art, { flowers, fruit, crowns, twigs, fronds, frostedFronds }: Growth) {
+  /** Draw one part of a plant at a place on the lagoon. */
+  const on = (art: Art, x: number, y: number, z: number, yaw: number, draw: () => void, s = 1) => {
+    art.base = b.base
+    art.frame(x, y, z, yaw, draw, s)
+  }
   const rng = random(851)
   function foliage(x: number, z: number, r: number) {
     for (let i = 0; i < 24; i++) {
@@ -124,7 +156,7 @@ function landscaping(b: Art) {
         b.made('leaf', 0, () =>
           b.ell([0x208951, 0x7ebb40, 0xb6cf35, 0x409849][i % 4], 0, 0.26, 0, 0.41, tall, 0.45, 8),
         )
-        if (i % 2 === 0) b.frame(0, 0.56, 0.26, 0, () => flower(b, [coral, cream, 0xff7492][i % 3]), 0.68)
+        if (i % 2 === 0) on(flowers, 0, 0.56, 0.26, 0, () => flower(flowers, [coral, cream, 0xff7492][i % 3]), 0.68)
       })
     }
   }
@@ -144,7 +176,13 @@ function landscaping(b: Art) {
           v * 3.03,
         ]
         for (const inside of [false, true])
-          b.surface([0x329f5c, 0x7bc345, 0x239565, 0x92c82d][j % 4], 2, 8, curve, inside)
+          for (const [art, colors] of [
+            [fronds, greenFronds],
+            [frostedFronds, snowyFronds],
+          ] as const) {
+            art.base = b.base
+            art.surface(colors[j % 4], 2, 8, curve, inside)
+          }
         if (j % 3 === 0) b.ell(brass, 0.26, -0.1, 0.28, 0.22, 0.29, 0.22)
       })
     foliage(x, z, 0.85)
@@ -158,12 +196,14 @@ function landscaping(b: Art) {
         for (let i = 0; i < 7; i++) {
           const a = (tau * i) / 7
           const y = 3.59 + rng() * 0.86
-          b.made('leaf', 0, () =>
-            b.ell([leaf, 0x248c55, 0x96c943][i % 3], 0.91 * cos(a), y, 0.91 * sin(a), 1.08, 1.33, 1.13),
+          crowns.base = b.base
+          crowns.made('leaf', 0, () =>
+            crowns.ell([leaf, 0x248c55, 0x96c943][i % 3], 0.91 * cos(a), y, 0.91 * sin(a), 1.08, 1.33, 1.13),
           )
-          b.frame(1.69 * cos(a), 3 + rng() * 0.53, 1.69 * sin(a), -a, () => citrus(b), 0.65)
+          on(fruit, 1.69 * cos(a), 3 + rng() * 0.53, 1.69 * sin(a), -a, () => citrus(fruit), 0.65)
         }
-        b.made('leaf', 0, () => b.ell(leaf, 0, 4.96, 0, 1.57, 1.25, 1.58))
+        crowns.made('leaf', 0, () => crowns.ell(leaf, 0, 4.96, 0, 1.57, 1.25, 1.58))
+        on(twigs, 0, 0, 0, 0, () => branches(twigs))
       })
     }
   }
@@ -335,7 +375,26 @@ export function lagoonArt(scene: T.Scene) {
   const b = new Art()
   const paint = shore(scene)
   bridge(scene, b)
-  landscaping(b)
+  const growth: Growth = {
+    flowers: new Art(),
+    fruit: new Art(),
+    crowns: new Art(),
+    twigs: new Art(),
+    fronds: new Art(),
+    frostedFronds: new Art(),
+  }
+  landscaping(b, growth)
+  const show = (art: Art, when: (now: Season) => boolean) => {
+    const group = new T.Group()
+    art.build(group)
+    scene.add(group)
+    season.follow((now) => (group.visible = when(now)))
+  }
+  const winter = (now: Season) => now === 'winter',
+    growing = (now: Season) => now !== 'winter'
+  for (const art of [growth.flowers, growth.crowns, growth.fronds]) show(art, growing)
+  for (const art of [growth.twigs, growth.frostedFronds]) show(art, winter)
+  show(growth.fruit, (now) => now === 'summer' || now === 'autumn')
   beach(b)
   const tip = bucket(scene, b)
   // A translucent, flowing curtain below the slide mouth, with individual

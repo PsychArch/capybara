@@ -11,6 +11,8 @@ node_modules/
 /screenshots/*
 !/screenshots/fullpark.jpg
 !/screenshots/yuzu-lagoon.jpg
+!/screenshots/winter-night.jpg
+!/screenshots/frozen-lagoon.jpg
 !/screenshots/capy-bumpers.jpg
 !/screenshots/flying-capybara.jpg
 !/screenshots/cinema.jpg

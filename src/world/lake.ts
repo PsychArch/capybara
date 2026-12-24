@@ -73,7 +73,7 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
         tDiffuse: { value: null },
         time: { value: 0 },
         night: { value: 0 },
-        chill: { value: 0 },
+        ice: { value: 0 },
         mirrored: { value: 0 },
         ripples: { value: null },
         sun: { value: sun.clone().normalize() },
@@ -90,7 +90,7 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
       fragmentShader: `
     varying vec4 ref;
     varying vec3 v;
-    uniform float time,mirrored,night,chill;
+    uniform float time,mirrored,night,ice;
     uniform sampler2D tDiffuse,ripples;
     uniform vec3 sun;
     float box(vec2 p, vec4 b){
@@ -102,10 +102,40 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
       ${shoreDistance}
       return d;
     }
+    // Pale, cloudy ice with cracks, and drifts of snow that the wind has left on it.
+    vec3 frozenLake(vec2 p, float away){
+      float haze=.5+.5*sin(p.x*.31+sin(p.y*.23)*1.9)*sin(p.y*.27+sin(p.x*.19)*1.6);
+      vec3 ice=mix(vec3(.3,.56,.7),vec3(.6,.8,.89),haze);
+      float crack=abs(sin(p.x*.21+sin(p.y*.33)*1.3+.35*sin(p.y*1.7))*sin(p.y*.17+sin(p.x*.29)+.3*sin(p.x*1.4)));
+      // Far cracks would only flicker.
+      ice+=.2*(1.-smoothstep(.0,.012+away*.0006,crack))/(1.+away*.03);
+      float drift=sin(p.x*.13+sin(p.y*.17)*2.1)*sin(p.y*.21+sin(p.x*.11)*1.7)+.22*sin(p.x*.9+sin(p.y*.7)*2.)*sin(p.y*.8);
+      return mix(ice,vec3(.82,.89,.97),smoothstep(-.05,.42,drift)*.94);
+    }
     vec2 slope(vec2 uv){ return texture2D(ripples,uv).rg-.502; }
     void main(){
       vec2 p=v.xz;
-      vec3 dim=mix(mix(vec3(1.),vec3(1.15,.72,.92),chill),vec3(.1,.13,.27),night);
+      vec3 dim=mix(vec3(1.),mix(vec3(.1,.13,.27),vec3(.17,.2,.36),ice),night);
+      if(ice>.5){
+        vec3 eye=cameraPosition-v;
+        float away=length(eye);
+        eye/=away;
+        vec3 col=frozenLake(p,away);
+        #if RICH == 1
+          col=mix(vec3(.84,.91,.98),col,smoothstep(.1,1.6,shore(p)+.35*sin(p.x*1.3)*sin(p.y*1.7)));
+        #endif
+        // Snow does not shine, but the ice between the drifts does.
+        float bright=smoothstep(.62,.8,col.r);
+        col*=dim;
+        float glancing=(.08+.5*pow(1.-max(0.,eye.y),3.))*(1.-bright);
+        if(mirrored>.5) col=mix(col,texture2D(tDiffuse,ref.xy/ref.w).rgb,glancing);
+        float glint=max(0.,dot(reflect(-eye,vec3(0.,1.,0.)),sun));
+        col+=mix(vec3(1.6,1.35,.95),vec3(.5,.62,.85),night)*pow(glint,60.)*.3*(1.-bright);
+        gl_FragColor=vec4(col,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        return;
+      }
       #if RICH == 0
         float a=sin(p.x*4.+sin(p.y*14.+time)*.65+time*1.4)*sin(p.y*9.+time*.8);
         float k=sin(p.y*22.-time*2.1+sin(p.x*8.+time)*2.);
@@ -157,8 +187,7 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
     if (level) u.ripples.value ??= ripples()
   })
   night.follow((dark) => (u.night.value = dark))
-  // Winter water is a deeper, grayer blue.
-  season.follow((now) => (u.chill.value = now === 'winter' ? 1 : 0))
+  season.follow((now) => (u.ice.value = now === 'winter' ? 1 : 0))
   lake.rotation.x = -Math.PI / 2
   lake.position.y = -0.62
   scene.add(lake)

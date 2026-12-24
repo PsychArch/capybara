@@ -25,7 +25,7 @@ Walk east between the teacups and cinema and cross the wooden bridge to **Yuzu L
 
 Use the gap in the low pool fence facing the bridge to swim or return to shore. Press **E** to float in an orange-slice tube or get out. Follow the fruit into the lazy river for a 50-second lap. Listen for the bell by the giant orange on the north bend. Press **Space** to splash nearby swimmers.
 
-In winter the lagoon freezes. The cubbies hand out skating gear instead: a beanie, scarf, mittens, knee pads and skates. No shower or towel is needed. Skates are quick and keep gliding after you let go, and **Space** does a twirl. Ordinary shoes only shuffle on the ice.
+In winter the lagoon freezes, along with the lake around the park. The cubbies hand out skating gear instead: a beanie, scarf, mittens, knee pads and skates. No shower or towel is needed. Skates are quick and keep gliding after you let go, and **Space** does a twirl. Ordinary shoes only shuffle on the ice.
 
 ![Capybaras in beanies and skates on the frozen lagoon](screenshots/frozen-lagoon.jpg)
 
@@ -120,7 +120,7 @@ The park follows your device's clock and the northern hemisphere's calendar. Lam
 | Spring | March to May | Pink blossom and drifting petals |
 | Summer | June to August | Green trees full of mandarins |
 | Autumn | September to November | Red and gold trees and falling leaves |
-| Winter | December to February | Snow, and skating on the frozen lagoon |
+| Winter | December to February | Snow, bare trees and warm clothes. The lake, the fountain, Glow Grove and the lagoon freeze, so you can skate |
 
 Open **Pause → Day & season** to choose your own time of day or season, or **Auto** to follow the clock again. Your browser remembers the choice. The menus and the park map change to match.
 
@@ -181,6 +181,7 @@ flowchart LR
 | A surface | Use `surfaced()` in `art/surface.ts` with a finish such as wood, stone or cloth. In `Kit`, name the finish when you add a part. In `Art`, wrap the parts in `made()`. New finishes go in `art/grain.ts`. |
 | A graphics setting | Add it to `choices` and `presets` in `game/graphics.ts`, then apply it in `configure()` in `game/renderer.ts`. |
 | Something green | Use the `leaf` finish, and `seasonalLeaf` in `art/climate.ts` recolors it for each season. |
+| Water | Freeze it in winter. Check `frozen` in `art/climate.ts`, and mark its sound with `thaws` in `audio/ambience.ts`. |
 | Anything else that changes with the light or season | Follow `night` or `season` in `art/climate.ts`. |
 | A lamp | Add its pool of light to `pools` in `world/lampLight.ts`. Any number of them costs the same. |
 | A pose | Add it to `styles` in `characters/poses.ts`. |

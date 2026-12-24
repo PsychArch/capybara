@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Art } from '../art/art.ts'
 import { capy, citrus } from '../art/motifs.ts'
 import { brass, coral, cream, dark, gold, lamp, leaf, mint, orange, pine, porcelain, teal } from '../art/palette.ts'
-import { createPlayer } from '../characters/capybara.ts'
+import { createActor } from '../characters/capybara.ts'
 import { cos, pi, sin, tau } from '../core/math.ts'
 
 // A tiny amphibious propeller plane with a citrus spinner and folding pontoons.
@@ -10,7 +10,7 @@ export function skipper() {
   const group = new T.Group(),
     prop = new T.Group(),
     a = new Art()
-  const pilot = createPlayer()
+  const pilot = createActor()
   group.add(pilot.root, prop)
   pilot.root.position.set(0, 0.22, -0.12)
   a.ell(coral, 0, 0.01, -0.12, 0.63, 0.51, 1.57, 30)

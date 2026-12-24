@@ -1,7 +1,23 @@
 import * as T from 'three'
+import { season } from '../art/climate.ts'
 import { Batch } from '../art/materials.ts'
 import { surfaced } from '../art/surface.ts'
 import { random } from '../core/random.ts'
+
+/** A distant tree without its leaves. */
+function bareTree(trees: Batch, x: number, y: number, z: number, h: number, i: number) {
+  const color = i % 2 ? 0x8a6552 : 0x9c7660
+  const limb = (from: number, a: number, out: number, up: number, r: number) =>
+    trees.rod(
+      color,
+      r * h,
+      [x, y + from * h, z],
+      [x + out * h * Math.sin(a), y + up * h, z + out * h * Math.cos(a)],
+      'pennant',
+    )
+  limb(-0.15, i, 0.05, 0.85, 0.045)
+  for (let k = 0; k < 8; k++) limb(0.12 + 0.05 * (k % 4), i + k * 2.4, 0.42 - 0.03 * k, 0.5 + 0.055 * k, 0.028)
+}
 
 // Concentric ridgelines surround the lake. Color the slopes with altitude
 // gradients, keeping contrast low behind the park's skyline.
@@ -12,7 +28,9 @@ export function mountains(scene: T.Scene) {
     'leaf',
     5,
   )
-  const trees = new Batch()
+  const pines = new Batch(),
+    crowns = new Batch(),
+    bare = new Batch()
   for (let layer = 0; layer < 3; layer++) {
     const rows = 24,
       cols = 324
@@ -61,10 +79,23 @@ export function mountains(scene: T.Scene) {
       if (i % 4 === 0) {
         for (let k = 0; k < 3; k++) {
           const w = h * (0.28 - 0.05 * k)
-          trees.add('cone', k % 2 ? 0x3c8972 : 0x307d70, x, y + h * (0.18 + k * 0.26), z, w, h * 0.7, w)
+          pines.add('cone', k % 2 ? 0x3c8972 : 0x307d70, x, y + h * (0.18 + k * 0.26), z, w, h * 0.7, w)
         }
-      } else trees.add('puff', i % 2 ? 0x6baa58 : 0x83b958, x, y, z, h * 0.46, h * 0.54, h * 0.46)
+      } else {
+        crowns.add('puff', i % 2 ? 0x6baa58 : 0x83b958, x, y, z, h * 0.46, h * 0.54, h * 0.46)
+        bareTree(bare, x, y, z, h, i)
+      }
     }
   }
-  trees.build(scene, false, surfaced(new T.MeshLambertMaterial(), 'leaf', 2.4))
+  const leaves = surfaced(new T.MeshLambertMaterial(), 'leaf', 2.4)
+  const summer = new T.Group(),
+    winter = new T.Group()
+  scene.add(summer, winter)
+  pines.build(scene, false, leaves)
+  crowns.build(summer, false, leaves)
+  bare.build(winter, false, surfaced(new T.MeshLambertMaterial(), 'bark', 2.4))
+  season.follow((now) => {
+    winter.visible = now === 'winter'
+    summer.visible = !winter.visible
+  })
 }

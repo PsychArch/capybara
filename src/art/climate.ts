@@ -9,6 +9,9 @@ export const night = setting<number>(0)
 /** Models are painted for summer. The other seasons recolor them while they are drawn. */
 export const season = setting<Season>('summer')
 
+/** In winter the lake, the lagoon, the fountain and every stream freeze. Nobody can swim, but they can skate. */
+export const frozen = () => season.level === 'winter'
+
 /** Shared by every material that changes with the seasons: how much spring, autumn and winter. */
 const seasonal = { value: new T.Vector3() }
 const lampPower = { value: 0 }
@@ -59,7 +62,7 @@ export const seasonalLeaf = `
   vec4 seasonalLeaf(vec3 c, vec3 at, float turf) {
     if (season.x + season.y + season.z == 0.) return vec4(c, 0.);
     float green = smoothstep(0., .1, c.g - max(c.r, c.b));
-    float evergreen = smoothstep(.22, .42, c.b/max(c.g, .001));
+    float evergreen = smoothstep(.37, .41, c.b/max(c.g, .001));
     float light = dot(c, vec3(.3, .6, .1));
     float patchy = leafPatch(at);
     vec3 warm = patchy < .5 ? mix(vec3(1.95, 1.12, .1), vec3(2., .62, .05), patchy*2.)
@@ -68,8 +71,12 @@ export const seasonalLeaf = `
     c = mix(c, mix(warm, vec3(1.5, .95, .2), turf)*light, turning);
     float blossom = season.x*green*(1. - evergreen)*(1. - turf)*smoothstep(1.4, 1.9, at.y)*smoothstep(.42, .5, patchy);
     c = mix(c, vec3(.95, .42, .55)*(.4 + light), blossom);
-    c = mix(c, vec3(.8, 1., .88)*light*.8, season.z*green*.45);
-    return vec4(c, max(turning, blossom));
+    // Winter leaves only frosted twigs, and straw on the lawns. Evergreens turn a little grayer.
+    float bare = season.z*green*(1. - evergreen);
+    vec3 frost = mix(mix(vec3(.46, .42, .43), vec3(.68, .74, .82), patchy), vec3(.72, .66, .5), turf);
+    c = mix(c, frost*(.5 + 1.1*light), bare);
+    c = mix(c, vec3(.8, 1., .88)*light*.8, season.z*green*evergreen*.75);
+    return vec4(c, max(max(turning, blossom), bare));
   }
 `
 export const snowColor = 'vec3(.8, .87, .96)'

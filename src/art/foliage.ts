@@ -186,44 +186,49 @@ function plant(scene: T.Object3D, geometry: T.BufferGeometry, material: T.Materi
   return mesh
 }
 
+const bareInWinter = ' falls'
+
 /** Sprigs of leaves that cover trees and bushes. */
 export class Sprigs {
   private readonly rnd = random(733)
   private readonly cells = new Map<string, Instance[]>()
 
-  /** Add a sprig at a point on a bush, facing away from its middle. */
-  add(color: T.ColorRepresentation, at: T.Vector3, outward: T.Vector3, size: number, brightness = 1) {
+  /** Add a sprig at a point on a bush, facing away from its middle. One that falls is gone in winter. */
+  add(color: T.ColorRepresentation, at: T.Vector3, outward: T.Vector3, size: number, brightness = 1, falls = false) {
     const spin = new T.Quaternion().setFromAxisAngle(forward, this.rnd() * tau)
     const turn = new T.Quaternion().setFromUnitVectors(forward, outward.clone().normalize()).multiply(spin)
     const matrix = new T.Matrix4().compose(at, turn, new T.Vector3().setScalar(size * (0.85 + this.rnd() * 0.4)))
     const tint = new T.Color(color).multiplyScalar(brightness * (1.16 + this.rnd() * 0.34))
-    const key = Math.floor(at.x / 16) + ':' + Math.floor(at.z / 16)
+    const key = Math.floor(at.x / 16) + ':' + Math.floor(at.z / 16) + (falls ? bareInWinter : '')
     if (!this.cells.has(key)) this.cells.set(key, [])
     this.cells.get(key)!.push({ matrix, color: tint })
   }
 
   /** Cover an ellipsoid evenly. The underside is darker. */
-  cover(color: T.ColorRepresentation, center: T.Vector3, radius: T.Vector3, count: number, size: number, from = -1) {
+  cover(color: T.ColorRepresentation, center: T.Vector3, radius: T.Vector3, count: number, size: number, from = -1, falls = false) {
     for (let i = 0; i < count; i++) {
       const y = from + ((1 - from) * (i + 0.5)) / count,
         around = Math.sqrt(1 - y * y),
         a = i * 2.39996 + this.rnd()
       const outward = new T.Vector3(sin(a) * around, y, cos(a) * around)
       const at = outward.clone().multiply(radius).add(center)
-      this.add(color, at, outward.divide(radius), size, 0.72 + 0.28 * Math.min(1, y + 0.9))
+      this.add(color, at, outward.divide(radius), size, 0.72 + 0.28 * Math.min(1, y + 0.9), falls)
     }
   }
 
   build(scene: T.Object3D) {
     const geometry = sprigGeometry(),
       material = sprigMaterial()
-    for (const list of this.cells.values()) {
+    const crowns = new T.Group()
+    scene.add(crowns)
+    season.follow((now) => (crowns.visible = now !== 'winter'))
+    for (const [key, list] of this.cells) {
       // Mix the order, so that drawing fewer thins every bush evenly.
       for (let i = list.length - 1; i > 0; i--) {
         const j = Math.floor(this.rnd() * (i + 1))
         ;[list[i], list[j]] = [list[j], list[i]]
       }
-      drawShare(plant(scene, geometry, material, list), [0.4, 0.75, 1])
+      drawShare(plant(key.endsWith(bareInWinter) ? crowns : scene, geometry, material, list), [0.4, 0.75, 1])
     }
   }
 }

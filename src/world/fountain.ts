@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { night } from '../art/climate.ts'
+import { frozen, night, season } from '../art/climate.ts'
 import { Batch } from '../art/materials.ts'
 import { surfaced } from '../art/surface.ts'
-import { cos, sin, tau } from '../core/math.ts'
+import { cos, pi, sin, tau } from '../core/math.ts'
 import { fountain } from './places.ts'
 
 /** The golden capybara in the Lake Gardens. Returns a function that moves the spray. */
@@ -42,14 +42,55 @@ export function createFountain(scene: T.Scene, rng: () => number) {
   }
   const spray = new T.Group()
   water.build(spray, false)
-  scene.add(spray)
+  const icicles = new T.Group()
+  freeze(icicles)
+  scene.add(spray, icicles)
+  season.follow((now) => {
+    icicles.visible = now === 'winter'
+    spray.visible = !icicles.visible
+  })
   const pool = createPool()
   pool.position.set(x, 0.575, z)
   scene.add(pool)
   return (time: number) => {
+    if (frozen()) return
     pool.material.uniforms.time.value = time
     spray.position.y = 0.044 * cos(time * 6)
   }
+}
+
+/** The jets in winter: ropes of ice hung with icicles, and snow on the statue. */
+function freeze(parent: T.Group) {
+  const ice = new Batch(),
+    snow = new Batch()
+  const { x, z } = fountain
+  const white = 0xf4f9ff
+  for (let n = 0; n < 10; n++) {
+    const a = (tau * n) / 10
+    const point = (f: number) => [
+      x + sin(a) * (1.07 + f * 2),
+      1.28 + 4 * f * (1 - f) - 0.7 * f,
+      z + cos(a) * (1.07 + f * 2),
+    ]
+    for (let i = 0; i < 12; i++) {
+      const from = point(i / 12)
+      ice.rod(0xcdebf7, 0.066, from, point((i + 1) / 12))
+      ice.add('ball', 0xcdebf7, from[0], from[1], from[2], 0.066)
+      if (i === 0) continue
+      const long = 0.2 + 0.13 * ((i * 7 + n * 3) % 4)
+      ice.add('cone', 0xcfecf8, from[0], from[1] - long / 2, from[2], 0.045, long, 0.045, pi)
+    }
+    snow.add('ball', white, x + sin(a) * 3.02, 0.6, z + cos(a) * 3.02, 0.3, 0.1, 0.3)
+  }
+  for (let i = 0; i < 110; i++) {
+    const a = (tau * i) / 110
+    snow.add('ball', white, x + sin(a) * 3.46, 0.56, z + cos(a) * 3.46, 0.3, 0.1 + 0.02 * sin(i * 0.9), 0.19 + 0.04 * sin(i * 0.53), 0, a)
+  }
+  snow.add('ball', white, x + 0.2, 3.3, z, 0.62, 0.19, 0.55)
+  snow.add('ball', white, x - 0.36, 2.5, z, 0.42, 0.16, 0.5)
+  snow.add('ball', white, x + 0.28, 3.84, z, 0.18, 0.07, 0.18)
+  ice.build(parent, false, surfaced(new T.MeshStandardMaterial({ roughness: 0.18 }), 'paint'))
+  snow.build(parent, false)
 }
 
 /** Water in the basin, with rings where the jets land. */
@@ -57,11 +98,11 @@ function createPool() {
   const pool = new T.Mesh(
     new T.CircleGeometry(3.33, 48),
     new T.ShaderMaterial({
-      uniforms: { time: { value: 0 }, night: { value: 0 } },
+      uniforms: { time: { value: 0 }, night: { value: 0 }, ice: { value: 0 } },
       vertexShader: `varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `
     varying vec2 p;
-    uniform float time,night;
+    uniform float time,night,ice;
     void main(){
       float r=length(p);
       // The ten jets come down on a circle three meters out.
@@ -74,6 +115,12 @@ function createPool() {
       color+=vec3(.2,.26,.22)*(1.-smoothstep(0.,.3,caustic));
       color+=.3*max(0.,ring)+.7*smoothstep(.22,.05,landing);
       color=mix(color,vec3(.02,.36,.42),smoothstep(3.1,3.33,r)*.5);
+      if(ice>.5){
+        float haze=.5+.5*sin(p.x*1.9+sin(p.y*2.3)*1.4)*sin(p.y*1.7);
+        float crack=abs(sin(p.x*1.3+sin(p.y*1.9))*sin(p.y*1.1+sin(p.x*1.6)));
+        color=mix(vec3(.36,.64,.79),vec3(.7,.88,.95),haze)+.2*(1.-smoothstep(0.,.03,crack));
+        color=mix(color,vec3(.84,.91,.98),smoothstep(2.3,3.1,r+.2*sin(p.x*4.)*sin(p.y*3.)));
+      }
       // Lamps under the water light it at night.
       color*=mix(vec3(1.),vec3(.4,.62,.72),night);
       gl_FragColor=vec4(color,1.);
@@ -83,6 +130,7 @@ function createPool() {
     }),
   )
   night.follow((dark) => (pool.material.uniforms.night.value = dark))
+  season.follow((now) => (pool.material.uniforms.ice.value = now === 'winter' ? 1 : 0))
   pool.rotation.x = -Math.PI / 2
   return pool
 }
