@@ -1,3 +1,4 @@
+import type { PlayerLook } from './playerLooks.ts'
 import { tau } from '../core/math.ts'
 import { dice } from '../core/random.ts'
 import { GreenDots, Polka, WhiteDots } from './material.ts'
@@ -21,6 +22,7 @@ export type Gait = { swing: number; pace: number }
 
 /** A complete description of one capybara. Nothing here depends on its 3D model. */
 export type Look = {
+  profile?: PlayerLook
   name: string
   scale: number
   breadth: number
@@ -123,7 +125,7 @@ function playerLook(name: string, outfits: Look['outfits']): Look {
   }
 }
 
-/** The capybaras to choose from at the start. Add one here to offer it. */
+/** Classic looks for the film and default models. */
 export const players = {
   boy: {
     label: 'Boy',
@@ -181,3 +183,29 @@ export const players = {
   },
 } satisfies Record<string, { label: string; girl: boolean; look: Look }>
 export type PlayerName = keyof typeof players
+
+export function character(profile: PlayerLook) {
+  const { fur, muzzle, paw, shirt, pants, trim, swim, gender, glasses } = profile
+  const girl = gender === 'Girl'
+  const look: Look = {
+    ...playerLook(profile.id, {
+      park: {
+        garment: garments[profile.outfit],
+        shirt, pants, trim,
+        hat: profile.hat,
+        hatColor: profile.hatColor,
+        mandarin: profile.orange,
+        backpack: profile.bag,
+        stockings: profile.tights ? 0xffffff : undefined,
+        shoes: profile.tights ? 0x181624 : undefined,
+      },
+      swim: {
+        garment: swimsuit(swim.dots), shirt: swim.suit, pants: swim.suit, trim: swim.trim,
+        hat: 'swimCap', hatColor: swim.cap, hatFinish: swim.capDots, goggles: swim.goggles,
+      },
+      skate: skatingGear(shirt, pants, trim),
+    }),
+    coat: { fur, muzzle, paw }, glasses, profile,
+  }
+  return { girl, look }
+}

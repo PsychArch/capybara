@@ -9,7 +9,8 @@ import { guestLook, type Look, type OutfitName, type PlayerName, players, vendor
 import { dollMaterial } from './material.ts'
 import type { Pose } from './poses.ts'
 import { Sculpt } from './sculpt.ts'
-import { Body, createSkeleton } from './skeleton.ts'
+import { costume, astronautHelmet } from './costumes.ts'
+import { Head, Body, createSkeleton } from './skeleton.ts'
 import type { Treat } from './treats.ts'
 import { bladeHeight, type Outfit } from './wardrobe.ts'
 
@@ -18,6 +19,7 @@ function sculpt(look: Look, outfit: Outfit, detail: number) {
   face(s, look, outfit)
   headwear(s, outfit)
   apparel(s, outfit, look.coat)
+  if (look.profile && outfit === look.outfits.park) costume(s, look.profile)
   return s.mesh()
 }
 
@@ -38,6 +40,7 @@ export function createCapybara(look: Look, outdoors = true) {
   size.scale.set(look.scale * look.breadth, look.scale, look.scale)
   root.add(size)
   const bones = createSkeleton()
+  const helmet = look.profile?.theme === 'astronaut' ? astronautHelmet(bones[Head]) : undefined
   const held = new HeldTreat(bones[Body])
   const animator = new Animator(bones, look, held)
 
@@ -47,6 +50,7 @@ export function createCapybara(look: Look, outdoors = true) {
   const wrappedUp = () => outdoors && outfit === 'park' && season.level === 'winter' && !!look.outfits.winter
   const worn = () => look.outfits[wrappedUp() ? 'winter' : outfit] ?? look.outfits.park
   function model() {
+    if (helmet) helmet.visible = worn() === look.outfits.park
     const key = (wrappedUp() ? 'winter' : outfit) + detail
     let geometry = models.get(key)
     if (!geometry) models.set(key, (geometry = sculpt(look, worn(), detail)))

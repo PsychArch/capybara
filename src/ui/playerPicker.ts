@@ -1,50 +1,103 @@
 import * as T from 'three'
-import { createPlayer } from '../characters/capybara.ts'
-import { type PlayerName, players } from '../characters/look.ts'
-import { append, get } from './dom.ts'
+import { createCapybara } from '../characters/capybara.ts'
+import { character } from '../characters/look.ts'
+import { playerLooks, type PlayerLook } from '../characters/playerLooks.ts'
+import { get } from './dom.ts'
 
-const portrait = { width: 320, height: 380 }
-
-function createStudio() {
-  const scene = new T.Scene()
-  scene.background = new T.Color(0xbdeee8)
-  const light = new T.DirectionalLight(0xffedd2, 2.2)
-  light.position.set(-3, 5, 4)
-  scene.add(light, new T.HemisphereLight(0xffffff, 0xffdfbf, 2))
-  const camera = new T.OrthographicCamera(-0.9, 0.9, 1.069, -1.069, 0.1, 10)
-  camera.position.set(0, 1.4, 4)
-  camera.lookAt(0, 0.94, 0)
-  return { scene, camera }
-}
-
-/** Show a portrait of every player character and wait for a choice. */
 export async function pickPlayer(renderer: T.WebGLRenderer) {
   const picker = get<HTMLDialogElement>('players')
-  const form = picker.querySelector('form')!
-  const { scene, camera } = createStudio()
-  const cast = Object.entries(players).map(([key, { label }], i) => {
-    const name = key as PlayerName
-    const body = createPlayer(name)
-    const card = append(form, 'button')
-    card.value = name
-    const canvas = append(card, 'canvas')
-    Object.assign(canvas, portrait)
-    card.append(label)
-    return { name, body, canvas, turn: i % 2 ? -0.32 : 0.32 }
+  const studio = new T.Scene()
+  const light = new T.DirectionalLight(0xffedd2, 2.2)
+  light.position.set(-3, 5, 4)
+  studio.add(light, new T.HemisphereLight(0xffffff, 0xffdfbf, 2))
+  const portrait = new T.OrthographicCamera(-1.02, 1.02, 1.28, -1.02, 0.1, 10)
+  portrait.position.set(0, 1.42, 4)
+  portrait.lookAt(0, 1.02, 0)
+  const players = playerLooks.map((look) => createCapybara(character(look).look, false))
+  renderer.setSize(320, 380, false)
+  const cards = picker.querySelector<HTMLElement>('#player-cards')!
+  const profile = picker.querySelector<HTMLElement>('#player-profile')!
+  const pictures = new Map<string, string>()
+  let viewing: PlayerLook | undefined
+  cards.replaceChildren()
+  playerLooks.forEach((look, i) => {
+    const card = document.createElement('button')
+    card.type = 'button'
+    card.value = look.id
+    card.className = 'player-card'
+    card.style.setProperty('--card', '#' + look.card.toString(16).padStart(6, '0'))
+    card.setAttribute('aria-label', `${look.givenName} ${look.title}. Open profile.`)
+    const preview = document.createElement('canvas')
+    preview.width = 320
+    preview.height = 380
+    preview.setAttribute('aria-hidden', 'true')
+    const name = document.createElement('span')
+    name.className = 'player-name'
+    name.textContent = look.givenName
+    const role = document.createElement('span')
+    role.className = 'player-role'
+    role.textContent = look.title
+    card.append(preview, name, role)
+    cards.append(card)
+    const model = players[i].root
+    studio.background = new T.Color(look.card)
+    model.rotation.y = i % 2 ? -0.32 : 0.32
+    studio.add(model)
+    renderer.render(studio, portrait)
+    preview.getContext('2d')!.drawImage(renderer.domElement, 0, 0, preview.width, preview.height)
+    studio.remove(model)
+    pictures.set(look.id, preview.toDataURL('image/png'))
+    card.onclick = () => {
+      viewing = look
+      cards.hidden = true
+      profile.hidden = false
+      picker.classList.add('profiling')
+      picker.scrollTop = 0
+      get<HTMLImageElement>('profile-picture').src = pictures.get(look.id)!
+      get<HTMLImageElement>('profile-picture').alt = 'Portrait of ' + look.givenName
+      get('profile-english').textContent = look.name
+      get('profile-name').textContent = look.givenName
+      get('profile-gender').textContent = look.gender
+      get('profile-age').textContent = `Age ${look.age}`
+      get('profile-introduction').textContent = look.introduction
+      get('profile-hobbies').textContent = look.hobbies
+      get('profile-dream').textContent = look.dream
+      get('profile-quote').textContent = look.quote ?? ''
+      get('profile-secret').textContent = look.secret ?? ''
+      get('profile-quote-fact').hidden = !look.quote
+      get('profile-secret-fact').hidden = !look.secret
+      get('player-confirm').textContent = `Pick ${look.givenName}!`
+      profile.focus({ preventScroll: true })
+    }
   })
-  renderer.setSize(portrait.width, portrait.height, false)
-  for (const { body, canvas, turn } of cast) {
-    body.root.rotation.y = turn
-    scene.add(body.root)
-    renderer.render(scene, camera)
-    canvas.getContext('2d')!.drawImage(renderer.domElement, 0, 0, canvas.width, canvas.height)
-    scene.remove(body.root)
+  get('player-back').onclick = () => {
+    profile.hidden = true
+    cards.hidden = false
+    picker.classList.remove('profiling')
+    if (viewing) cards.querySelector<HTMLButtonElement>(`button[value="${viewing.id}"]`)?.focus({ preventScroll: true })
+  }
+  get('player-confirm').onclick = () => {
+    if (viewing) picker.close(viewing.id)
   }
   picker.oncancel = (e) => e.preventDefault()
   await new Promise<void>((resolve) => {
     picker.onclose = () => resolve()
     picker.showModal()
   })
-  const { name, body } = cast.find((member) => member.name === picker.returnValue) ?? cast[0]
-  return { body, player: players[name] }
+  const chosen = playerLooks.findIndex((look) => look.id === picker.returnValue)
+  const index = Math.max(0, chosen)
+  // The previews leave the scene now; release their skinned geometry.
+  players.forEach((player) => {
+
+    player.root.traverse((object) => {
+      if (object instanceof T.SkinnedMesh) {
+        object.geometry.dispose()
+        object.skeleton.dispose()
+      }
+    })
+  })
+  const player = character(playerLooks[index])
+  picker.replaceChildren()
+  picker.onclose = null
+  return { body: createCapybara(player.look), player }
 }
