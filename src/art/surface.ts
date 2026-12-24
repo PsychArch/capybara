@@ -142,6 +142,8 @@ const fragmentColor = `
     #else
       else if (finishId == PAINT) snowCover = smoothstep(.5, .8, up + drift*.12)*smoothstep(2.9, 3.4, at.y);
       else if (finishId == BARK) snowCover = smoothstep(.35, .8, up + drift*.2)*.8;
+      // Nobody sweeps the beach.
+      else if (finishId == SAND) snowCover = smoothstep(-1.1, -.1, drift)*.93;
       // Paths are swept, which leaves thin patches.
       else if (finishId != CLOTH) snowCover = smoothstep(0., .9, drift)*smoothstep(.6, .9, up)*.85;
     #endif
@@ -183,6 +185,7 @@ export function surfaced<M extends T.MeshStandardMaterial | T.MeshLambertMateria
     BARK: finishCode('bark'),
     LEAF: finishCode('leaf'),
     CLOTH: finishCode('cloth'),
+    SAND: finishCode('sand'),
     ...(finish === 'per part' ? { FINISH_PER_PART: '' } : { FINISH: finishCode(finish) }),
   }
   material.onBeforeCompile = (shader) => {

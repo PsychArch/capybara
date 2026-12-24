@@ -14,7 +14,8 @@ type Brush = CanvasRenderingContext2D
 /** The whole park is painted once, ten pixels to the meter. */
 const art = { width: 1580, height: 1160, scale: 10, center: 560 }
 
-function paintWater(c: Brush) {
+function paintWater(c: Brush, now: Season) {
+  if (now === 'winter') return paintIce(c)
   const depth = c.createRadialGradient(12, 6, 20, 12, 6, 92)
   depth.addColorStop(0, '#8fe3dd')
   depth.addColorStop(1, '#4fb9c9')
@@ -35,6 +36,29 @@ function paintWater(c: Brush) {
   }
 }
 
+/** The frozen lake, with drifts of snow and a few cracks. */
+function paintIce(c: Brush) {
+  c.fillStyle = '#c3e0ed'
+  c.fillRect(-56, -56, 158, 116)
+  const rnd = random(17)
+  for (let i = 0; i < 90; i++) {
+    c.fillStyle = i % 3 ? '#eef6fa' : '#d8ebf4'
+    c.beginPath()
+    c.ellipse(rnd() * 158 - 56, rnd() * 116 - 56, 3 + rnd() * 6, 0.8 + rnd() * 1.4, 0, 0, tau)
+    c.fill()
+  }
+  c.strokeStyle = '#ffffffcc'
+  c.lineWidth = 0.22
+  for (let i = 0; i < 60; i++) {
+    let x = rnd() * 158 - 56,
+      y = rnd() * 116 - 56
+    c.beginPath()
+    c.moveTo(x, y)
+    for (let k = 0; k < 3; k++) c.lineTo((x += rnd() * 5 - 1), (y += rnd() * 4 - 2))
+    c.stroke()
+  }
+}
+
 /** The dry land, as one outline. */
 function ground() {
   const land = new Path2D()
@@ -44,7 +68,7 @@ function ground() {
   land.rect(32, 23, 12, 4)
   return land
 }
-function paintGround(c: Brush) {
+function paintGround(c: Brush, now: Season) {
   const land = ground(),
     sand = new Path2D(),
     boards = new Path2D()
@@ -84,7 +108,7 @@ function paintGround(c: Brush) {
   c.restore()
   c.save()
   c.clip(sand)
-  c.fillStyle = '#fce3a6'
+  c.fillStyle = now === 'winter' ? '#f3f3ee' : '#fce3a6'
   c.fillRect(island.left, -island.halfLength, 40, 40)
   for (let i = 0; i < 700; i++) {
     c.fillStyle = i % 2 ? '#e9bd7466' : '#fff6d499'
@@ -105,7 +129,7 @@ const gardens: Record<Season, { lawn: string; leaves: [string, string, string]; 
   spring: { lawn: '#9bd35c', leaves: ['#e07f9d', '#f5a6bd', '#ffd0dc'], fruit: '#fff3f6' },
   summer: { lawn: '#8cc552', leaves: ['#4f9c43', '#6cb547', '#93cf57'], fruit: '#ff9416' },
   autumn: { lawn: '#c3b04a', leaves: ['#c2521f', '#e2812b', '#f3b23f'], fruit: '#ff9416' },
-  winter: { lawn: '#eef5fa', leaves: ['#4d8a63', '#a9c9c0', '#ffffff'], fruit: '#ff9416' },
+  winter: { lawn: '#eef5fa', leaves: ['#a58a76', '#cfc4bd', '#ffffff'], fruit: '#ffffff' },
 }
 
 /** A flower bed with a stone curb. */
@@ -190,7 +214,7 @@ function paintLagoon(c: Brush, now: Season) {
   c.strokeStyle = '#176b71'
   c.lineWidth = 0.38
   c.stroke()
-  for (const z of groves) dot(c, river.x, z, 3.1, '#93c94b', '#429d68', 0.4)
+  for (const z of groves) dot(c, river.x, z, 3.1, gardens[now].lawn, '#429d68', 0.4)
   dot(c, orangeBucket.x, orangeBucket.z, 2, '#ff8615', '#fff6cf', 0.5)
 }
 
@@ -263,12 +287,12 @@ function paintPark(now: Season, dark: boolean) {
   const c = canvas.getContext('2d')!
   c.translate(art.center, art.center)
   c.scale(art.scale, art.scale)
-  paintWater(c)
-  paintGround(c)
+  paintWater(c, now)
+  paintGround(c, now)
   paintLagoon(c, now)
   for (const [x, z, r] of beds) paintBed(c, x, z, r, now)
   for (const [x, z, size] of trees) paintTree(c, x, z, size, now)
-  dot(c, fountain.x, fountain.z, 4, '#4ecac7', '#fff5ce')
+  dot(c, fountain.x, fountain.z, 4, now === 'winter' ? '#d3ecf7' : '#4ecac7', '#fff5ce')
   if (dark) paintNight(c)
   for (const { place, icon } of icons) {
     c.save()

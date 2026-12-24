@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { Art } from '../../art/art.ts'
+import { frozen, season } from '../../art/climate.ts'
 import { typeLabel } from '../../art/lettering.ts'
 import { capy, citrus } from '../../art/motifs.ts'
 import { cream, gold, lamp, leaf, mint, pine, teal } from '../../art/palette.ts'
 import { clamp, cos, pi, sin, smooth, tau } from '../../core/math.ts'
-import { frozen } from '../../lagoon/ice.ts'
 import { island, landing, supports } from '../../lagoon/geography.ts'
 import {
   type Attraction,
@@ -38,7 +38,7 @@ function flume() {
   geo.computeVertexNormals()
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { clock: { value: 0 }, lengthM: { value: route.getLength() }, cutaway: { value: 0 } },
+    uniforms: { clock: { value: 0 }, lengthM: { value: route.getLength() }, cutaway: { value: 0 }, ice: { value: 0 } },
     vertexShader: `
       varying vec2 st;
       varying vec3 norm,eye;
@@ -52,7 +52,7 @@ function flume() {
     fragmentShader: `
       varying vec2 st;
       varying vec3 norm,eye;
-      uniform float clock,lengthM,cutaway;
+      uniform float clock,lengthM,cutaway,ice;
       void main(){
         vec3 n=-normalize(norm),v=normalize(eye);
         float s=(1.-st.y)*lengthM, a=st.x-.5;
@@ -84,12 +84,26 @@ function flume() {
           // Small illuminated blossoms along the sides of the stream.
           p=vec2(mod(s+.75,2.)-1.,(abs(a)-.155)*9.);
           if(length(p)<.125+.037*cos(5.*atan(p.y,p.x))) color=length(p)<.05?cream:vec3(1.5,.22,.46);
-          if(abs(a)<.094+.004*sin(s*4.-clock*9.)){
+          if(ice>.5){
+            // The stream has frozen into a smooth run, with snow along both sides.
+            if(abs(a)<.094+.006*sin(s*2.3)){
+              float cloudy=.5+.5*sin(s*1.7+sin(a*40.+s*.6)*2.);
+              color=mix(vec3(.3,.62,.82),vec3(.72,.92,1.05),cloudy);
+              color+=.3*(1.-smoothstep(.0,.05,abs(sin(a*46.+sin(s*.9)*1.4))));
+              color+=citrus*.16*(1.-edge*2.);
+              if(abs(a)>.08) color=vec3(.95,1.,1.08);
+            }
+          } else if(abs(a)<.094+.004*sin(s*4.-clock*9.)){
             float ripple=sin(9.*s-clock*24.+sin(a*90.))+sin(a*142.+s*2.-clock*6.);
             color=mix(vec3(.01,.34,.55),vec3(.32,1.,1.2),smoothstep(.5,2.,ripple));
             color+=citrus*.28*(1.-edge*2.);
             if(abs(a)>.085) color+=.44;
           }
+        }
+        // Snow rests along the top of the tunnel.
+        if(ice>.5 && !inside){
+          float cap=abs(a)+.012*sin(s*1.9)+.008*sin(s*5.3+a*30.);
+          color=mix(color,vec3(.8,.87,.96)*(.62+.4*n.y),smoothstep(.365,.385,cap));
         }
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
@@ -98,6 +112,7 @@ function flume() {
   })
   const mesh = new T.Mesh(geo, material)
   mesh.castShadow = true
+  season.follow((now) => (material.uniforms.ice.value = now === 'winter' ? 1 : 0))
   return mesh
 }
 

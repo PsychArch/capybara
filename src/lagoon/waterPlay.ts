@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Art } from '../art/art.ts'
-import { dimAtNight, season } from '../art/climate.ts'
+import { dimAtNight, frozen, season } from '../art/climate.ts'
 import { cream, leaf, orange } from '../art/palette.ts'
 import type { ParkAudio } from '../audio/parkAudio.ts'
 import { createGuest } from '../characters/capybara.ts'
@@ -9,7 +9,6 @@ import { distance, type Point } from '../core/geometry.ts'
 import { cos, pi, sin, tau } from '../core/math.ts'
 import { BirthdayTag } from '../dining/dining.ts'
 import { island, loungerSeat, orangeBucket, restingGuest, river, riverPoint, waterAt } from './geography.ts'
-import { frozen } from './ice.ts'
 import { createSkateMarks } from './skateMarks.ts'
 import { floatRing, lagoonArt } from './lagoonArt.ts'
 
@@ -64,8 +63,8 @@ export function waterPlay(scene: T.Scene, audio: ParkAudio) {
   // The butterflies and the floating fruit come back when the ice melts.
   season.follow((now) => {
     const winter = now === 'winter'
-    for (const { body, ring } of guests) {
-      body.wear(winter ? 'skate' : 'park')
+    for (const { body, ring, beach } of guests) {
+      body.wear(winter && !beach ? 'skate' : 'park')
       if (ring) ring.visible = !winter
     }
     slices.visible = wings.visible = wakes.visible = drops.visible = !winter

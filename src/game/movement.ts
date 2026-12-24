@@ -1,7 +1,7 @@
+import { frozen } from '../art/climate.ts'
 import { jumpDuration as jumpSeconds, landingDuration } from '../characters/poses.ts'
 import { distance, offset, type Point } from '../core/geometry.ts'
 import { loungers, loungerSeat, restingGuest, waterAt } from '../lagoon/geography.ts'
-import { frozen } from '../lagoon/ice.ts'
 import { constrain } from '../world/boundaries.ts'
 import { benches, chairs, seatedVisitors } from '../world/scenery.ts'
 
