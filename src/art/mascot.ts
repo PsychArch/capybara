@@ -26,7 +26,7 @@ export function scallop(k: Kit, at: Triple, width: number, drop: number, color: 
     .lineTo(half, -drop * 0.48)
     .bezierCurveTo(half * 0.95, -drop * 1.19, -half * 0.95, -drop * 1.19, -half, -drop * 0.48)
     .closePath()
-  k.shape(hem, at, 0.047, color, 0.004, 'twill')
+  k.shape(hem, at, 0.047, color, 0.004, 'cloth')
 }
 
 // The same round-faced emblem appears in porcelain, painted timber and gelato.

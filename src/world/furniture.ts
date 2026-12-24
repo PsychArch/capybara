@@ -55,8 +55,8 @@ export const createBench = fixture('Boardwalk bench', (k) => {
   }
   for (const i of [-1, 0, 1]) {
     const c = i === 0 ? '#dc9154' : '#d38146'
-    k.box([0, 0.469, 0.172 * i + 0.04], [2.19, 0.084, 0.164], c, 0.019, flat, 'grain')
-    k.box([0, 0.884 + 0.17 * i, -0.228 - 0.03 * i], [2.19, 0.149, 0.071], c, 0.017, [-0.17, 0, 0], 'grain')
+    k.box([0, 0.469, 0.172 * i + 0.04], [2.19, 0.084, 0.164], c, 0.019, flat, 'wood')
+    k.box([0, 0.884 + 0.17 * i, -0.228 - 0.03 * i], [2.19, 0.149, 0.071], c, 0.017, [-0.17, 0, 0], 'wood')
   }
 })
 
@@ -159,7 +159,7 @@ export const createSign = fixture('Wayfinder', (k) => {
         0.105,
         [p.teal, p.coral, '#34805e', '#b05b28', '#615599', '#078997'][i],
         0.018,
-        'grain',
+        'wood',
       )
       k.label([0.025 * s, 0, 0.078], 1.37, 0.254, label)
       for (const side of sides) k.cyl([side * 0.748, 0, 0.077], 0.023, 0.023, 0.027, brass, front, 8)
@@ -225,9 +225,9 @@ export const createCart = fixture('Mandarin cart', (k) => {
     })
   }
   mandarin(k, [0, 3.233, -0.321], 0.121)
-  k.box([0, 0.741, 0], [2.2, 0.68, 0.974], p.teal, 0.05, flat, 'grain')
+  k.box([0, 0.741, 0], [2.2, 0.68, 0.974], p.teal, 0.05, flat, 'wood')
   k.box([0, 0.412, 0], [2.28, 0.102, 1.025], p.dark, 0.014)
-  k.box([0, 1.083, 0], [2.36, 0.103, 1.11], p.biscuit, 0.034, flat, 'grain')
+  k.box([0, 1.083, 0], [2.36, 0.103, 1.11], p.biscuit, 0.034, flat, 'wood')
   k.pipe(
     [
       [1.071, 0.865, 0.339],
@@ -251,8 +251,8 @@ export const createCart = fixture('Mandarin cart', (k) => {
   k.label([0, 0.766, 0.5], 1.38, 0.271, typeLabel('Fresh Citrus'))
   for (let i = 0; i < 3; i++) {
     const x = (i - 1) * 0.701
-    k.box([x, 1.188, 0.067], [0.623, 0.108, 0.619], p.toast, 0.022, flat, 'grain')
-    for (const s of sides) k.box([x, 1.256, 0.067 + s * 0.304], [0.65, 0.177, 0.037], p.biscuit, 0, flat, 'grain')
+    k.box([x, 1.188, 0.067], [0.623, 0.108, 0.619], p.toast, 0.022, flat, 'wood')
+    for (const s of sides) k.box([x, 1.256, 0.067 + s * 0.304], [0.65, 0.177, 0.037], p.biscuit, 0, flat, 'wood')
     for (let j = 0; j < 5; j++) {
       const a = j * pi * 0.5
       const at: Triple = [

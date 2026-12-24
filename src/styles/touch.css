@@ -110,7 +110,7 @@
   border-radius: 2em;
 }
 .touch #prompt span {
-  background: #402413cc;
+  background: var(--plank);
 }
 #prompt button {
   min-height: 50px;
@@ -147,8 +147,12 @@
 .touch .choice-menu .close {
   top: 14px;
 }
-.touch #quality button {
+.touch #quality button,
+.touch #slow button {
   min-height: 44px;
+}
+.touch .segments button {
+  min-height: 38px;
 }
 .touch #dining .courses {
   overscroll-behavior: contain;
@@ -166,5 +170,21 @@
   }
   .touch .aboard #prompt span:not(:only-child) {
     display: none;
+  }
+}
+@media (max-width: 480px) {
+  .touch #menu {
+    padding-inline: 20px;
+  }
+  .touch #quality {
+    grid-template-columns: 1fr 1fr;
+  }
+  .touch #tuning > div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .touch #slow {
+    top: calc(var(--g) + clamp(76px, 14vmin, 132px) + 18px);
+    font-size: 13px;
   }
 }

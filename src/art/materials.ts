@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { random } from '../core/random.ts'
+import { surfaced } from './surface.ts'
 
 export function paint(size: number, draw: (c: CanvasRenderingContext2D, s: number) => void, repeat = 1) {
   const canvas = document.createElement('canvas')
@@ -13,63 +13,6 @@ export function paint(size: number, draw: (c: CanvasRenderingContext2D, s: numbe
   return t
 }
 
-export function paving() {
-  const rnd = random(983)
-  const map = paint(1024, (c, n) => {
-    c.fillStyle = '#b29072'
-    c.fillRect(0, 0, n, n)
-    for (let j = 0; j < 16; j++)
-      for (let i = -1; i < 8; i++) {
-        const x = i * 128 + (j % 2) * 64,
-          y = j * 64
-        const h = 27 + rnd() * 8,
-          s = 45 + rnd() * 16,
-          l = 73 + rnd() * 12
-        const fill = c.createLinearGradient(x, y, x + 10, y + 64)
-        fill.addColorStop(0, '#fff1cb')
-        fill.addColorStop(0.075, `hsl(${h},${s}%,${l + 2}%)`)
-        fill.addColorStop(0.91, `hsl(${h},${s}%,${l}%)`)
-        fill.addColorStop(1, `hsl(${h},${s}%,${l - 14}%)`)
-        c.fillStyle = fill
-        c.beginPath()
-        c.roundRect(x + 1, y + 1, 126, 62, 5 + rnd() * 4)
-        c.fill()
-        for (let k = 0; k < 22; k++) {
-          c.fillStyle = k % 2 ? '#fffce134' : '#8744110d'
-          c.beginPath()
-          c.arc(x + rnd() * 126, y + rnd() * 62, 0.4 + rnd() * 2.1, 0, Math.PI * 2)
-          c.fill()
-        }
-      }
-    const im = c.getImageData(0, 0, n, n)
-    for (let i = 0; i < im.data.length; i += 4) {
-      const a = 18 * (rnd() - 0.5)
-      for (let k = 0; k < 3; k++) im.data[i + k] += a
-    }
-    c.putImageData(im, 0, 0)
-  })
-  map.repeat.set(10, 8)
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.012, roughness: 0.87 })
-}
-
-export function soil() {
-  const rnd = random(14)
-  const map = paint(512, (c, s) => {
-    c.fillStyle = '#92bf52'
-    c.fillRect(0, 0, s, s)
-    for (let i = 0; i < 45000; i++) {
-      c.fillStyle = ['#e0e87172', '#ffeda24d', '#3879366e', '#3287545d'][i % 4]
-      const x = rnd() * s,
-        y = rnd() * s
-      c.beginPath()
-      c.moveTo(x, y)
-      c.lineTo(x + 4, y - 1)
-      c.lineTo(x + rnd() * 8 - 4, y - rnd() * 11)
-      c.fill()
-    }
-  })
-  return new T.MeshStandardMaterial({ map })
-}
 let contact: T.MeshBasicMaterial | undefined
 export function occlusion() {
   if (contact) return contact
@@ -91,17 +34,35 @@ export function shadow(m: T.Material, x: number, z: number, w: number, d: number
   obj.rotation.x = -Math.PI / 2
   return obj
 }
+/** Painted scenery, unless a batch is built from another material. */
+let paintwork: T.Material | undefined
+const plain = () => (paintwork ??= surfaced(new T.MeshStandardMaterial({ roughness: 0.7 }), 'paint'))
 const flat = new T.PlaneGeometry()
+/** A lumpy ball, for distant treetops. */
+function puffGeometry() {
+  const geometry = new T.SphereGeometry(1, 12, 8)
+  const p = geometry.getAttribute('position')
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    const lump = 1 + 0.13 * Math.sin(5 * x + 2 * y) * Math.sin(4 * z - 3 * y) + 0.07 * Math.sin(9 * y + 7 * x)
+    p.setXYZ(i, x * lump, y * lump, z * lump)
+  }
+  geometry.computeVertexNormals()
+  return geometry
+}
 const primitives = {
   cube: new T.BoxGeometry(),
   ball: new T.SphereGeometry(1, 14, 9),
 
   bud: new T.SphereGeometry(1, 6, 4),
+  petal: new T.SphereGeometry(1, 5, 3),
+  puff: puffGeometry(),
   twig: new T.CylinderGeometry(1, 1, 1, 8),
   cone: new T.ConeGeometry(1, 1, 9),
   pole: new T.CylinderGeometry(0.74, 1, 1, 9),
   disk: new T.CylinderGeometry(1, 1, 1, 48),
-  sparkle: new T.OctahedronGeometry(),
   pennant: new T.ConeGeometry(1, 1, 3),
 }
 
@@ -139,7 +100,7 @@ export class Batch {
     // Cluster dense vegetation into independently culled groups.
     const { x, z } = this.obj.position
     const key =
-      shape === 'bud' || shape === 'sparkle' || shape === 'ball'
+      shape === 'bud' || shape === 'petal' || shape === 'puff' || shape === 'ball'
         ? shape + ':' + Math.floor(x / 16) + ':' + Math.floor(z / 16)
         : shape
     if (!this.shapes.has(key)) this.shapes.set(key, { shape, matrices: [], colors: [] })
@@ -148,7 +109,7 @@ export class Batch {
     b.matrices.push(this.obj.matrix.clone())
     b.colors.push(new T.Color(color))
   }
-  build(group: T.Object3D, castShadow = true, mat: T.Material = new T.MeshStandardMaterial({ roughness: 0.83 })) {
+  build(group: T.Object3D, castShadow = true, mat: T.Material = plain()) {
     for (const { shape, matrices, colors } of this.shapes.values()) {
       const mesh = new T.InstancedMesh(primitives[shape], mat, matrices.length)
       matrices.forEach((m, i) => {

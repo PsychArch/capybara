@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch } from '../art/materials.ts'
+import { surfaced } from '../art/surface.ts'
 import { cos, sin, tau } from '../core/math.ts'
 import { fountain } from './places.ts'
 
@@ -10,7 +11,6 @@ export function createFountain(scene: T.Scene, rng: () => number) {
   const { x, z } = fountain
   statue.add('disk', 0x198f98, x, 0.22, z, 3.55, 0.44, 3.55)
   statue.add('disk', 0xffe3a7, x, 0.49, z, 3.6, 0.13, 3.6)
-  statue.add('disk', 0x40c8dd, x, 0.56, z, 3.33, 0.04, 3.33)
   statue.add('disk', 0x229f96, x, 0.93, z, 0.87, 0.84, 0.87)
   statue.add('disk', 0xffd47b, x, 1.34, z, 1.1, 0.14, 1.1)
   const gold = 0xf69930
@@ -25,7 +25,7 @@ export function createFountain(scene: T.Scene, rng: () => number) {
   }
   statue.add('ball', 0xff7f13, x + 0.28, 3.59, z, 0.26)
   statue.add('ball', 0x42a435, x + 0.1, 3.84, z, 0.23, 0.07, 0.14, 0, 0, -0.54)
-  statue.build(scene, true, new T.MeshStandardMaterial({ metalness: 0.18, roughness: 0.37 }))
+  statue.build(scene, true, surfaced(new T.MeshStandardMaterial({ metalness: 0.3, roughness: 0.37 }), 'paint'))
   for (let n = 0; n < 10; n++) {
     const a = (tau * n) / 10
     for (let i = 0; i < 16; i++) {
@@ -42,7 +42,43 @@ export function createFountain(scene: T.Scene, rng: () => number) {
   const spray = new T.Group()
   water.build(spray, false)
   scene.add(spray)
+  const pool = createPool()
+  pool.position.set(x, 0.575, z)
+  scene.add(pool)
   return (time: number) => {
+    pool.material.uniforms.time.value = time
     spray.position.y = 0.044 * cos(time * 6)
   }
+}
+
+/** Water in the basin, with rings where the jets land. */
+function createPool() {
+  const pool = new T.Mesh(
+    new T.CircleGeometry(3.33, 48),
+    new T.ShaderMaterial({
+      uniforms: { time: { value: 0 } },
+      vertexShader: `varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `
+    varying vec2 p;
+    uniform float time;
+    void main(){
+      float r=length(p);
+      // The ten jets come down on a circle three meters out.
+      float angle=mod(atan(p.x,-p.y)+.314,.6283)-.314;
+      float landing=length(vec2(r*cos(angle)-3.02,r*sin(angle)));
+      float ring=sin(landing*24.-time*9.)*exp(-landing*2.6);
+      vec2 uv=p*2.6+.5*sin(p.yx*2.1+time*.9)+.1*ring;
+      float caustic=abs(sin(uv.x)+sin(uv.y)+.4*sin(uv.x+uv.y-time));
+      vec3 color=mix(vec3(.03,.5,.6),vec3(.16,.78,.82),smoothstep(3.4,.8,r));
+      color+=vec3(.2,.26,.22)*(1.-smoothstep(0.,.3,caustic));
+      color+=.3*max(0.,ring)+.7*smoothstep(.22,.05,landing);
+      color=mix(color,vec3(.02,.36,.42),smoothstep(3.1,3.33,r)*.5);
+      gl_FragColor=vec4(color,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+    }),
+  )
+  pool.rotation.x = -Math.PI / 2
+  return pool
 }

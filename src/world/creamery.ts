@@ -114,8 +114,8 @@ function bakery(k: Kit) {
 }
 
 function shopWall(k: Kit, width: number) {
-  k.box([0, 1.84, 0], [width, 3.64, 0.218], p.cream, 0.042, flat, 'grain')
-  k.box([0, 0.604, 0.118], [width, 1.178, 0.118], p.teal, 0.012, flat, 'grain')
+  k.box([0, 1.84, 0], [width, 3.64, 0.218], p.cream, 0.042, flat, 'wood')
+  k.box([0, 0.604, 0.118], [width, 1.178, 0.118], p.teal, 0.012, flat, 'wood')
   k.box([0, 1.179, 0.162], [width, 0.099, 0.177], p.aqua, 0.012)
   k.box([0, 0.135, 0.183], [width, 0.266, 0.122], p.dark, 0.012)
   const panels = Math.round(width / 0.361)
@@ -126,16 +126,16 @@ function shopWall(k: Kit, width: number) {
     const x = width < 6 ? 0 : (i - 0.5) * 4.45
     k.box([x, 2.287, 0.133], [3.094, 1.701, 0.093], p.coral, 0.046)
     k.box([x, 2.284, 0.172], [2.923, 1.52, 0.069], p.dark, 0.021)
-    k.box([x, 1.52, 0.267], [3.272, 0.121, 0.341], p.biscuit, 0.025, flat, 'grain')
+    k.box([x, 1.52, 0.267], [3.272, 0.121, 0.341], p.biscuit, 0.025, flat, 'wood')
     for (const j of [-1, 1]) {
       k.box([x + j * 0.516, 2.265, 0.224], [0.067, 1.52, 0.058], p.cream)
-      k.box([x + j * 1.775, 2.437, 0.22], [0.408, 1.554, 0.138], p.teal, 0.033, flat, 'grain')
+      k.box([x + j * 1.775, 2.437, 0.22], [0.408, 1.554, 0.138], p.teal, 0.033, flat, 'wood')
       for (let m = 0; m < 7; m++) {
         k.box([x + j * 1.775, 1.88 + m * 0.182, 0.317], [0.341, 0.079, 0.067], p.aqua, 0, [0.371, 0, 0])
       }
     }
     k.box([x, 2.553, 0.225], [2.922, 0.079, 0.064], p.cream)
-    k.box([x, 1.322, 0.392], [2.751, 0.341, 0.452], p.coral, 0.034, flat, 'grain')
+    k.box([x, 1.322, 0.392], [2.751, 0.341, 0.452], p.coral, 0.034, flat, 'wood')
     for (let m = 0; m < 9; m++) {
       const u = x + 0.302 * (m - 4)
       const y = 1.603 + 0.088 * cos(3.74 * m)
@@ -151,7 +151,7 @@ export const createCreamery = fixture('Capy Creamery', (k) => {
   for (const s of sides) k.local([s * 4.742, 0, 0], [0, (s * pi) / 2, 0], () => shopWall(k, 4.642))
   // A second logo faces the boardwalk.
   const sign = logo('Capy Creamery')
-  k.box([0, 3.792, 0], [9.73, 0.95, 4.78], p.coral, 0.104, flat, 'grain')
+  k.box([0, 3.792, 0], [9.73, 0.95, 4.78], p.coral, 0.104, flat, 'wood')
   k.box([0, 3.497, 0], [10.096, 0.205, 5.077], p.cherry, 0.065)
   k.box([0, 4.192, 0], [10.104, 0.14, 5.122], p.cream, 0.034)
   k.box([0, 4.328, 0], [10.182, 0.16, 5.196], p.teal, 0.075)
@@ -162,7 +162,7 @@ export const createCreamery = fixture('Capy Creamery', (k) => {
   cone(k, [0, 6.207, 0.835], 1.17, '#ffe0a6')
   for (const s of sides) {
     for (const z of [-2.306, 2.262]) {
-      k.box([s * 4.677, 1.877, z], [0.441, 3.742, 0.422], p.coral, 0.052, flat, 'grain')
+      k.box([s * 4.677, 1.877, z], [0.441, 3.742, 0.422], p.coral, 0.052, flat, 'wood')
       k.box([s * 4.677, 0.441, z], [0.518, 0.872, 0.515], p.teal, 0.038)
       k.box([s * 4.677, 0.859, z], [0.592, 0.087, 0.582], brass, 0.02)
     }
@@ -170,7 +170,7 @@ export const createCreamery = fixture('Capy Creamery', (k) => {
     mandarin(k, [s * 4.683, 4.748, 2.193], 0.272)
   }
   // Lanterns on the shop ends, framed menu board and sample cone.
-  k.box([0, 0.487, 2.297], [9.372, 0.946, 0.637], p.teal, 0.029, flat, 'grain')
+  k.box([0, 0.487, 2.297], [9.372, 0.946, 0.637], p.teal, 0.029, flat, 'wood')
   for (let i = -12; i <= 12; i++) {
     k.box([i * 0.352, 0.503, 2.624], [0.04, 0.797, 0.042], p.aqua)
   }
@@ -189,8 +189,8 @@ export const createCreamery = fixture('Capy Creamery', (k) => {
   }
   const board = menu()
   for (const s of sides) {
-    k.box([s * 4.024, 1.943, 2.183], [1.537, 2.852, 0.148], p.cream, 0.064, flat, 'grain')
-    k.box([s * 3.932, 1.921, 2.277], [1.25, 1.691, 0.115], p.biscuit, 0.045, flat, 'grain')
+    k.box([s * 4.024, 1.943, 2.183], [1.537, 2.852, 0.148], p.cream, 0.064, flat, 'wood')
+    k.box([s * 3.932, 1.921, 2.277], [1.25, 1.691, 0.115], p.biscuit, 0.045, flat, 'wood')
     if (s === -1) k.label([s * 3.932, 1.921, 2.339], 1.159, 1.608, board)
     else {
       k.box([3.932, 1.921, 2.341], [1.156, 1.604, 0.042], p.mint, 0.017)
@@ -214,14 +214,14 @@ export const createCreamery = fixture('Capy Creamery', (k) => {
   }
   bakery(k)
   // Back wall behind the vendor with a shelf of striped syrup canisters.
-  k.box([0, 1.545, -1.989], [7.873, 2.431, 0.124], p.mint, 0.015, flat, 'grain')
+  k.box([0, 1.545, -1.989], [7.873, 2.431, 0.124], p.mint, 0.015, flat, 'wood')
   for (let i = 0; i < 12; i++) {
     const x = (i - 5.5) * 0.597
     k.cyl([x, 2.238, -1.689], 0.213, 0.23, 0.451, [p.coral, p.butter, p.teal, p.pink][i % 4], undefined, 11)
     k.cyl([x, 2.197, -1.689], 0.231, 0.231, 0.166, p.cream, undefined, 11)
     k.cyl([x, 2.503, -1.689], 0.149, 0.252, 0.134, brass, undefined, 11)
   }
-  k.box([0, 1.937, -1.704], [7.6, 0.155, 0.672], p.biscuit, 0.031, flat, 'grain')
+  k.box([0, 1.937, -1.704], [7.6, 0.155, 0.672], p.biscuit, 0.031, flat, 'wood')
   k.box([0, 0.593, -1.284], [8.805, 1.187, 1.242], p.teal, 0.038)
   k.box([0, 1.157, -1.264], [8.863, 0.094, 1.265], p.cream, 0.036)
   // A continuous striped valance with a brass rail and an individual bulb
@@ -229,7 +229,7 @@ export const createCreamery = fixture('Capy Creamery', (k) => {
   for (let i = -8; i <= 8; i++) {
     const x = 0.581 * i
     const c = i % 2 ? p.cream : p.coral
-    k.box([x, 3.233, 2.741], [0.583, 0.073, 1.574], c, 0.017, [0.407, 0, 0], 'twill')
+    k.box([x, 3.233, 2.741], [0.583, 0.073, 1.574], c, 0.017, [0.407, 0, 0], 'cloth')
     scallop(k, [x, 2.946, 3.419], 0.573, 0.363, c)
     k.cyl([x, 2.692, 3.339], 0.042, 0.037, 0.204, p.brown, undefined, 7)
     k.ellipse([x, 2.564, 3.339], [0.056, 0.077, 0.057], bulb, undefined, 8)

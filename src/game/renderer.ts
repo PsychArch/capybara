@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import { detail, plants } from '../art/quality.ts'
+import { createGlow } from './glow.ts'
+import type { Graphics } from './graphics.ts'
 
 export function setup(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl2', { alpha: false, powerPreference: 'high-performance', antialias: true })
@@ -34,10 +37,13 @@ export function setup(canvas: HTMLCanvasElement) {
     type: hdr ? T.HalfFloatType : T.UnsignedByteType,
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
   })
-  // One depth-aware pass for short contact shadows, light bleed and edge falloff.
+  const glow = createGlow(renderer)
+  // One depth-aware pass for short contact shadows, glowing lights and edge falloff.
   const uniforms = {
     colorMap: { value: target.texture },
     depthMap: { value: target.depthTexture },
+    nearGlow: { value: glow.near.texture },
+    wideGlow: { value: glow.wide.texture },
     pixel: { value: new T.Vector2() },
     limits: { value: new T.Vector2(cam.near, cam.far) },
   }
@@ -47,7 +53,7 @@ export function setup(canvas: HTMLCanvasElement) {
       vertexShader: `varying vec2 tex; void main(){tex=uv;gl_Position=vec4(position,1.);}`,
       fragmentShader: `
     varying vec2 tex;
-    uniform sampler2D colorMap,depthMap;
+    uniform sampler2D colorMap,depthMap,nearGlow,wideGlow;
     uniform vec2 pixel,limits;
     float depth(vec2 uv){
       float z=texture2D(depthMap,uv).r;
@@ -55,7 +61,6 @@ export function setup(canvas: HTMLCanvasElement) {
     }
     void main(){
       vec3 color=texture2D(colorMap,tex).rgb;
-      vec3 glow=vec3(0.);
       float occlusion=0.;
       float distanceZ=depth(tex);
       vec2 d=vec2(.866,.5);
@@ -66,12 +71,10 @@ export function setup(canvas: HTMLCanvasElement) {
         float z2=distanceZ-depth(tex-delta);
         float curvature=max(0.,z1+z2);
         occlusion+=smoothstep(.008,.08,curvature)*(1.-smoothstep(.13,.78,max(abs(z1),abs(z2))));
-        vec3 sampleCol=texture2D(colorMap,tex+pixel*d*r*1.7).rgb;
-        glow+=max(sampleCol-vec3(.94),vec3(0.));
         d=mat2(-.737,.676,-.676,-.737)*d;
       }
       color*=1.-.042*occlusion;
-      color+=.015*glow;
+      color+=texture2D(nearGlow,tex).rgb*.34+texture2D(wideGlow,tex).rgb*.3;
       color*=1.035-.27*dot(tex-.5,tex-.5);
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
@@ -81,27 +84,32 @@ export function setup(canvas: HTMLCanvasElement) {
       depthWrite: false,
     }),
   )
-  let quality = 1
+  let sharpness = 1,
+    filtered = true
   function resize() {
-    const dpr = Math.min([1, 1.45, 2][quality], window.devicePixelRatio)
+    const dpr = Math.min(sharpness, window.devicePixelRatio)
     const w = innerWidth,
       h = innerHeight
     renderer.setPixelRatio(dpr)
     renderer.setSize(w, h, false)
     target.setSize(Math.floor(w * dpr), Math.floor(h * dpr))
+    glow.setSize(target.width, target.height)
     uniforms.pixel.value.set(1 / target.width, 1 / target.height)
     cam.aspect = w / h
     cam.updateProjectionMatrix()
   }
-  function configure(q: number) {
-    quality = q
-    if (sun.shadow.map) {
-      sun.shadow.map.dispose()
-      sun.shadow.map = null
-    }
-    sun.shadow.mapSize.setScalar([1024, 2048, 4096][quality])
-    sun.shadow.radius = [1.3, 1.8, 2.85][quality]
-    target.samples = quality === 0 ? 0 : quality === 1 ? 2 : 4
+  function configure(graphics: Graphics) {
+    detail.set(graphics.detail)
+    plants.set(graphics.plants)
+    sharpness = [1, 1.25, 1.5, 2][graphics.sharpness]
+    filtered = graphics.glow > 0
+    const { shadows } = graphics
+    sun.shadow.map?.dispose()
+    sun.shadow.map = null
+    sun.castShadow = shadows > 0
+    sun.shadow.mapSize.setScalar([1024, 1024, 2048, 4096][shadows])
+    sun.shadow.radius = [1.3, 1.3, 1.8, 2.85][shadows]
+    target.samples = graphics.sharpness > 2 ? 4 : 2
     target.dispose()
     resize()
   }
@@ -113,12 +121,12 @@ export function setup(canvas: HTMLCanvasElement) {
     renderer,
     render() {
       renderer.info.reset()
-      renderer.setRenderTarget(quality !== 0 ? target : null)
+      renderer.setRenderTarget(filtered ? target : null)
       renderer.render(scene, cam)
-      if (quality !== 0) {
-        renderer.setRenderTarget(null)
-        filter.render(renderer)
-      }
+      if (!filtered) return
+      glow.render(target.texture)
+      renderer.setRenderTarget(null)
+      filter.render(renderer)
     },
   }
 }

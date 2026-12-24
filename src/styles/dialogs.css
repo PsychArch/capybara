@@ -2,8 +2,9 @@ dialog {
   border: 5px solid white;
   border-radius: 30px;
   padding: 30px 30px 34px;
-  background: #fff9e6;
+  background: var(--paper);
   box-shadow:
+    inset 0 0 44px #f3d49c5c,
     0 8px #db9e6b,
     0 18px 54px #40211636;
   color: var(--choc);
@@ -17,10 +18,52 @@ dialog::backdrop {
 }
 .close {
   position: absolute;
-  right: 15px;
+  z-index: 1;
+  right: 13px;
   top: 13px;
-  font: 700 27px/1 Fredoka;
+  width: 38px;
+  height: 38px;
+  padding: 0 0 3px;
+  border: 3px solid white;
+  border-radius: 50%;
+  font: 700 24px/1 Fredoka;
+  background: var(--coral);
+  color: white;
+  box-shadow: 0 3px #b83c22;
+}
+#menu {
+  width: min(560px, 95%);
+  padding-top: 40px;
+  background:
+    repeating-linear-gradient(90deg, #ed5244 0 24px, #fff4d5 24px 48px) top / 100% 13px no-repeat,
+    var(--paper);
+}
+#menu.previewing::backdrop {
+  background: #321e1929;
+  backdrop-filter: none;
+}
+.segments {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 20px;
+  background: #eedebb;
+  box-shadow: inset 0 2px 4px #a86f3c47;
+}
+.segments button {
+  flex: 1;
+  padding: 6px;
+  border-radius: 16px;
   background: none;
+}
+.segments .active {
+  background: linear-gradient(#2cb3a3, #1c9384);
+  color: white;
+  box-shadow: 0 2px #11685d;
+}
+#tabs {
+  margin-bottom: 20px;
+  font: 700 17px Fredoka;
 }
 h1 {
   margin: 0 0 21px;
@@ -43,27 +86,66 @@ h2 {
   margin-right: 0.4em;
 }
 #quality {
-  display: flex;
-  justify-content: space-evenly;
-  background: #eedebb;
-  border-radius: 20px;
-  padding: 4px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
 }
 #quality button {
-  border-radius: 20px;
-  background: none;
-  flex: 1;
-  padding: 6px;
+  padding: 12px 4px;
+  border: 3px solid #f4d49f;
+  border-radius: 16px;
+  background: white;
+  font: 700 17px Fredoka;
 }
 #quality .active {
-  background: #209e90;
-  color: white;
+  border-color: #1c9384;
+  background: #dff5e6;
+  color: #11685d;
+  box-shadow: 0 3px #11685d;
+}
+#quality-hint {
+  margin: 10px 0 14px;
+  color: #94623f;
+}
+#fine summary {
+  width: max-content;
+  margin: auto;
+  padding: 8px 16px;
+  color: #11685d;
+  font: 700 16px Fredoka;
+  cursor: pointer;
+}
+#tuning {
+  display: grid;
+  margin-top: 8px;
+  gap: 7px;
+  font-size: 14px;
+}
+#tuning > div {
+  display: grid;
+  grid-template-columns: 7.8em 1fr;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+}
+#show-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  cursor: pointer;
+}
+#show-rate input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #1c9384;
 }
 .choice-menu {
   padding-inline: clamp(10px, 4vw, 30px);
   background:
     repeating-linear-gradient(90deg, #ed5244 0 24px, #fff4d5 24px 48px) top / 100% 13px no-repeat,
-    #fff9e6;
+    var(--paper);
 }
 .choice-menu h1 {
   font-size: clamp(22px, 7vw, 34px);
@@ -138,7 +220,10 @@ h2 {
   border-radius: 36px;
   background: var(--coral);
   color: white;
-  box-shadow: 0 4px #b83c22;
+  background: linear-gradient(#f7765a, #e2512f);
+  box-shadow:
+    inset 0 2px #ffffff52,
+    0 4px #b83c22;
 }
 .confirm {
   width: 72%;
@@ -151,8 +236,16 @@ h2 {
   cursor: default;
 }
 #parkmap canvas {
-  width: 100%;
+  display: block;
+  max-width: 100%;
+  max-height: max(calc(96vh - 190px), 310px);
+  margin: auto;
+  border: 5px solid #d99a5f;
   border-radius: 16px;
+  box-shadow: 0 3px #a8713f;
+}
+#menu:has(#parkmap:not([hidden])) {
+  width: min(780px, 95%);
 }
 @media (max-width: 760px), (max-height: 510px) {
   #logo {
@@ -213,7 +306,7 @@ h2 {
 .choice-menu.painted {
   background:
     repeating-conic-gradient(#22626e 0 25%, #fff9e6 0 50%) top / 20px 20px repeat-x,
-    #fff9e6;
+    var(--paper);
 }
 .painted .choices button::before {
   content: '';

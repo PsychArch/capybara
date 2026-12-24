@@ -43,7 +43,7 @@ export function park(scene: T.Scene) {
   const base = new Batch(),
     fence = new Batch()
   layPaving(scene, base)
-  layPier(base)
+  layPier(scene, base)
   layTiles(base)
   fencePier(base, fence)
   floatLilies(fence, rng)

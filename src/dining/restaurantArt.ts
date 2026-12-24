@@ -11,12 +11,16 @@ import { tables } from './places.ts'
 export function restaurant(scene: T.Scene) {
   const b = new Art()
   b.block(brass, 36, -0.46, -8, 8, 0.86, 12)
-  for (let i = 0; i < 40; i++) b.block(i % 3 ? 0xe6a667 : 0xf8bd79, 36, -0.04, -2.15 - i * 0.3, 8, 0.08, 0.294)
-  b.block(teal, 36, 1.8, -13.8, 8, 3.6, 0.2)
-  for (const x of [32.1, 39.9]) {
-    b.block(pine, x, 1.8, -11.9, 0.18, 3.6, 3.8)
-    b.block(cream, x, 0.45, -8, 0.14, 0.9, 4)
-  }
+  b.made('wood', 0, () => {
+    for (let i = 0; i < 40; i++) b.block(i % 3 ? 0xe6a667 : 0xf8bd79, 36, -0.04, -2.15 - i * 0.3, 8, 0.08, 0.294)
+  })
+  b.made('wood', 0, () => b.block(teal, 36, 1.8, -13.8, 8, 3.6, 0.2))
+  b.made('wood', 2, () => {
+    for (const x of [32.1, 39.9]) {
+      b.block(pine, x, 1.8, -11.9, 0.18, 3.6, 3.8)
+      b.block(cream, x, 0.45, -8, 0.14, 0.9, 4)
+    }
+  })
   for (let i = 0; i < 16; i++) {
     const x = 32.25 + i / 2
     b.block(i % 2 ? coral : cream, x, 3.73, -11.86, 0.5, 0.28, 4.5)

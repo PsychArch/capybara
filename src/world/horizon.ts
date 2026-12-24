@@ -1,9 +1,14 @@
 import * as T from 'three'
-import { Reflector } from 'three/addons/objects/Reflector.js'
 import { Batch, paint } from '../art/materials.ts'
+import { detail } from '../art/quality.ts'
+import { surfaced } from '../art/surface.ts'
+import { createLake } from './lake.ts'
 import { mountains } from './mountains.ts'
 
-export function horizon(scene: T.Scene) {
+/** Where the sun stands in the sky. */
+const sun = new T.Vector3(-0.72, 0.57, -0.42)
+
+export function horizon(renderer: T.WebGLRenderer, scene: T.Scene) {
   mountains(scene)
   const wind = { value: 0 }
   const sky = new T.Mesh(
@@ -45,10 +50,14 @@ export function horizon(scene: T.Scene) {
       vec2 uv=n.xz*1.65/(.045+y)+vec2(time*.007,3.28);
       float cloud=clouds(uv);
       float fog=smoothstep(.03,.2,y);
-      float edge=smoothstep(.55,.77,clouds(uv+vec2(.15,-.04)));
-      vec3 cloudColor=mix(vec3(1.36,1.20,1.04),vec3(.72,.84,.95),edge*.88);
-      color=mix(color,cloudColor,smoothstep(.567,.671,cloud)*fog);
-      float sun=max(0.,dot(n,normalize(vec3(-.72,.57,-.42))));
+      // Compare with a sample nearer the sun, so that clouds have bright rims and soft undersides.
+      float edge=clamp((clouds(uv+vec2(.21,.12))-cloud)*2.6+smoothstep(.6,.86,cloud)*.62,0.,1.);
+      vec3 cloudColor=mix(vec3(1.3,1.2,1.08),vec3(.7,.83,.96),edge*.9);
+      color=mix(color,cloudColor,smoothstep(.545,.7,cloud)*.95*fog);
+      // High, thin streaks behind them.
+      float streak=noise(uv*vec2(.7,3.1)+7.)*noise(uv*vec2(2.3,9.)+3.);
+      color=mix(color,vec3(1.05),smoothstep(.3,.75,streak)*.28*fog);
+      float sun=max(0.,dot(n,normalize(vec3(${sun.toArray()}))));
       color+=vec3(1.4,1.,.65)*(.18*pow(sun,5.)+.36*pow(sun,65.)+3.*pow(sun,1450.));
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
@@ -77,7 +86,7 @@ export function horizon(scene: T.Scene) {
         c.fillRect(0, k, 512, 22)
       }
     })
-    const envelope = new T.Mesh(new T.SphereGeometry(1, 40, 32), new T.MeshStandardMaterial({ map: t }))
+    const envelope = new T.Mesh(new T.SphereGeometry(1, 40, 32), surfaced(new T.MeshStandardMaterial({ map: t, roughness: 0.8 }), 'cloth', 0.35))
     const p = envelope.geometry.getAttribute('position')
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i),
@@ -101,68 +110,35 @@ export function horizon(scene: T.Scene) {
     balloons.push(balloon)
     balloon.userData.y = y
   }
-  const lake = new Reflector(new T.PlaneGeometry(200, 200), {
-    textureWidth: 640,
-    textureHeight: 384,
-    multisample: 0,
-    shader: {
-      name: 'Lake',
-      uniforms: {
-        color: { value: null },
-        textureMatrix: { value: null },
-        tDiffuse: { value: null },
-        time: wind,
-        reflect: { value: 0 },
-      },
-      vertexShader: `
-    uniform mat4 textureMatrix;
-    varying vec4 ref;
-    varying vec3 v;
-    void main(){
-      ref=textureMatrix*vec4(position,1.);
-      v=(modelMatrix*vec4(position,1.)).xyz;
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-    }`,
-      fragmentShader: `
-    varying vec4 ref;
-    varying vec3 v;
-    uniform float time,reflect;
-    uniform sampler2D tDiffuse;
-    void main(){
-      vec2 uv=v.xz;
-      float a=sin(uv.x*4.+sin(uv.y*14.+time)*.65+time*1.4)*sin(uv.y*9.+time*.8);
-      float k=sin(uv.y*22.-time*2.1+sin(uv.x*8.+time)*2.);
-      vec3 col=mix(vec3(.02,.51,.54),vec3(.27,.71,.8),.54+.14*a+.09*k);
-      if(reflect>.5) {
-        vec3 r=texture2D(tDiffuse,ref.xy/ref.w+vec2(a,k)*.007).rgb;
-        col=mix(col,r,.55);
-      }
-      col+=smoothstep(.85,1.,a*k)*.75;
-      gl_FragColor=vec4(col,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`,
-    },
-  })
-  const renderReflection = lake.onBeforeRender
-  const u = (lake.material as T.ShaderMaterial).uniforms
-  lake.onBeforeRender = function (...args) {
-    if (u.reflect.value) renderReflection.apply(lake, args)
-  }
-  lake.rotation.x = -Math.PI / 2
-  lake.position.y = -0.62
-  scene.add(lake)
-  return (t: number, cam: T.Camera, reflect: boolean) => {
+  const moveWater = createLake(scene, sun)
+  lightFrom(renderer, scene, sky)
+  return (t: number, cam: T.Camera, reflections: number) => {
     sky.position.copy(cam.position)
-    u.reflect.value =
-      reflect && (cam.position.z < -6 || Math.abs(cam.position.x) > 24 || cam.position.z > 32 || cam.position.y > 7)
-        ? 1
-        : 0
     wind.value = t
-    u.time.value = t
+    moveWater(t, cam, reflections)
     balloons.forEach((balloon, i) => {
       balloon.position.y = balloon.userData.y + Math.sin(t * 0.27 + i) * 0.56
       balloon.rotation.z = 0.06 * Math.cos(t * 0.18 + i)
     })
   }
+}
+
+/** Light everything with the colors of the sky, so that brass and enamel shine. */
+function lightFrom(renderer: T.WebGLRenderer, scene: T.Scene, sky: T.Mesh) {
+  let light: T.Texture | undefined
+  function capture() {
+    const surroundings = new T.Scene()
+    const ground = new T.Mesh(new T.CircleGeometry(60, 24), new T.MeshBasicMaterial({ color: 0xc9b08c }))
+    ground.rotation.x = -Math.PI / 2
+    ground.position.y = -6
+    surroundings.add(sky.clone(), ground)
+    const generator = new T.PMREMGenerator(renderer)
+    const { texture } = generator.fromScene(surroundings, 0.03, 0.1, 300)
+    generator.dispose()
+    return texture
+  }
+  scene.environmentIntensity = 0.27
+  detail.follow((level) => {
+    scene.environment = level ? (light ??= capture()) : null
+  })
 }

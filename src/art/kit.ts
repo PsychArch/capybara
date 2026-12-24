@@ -2,7 +2,8 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Triple } from '../core/geometry.ts'
-import { random } from '../core/random.ts'
+import type { Finish } from './grain.ts'
+import { type Axis, finishCode, partsMaterial, plankShift } from './surface.ts'
 
 type Paint = string | T.Material
 
@@ -47,7 +48,6 @@ export function print(w: number, h: number, draw: (ctx: CanvasRenderingContext2D
   })
 }
 
-const enamel = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.06 })
 export const brass = new T.MeshStandardMaterial({ color: palette.gold, metalness: 0.47, roughness: 0.29 })
 export const bulb = new T.MeshStandardMaterial({
   color: '#fff6da',
@@ -64,60 +64,17 @@ export const windowGlass = new T.MeshStandardMaterial({
   side: T.DoubleSide,
 })
 
-let grain: T.MeshStandardMaterial | undefined
-let twill: T.MeshStandardMaterial | undefined
-type Finish = 'grain' | 'twill'
-
-// Tileable grain, growth rings and small variations in varnish. The twill
-// version modulates both colour and normals along the diagonal woven seams.
-function finish(mode: Finish) {
-  if (mode === 'grain' && grain) return grain
-  if (mode === 'twill' && twill) return twill
-  const wood = mode === 'grain'
-  const w = 512,
-    h = 256
-  const map = painting(w, h, (ctx) => {
-    const image = ctx.createImageData(w, h)
-    const rnd = random(130)
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const u = (x / w) * Math.PI * 2,
-          v = (y / h) * Math.PI * 2
-        const rings = v * 22 + Math.sin(u * 2 + v * 3) + Math.sin(u * 4 + v * 7) * 0.24
-        const weave = (x + y) % 6 === 0 || (x - y) % 4 === 0 ? 14 : 0
-        const value =
-          (wood
-            ? 226 + Math.sin(rings) * 10 + Math.sin(4 * rings) * 4 - Math.pow(Math.max(0, Math.cos(rings)), 9) * 18
-            : 242 - weave) + Math.floor(rnd() * 16)
-        const i = (x + y * w) * 4
-        image.data[i] = image.data[i + 1] = image.data[i + 2] = value
-        image.data[i + 3] = 255
-      }
-    }
-    ctx.putImageData(image, 0, 0)
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  const material = new T.MeshStandardMaterial({
-    vertexColors: true,
-    map,
-    bumpMap: map,
-    bumpScale: wood ? 0.007 : 0.0015,
-    roughness: wood ? 0.54 : 0.82,
-  })
-  if (wood) grain = material
-  else twill = material
-  return material
-}
-
 const spheres = new Map<number, T.SphereGeometry>()
 const block = new T.BoxGeometry()
 const tile = new T.PlaneGeometry()
 
 // Build in nested local coordinates, then batch static parts by finish. Each
 // template and its imprinted labels are shared by all copies around the park.
+// Painted, wooden and woven parts share one material.
 export class Kit {
   private readonly parts = new Map<T.Material, T.BufferGeometry[]>()
   private parent = new T.Matrix4()
+  private count = 0
 
   private transform(p: Triple, angles: Triple = [0, 0, 0], scale: Triple = [1, 1, 1]) {
     return new T.Matrix4()
@@ -132,8 +89,8 @@ export class Kit {
     this.parent = prev
   }
 
-  private put(geo: T.BufferGeometry, color: Paint, m: T.Matrix4, surface?: Finish) {
-    const mat = typeof color === 'string' ? (surface ? finish(surface) : enamel) : color
+  private put(geo: T.BufferGeometry, color: Paint, m: T.Matrix4, finish: Finish = 'paint', along: Triple = [1, 0, 0]) {
+    const mat = typeof color === 'string' ? partsMaterial : color
     geo.applyMatrix4(m)
     const count = geo.getAttribute('position').count
     if (typeof color === 'string') {
@@ -141,6 +98,11 @@ export class Kit {
       const colors = new Float32Array(count * 3)
       for (let i = 0; i < count * 3; i += 3) paint.toArray(colors, i)
       geo.setAttribute('color', new T.BufferAttribute(colors, 3))
+      // Turn the grain with the part, to the nearest axis of the model.
+      const grain = new T.Vector3(...along).transformDirection(m).toArray().map(Math.abs)
+      const code = finishCode(finish, grain.indexOf(Math.max(...grain)) as Axis) + plankShift(this.count++)
+      geo.setAttribute('finish', new T.BufferAttribute(new Float32Array(count).fill(code), 1))
+      geo.deleteAttribute('uv')
     }
     if (!geo.index) {
       const indices = new Uint32Array(count)
@@ -152,11 +114,14 @@ export class Kit {
     list.push(geo)
   }
 
-  box(at: Triple, size: Triple, color: Paint, radius = 0, rot?: Triple, surface?: Finish) {
+  box(at: Triple, size: Triple, color: Paint, radius = 0, rot?: Triple, finish?: Finish) {
+    const longest = size.indexOf(Math.max(...size))
+    const along: Triple = [0, 0, 0]
+    along[longest] = 1
     if (radius) {
-      this.put(new RoundedBoxGeometry(...size, 1, radius), color, this.transform(at, rot), surface)
+      this.put(new RoundedBoxGeometry(...size, 1, radius), color, this.transform(at, rot), finish, along)
     } else {
-      this.put(block.clone(), color, this.transform(at, rot, size), surface)
+      this.put(block.clone(), color, this.transform(at, rot, size), finish, along)
     }
   }
 
@@ -171,7 +136,7 @@ export class Kit {
   }
 
   wedge(at: Triple, top: number, bottom: number, height: number, color: string, start: number, arc: number) {
-    this.put(new T.CylinderGeometry(top, bottom, height, 4, 1, true, start, arc), color, this.transform(at), 'twill')
+    this.put(new T.CylinderGeometry(top, bottom, height, 4, 1, true, start, arc), color, this.transform(at), 'cloth')
   }
 
   hoop(at: Triple, radius: number, thickness: number, color: Paint, rot?: Triple, segments = 24) {
@@ -183,7 +148,7 @@ export class Kit {
     this.put(new T.TubeGeometry(path, steps, radius, 6), color, this.parent)
   }
 
-  shape(shape: T.Shape, at: Triple, depth: number, color: Paint, bevel = 0.01, surface?: Finish) {
+  shape(shape: T.Shape, at: Triple, depth: number, color: Paint, bevel = 0.01, finish?: Finish) {
     const geo = new T.ExtrudeGeometry(shape, {
       depth,
       bevelEnabled: bevel > 0,
@@ -192,7 +157,7 @@ export class Kit {
       bevelSegments: 2,
       curveSegments: 8,
     })
-    this.put(geo, color, this.transform(at), surface)
+    this.put(geo, color, this.transform(at), finish)
   }
 
   label(at: Triple, width: number, height: number, mat: T.Material, rot?: Triple) {
