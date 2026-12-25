@@ -1,4 +1,4 @@
-import { brass, bulb, fixture, Kit, palette as p, windowGlass } from '../art/kit.ts'
+import { brass, bulb, fixture, Kit, led, palette as p, windowGlass } from '../art/kit.ts'
 import { logo, menu, typeLabel } from '../art/lettering.ts'
 import { mandarin, mascot, scallop } from '../art/mascot.ts'
 import type { Triple } from '../core/geometry.ts'
@@ -155,6 +155,11 @@ export const createCreamery = fixture('Capy Creamery', (k) => {
   k.box([0, 3.497, 0], [10.096, 0.205, 5.077], p.cherry, 0.065)
   k.box([0, 4.192, 0], [10.104, 0.14, 5.122], p.cream, 0.034)
   k.box([0, 4.328, 0], [10.182, 0.16, 5.196], p.teal, 0.075)
+  // Strips of light trace the roof, the awning, the shelf and the foot of the counter.
+  k.box([0, 4.255, 0], [10.2, 0.034, 5.214], led)
+  k.box([0, 2.93, 2.62], [9.1, 0.03, 0.05], led)
+  k.box([0, 1.85, -1.38], [7.5, 0.024, 0.03], led)
+  k.box([0, 0.21, 2.672], [9.42, 0.03, 0.02], led)
   k.label([0, 3.884, -2.419], 4.576, 0.675, sign, [0, pi, 0])
   // Roof mascot and its striped plinth.
   k.cyl([0, 4.518, 0.835], 1.677, 1.741, 0.226, p.coral, undefined, 32)

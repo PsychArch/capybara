@@ -1,56 +1,14 @@
 import * as T from 'three'
 import { useLamps } from '../art/climate.ts'
-import { bumpers, carousel, coaster, cups, flying, practice, slide, wheel } from '../attractions/places.ts'
-import { offset, type Point } from '../core/geometry.ts'
-import { groves, palms, river } from '../lagoon/geography.ts'
-import { room, shower } from '../lagoon/swimDay.ts'
-import { archZ, cinemaDoor, counter, fountain, popcornCounter } from './places.ts'
-import { lamps } from './scenery.ts'
+import type { Batch } from '../art/materials.ts'
+import { shores } from './lake.ts'
+import { area, type Pool, pools, type Strip, strips, washes } from './lighting.ts'
 
-/** The part of the park that has lamps, in meters. */
-const area = { left: -48, back: -46, width: 128, depth: 104 }
-const warm = '255,190,110',
-  gold = '255,206,128',
-  rose = '255,132,120',
-  aqua = '70,214,205',
-  violet = '196,132,255'
+/** Pixels per meter, fine enough for the soft edge beside a strip of LEDs. */
+const scale = 8
 
-/** A pool of light on the ground: where, how far it reaches, its color and its strength. */
-const pools: [Point, number, string, number][] = [
-  ...lamps.map(([x, z]): [Point, number, string, number] => [{ x, z }, 8.5, warm, 0.78]),
-  ...[-7, 0, 7].map((x): [Point, number, string, number] => [{ x, z: archZ }, 8, gold, 0.6]),
-  ...[40, 34].map((z): [Point, number, string, number] => [{ x: 0, z }, 8, warm, 0.42]),
-  [carousel, 13, gold, 0.95],
-  [cups, 11, gold, 0.6],
-  [coaster, 9, warm, 0.7],
-  [wheel, 14, gold, 0.65],
-  [{ x: wheel.x, z: -19 }, 6, warm, 0.5],
-  [counter, 9, gold, 0.85],
-  [cinemaDoor, 9, rose, 0.8],
-  [popcornCounter, 6, gold, 0.7],
-  [fountain, 7, aqua, 0.5],
-  [bumpers, 14, violet, 0.75],
-  [offset(bumpers, 0, bumpers.reach), 7, gold, 0.5],
-  [practice, 9, warm, 0.6],
-  [flying, 11, rose, 0.5],
-  [{ x: 52, z: flying.z }, 12, violet, 0.45],
-  // The restaurant and the bridge.
-  [{ x: 36, z: -11 }, 7, gold, 0.85],
-  [{ x: 36, z: -6 }, 6, warm, 0.55],
-  [{ x: 36, z: 0 }, 6, warm, 0.6],
-  // The lagoon glows from below.
-  [river, 17, '178,216,220', 0.5],
-  ...groves.map((z): [Point, number, string, number] => [{ x: river.x, z }, 7, gold, 0.5]),
-  ...palms.map(([x, z]): [Point, number, string, number] => [{ x, z }, 6, warm, 0.42]),
-  [{ x: room.front, z: room.z }, 7, gold, 0.7],
-  [shower, 4, warm, 0.4],
-  [slide, 8, aqua, 0.6],
-  [{ x: 54, z: 18 }, 9, warm, 0.5],
-]
-
-/** Paint every lamp's light once, seen from above. */
-export function layLampLight() {
-  const scale = 4
+/** Paint light once, seen from above. */
+function paintLight(pools: Pool[], strips: Strip[]) {
   const canvas = document.createElement('canvas')
   canvas.width = area.width * scale
   canvas.height = area.depth * scale
@@ -74,9 +32,45 @@ export function layLampLight() {
     c.fillStyle = pool
     c.fillRect(x - reach, z - reach, reach * 2, reach * 2)
   }
+  c.lineCap = c.lineJoin = 'round'
+  for (const { path, closed, color, reach, strength } of strips) {
+    c.beginPath()
+    for (const { x, z } of path) c.lineTo(x, z)
+    if (closed) c.closePath()
+    // Wide, faint strokes under narrow ones blur the edge. Safari has no blur filter.
+    const strokes = 7
+    c.strokeStyle = `rgba(${color},${strength / strokes})`
+    for (let i = 1; i <= strokes; i++) {
+      c.lineWidth = 2 * reach * (i / strokes) ** 1.6
+      c.stroke()
+    }
+  }
   const picture = new T.CanvasTexture(canvas)
   picture.flipY = false
   picture.generateMipmaps = false
   picture.minFilter = T.LinearFilter
-  useLamps(picture, area.left, area.back, area.width, area.depth)
+  return picture
+}
+
+/** Light the park from everything in lighting.ts. */
+export function layLampLight() {
+  useLamps(paintLight(pools, strips), paintLight(washes, []), area)
+}
+
+/** Lay the strips themselves, and one under the edge of everything that stands in the lake. */
+export function layStrips(leds: Batch) {
+  const wide = 0.06
+  const lay = (x: number, z: number, x2: number, z2: number, y: number, tall: number) => {
+    const long = Math.hypot(x2 - x, z2 - z)
+    leds.add('cube', 0xffffff, (x + x2) / 2, y, (z + z2) / 2, wide, tall, long + 0.01, 0, Math.atan2(x2 - x, z2 - z))
+  }
+  for (const { path, closed, y } of strips)
+    path.forEach((from, i) => {
+      const to = path[i + 1] ?? (closed ? path[0] : undefined)
+      if (to) lay(from.x, from.z, to.x, to.z, y, 0.02)
+    })
+  for (const [left, right, back, front] of shores) {
+    for (const z of [back, front]) lay(left, z, right, z, -0.17, 0.05)
+    for (const x of [left, right]) lay(x, back, x, front, -0.17, 0.05)
+  }
 }

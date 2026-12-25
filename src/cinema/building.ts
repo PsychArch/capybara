@@ -1,4 +1,4 @@
-import { brass, bulb, fixture, palette as p, print } from '../art/kit.ts'
+import { brass, bulb, fixture, led, palette as p, print } from '../art/kit.ts'
 import { typeLabel } from '../art/lettering.ts'
 import type { Triple } from '../core/geometry.ts'
 import { paintPoster, posterHeight, posterWidth } from './posters.ts'
@@ -38,6 +38,10 @@ export const createCinema = fixture('5D Cinema', (k) => {
   k.box([0, 3.22, 0], [12.64, 6.44, 7.98], indigo, 0.27)
   k.box([0, 6.4, 0], [13, 0.36, 8.28], p.cherry, 0.15)
   k.box([0, 6.61, 0], [13.04, 0.103, 8.33], brass, 0.04)
+  // Strips of light trace the roof, the marquee and the front wall.
+  k.box([0, 6.545, 0], [13.07, 0.05, 8.36], led)
+  for (const y of [3.682, 4.394]) k.box([0, y, 4.57], [13.6, 0.034, 2.685], led)
+  for (const x of [-5.5, -2.82, 2.82, 5.5]) k.box([x, 1.94, 4.09], [0.045, 3.2, 0.045], led)
   // The lagoon looks directly onto the cinema's lakeside facade.
   k.label([0, 3.4, -4.02], 5.25, 0.96, typeLabel('5D Cinema'), [0, Math.PI, 0])
   for (const side of [-1, 1]) {

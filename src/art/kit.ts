@@ -59,7 +59,15 @@ export const bulb = new T.MeshStandardMaterial({
   roughness: 0.33,
 })
 brass.onBeforeCompile = lampLit
-night.follow((dark) => (bulb.emissiveIntensity = 0.8 + 1.7 * dark))
+const bulbGlow = [new T.Color('#ffd483'), new T.Color('#ffe3bd')]
+night.follow((dark) => {
+  bulb.emissive.lerpColors(bulbGlow[0], bulbGlow[1], dark)
+  bulb.emissiveIntensity = 0.8 + 2.1 * dark
+})
+/** A strip of LEDs behind frosted glass: the color of stone by day, and a crisp warm white at night. */
+export const led = new T.MeshBasicMaterial()
+const ledGlow = [new T.Color(0.68, 0.61, 0.5), new T.Color(2.75, 2.2, 1.55)]
+night.follow((dark) => led.color.lerpColors(ledGlow[0], ledGlow[1], dark))
 export const windowGlass = new T.MeshStandardMaterial({
   color: '#a0f1ed',
   roughness: 0.17,

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { season } from '../art/climate.ts'
+import { led } from '../art/kit.ts'
 import { Batch, occlusion, shadow } from '../art/materials.ts'
 import { createChair, createCinema } from '../cinema/building.ts'
 import { createPopcornStand } from '../cinema/popcornStand.ts'
@@ -14,7 +15,7 @@ import { createFountain } from './fountain.ts'
 import { createBalloons, createBench, createBin, createCart, createLamp, createSign } from './furniture.ts'
 import { createGarden } from './garden.ts'
 import { layPaving, layPier, layTiles } from './ground.ts'
-import { layLampLight } from './lampLight.ts'
+import { layLampLight, layStrips } from './lampLight.ts'
 import { floatLilies } from './lilies.ts'
 import { createPetals } from './petals.ts'
 import { archZ, cinema, popcornStand, shop } from './places.ts'
@@ -77,7 +78,10 @@ export function park(scene: T.Scene) {
   const bunch = createBalloons()
   const balloons = balloonStands.map(([x, z], i) => place(bunch.clone(), { x, z, yaw: i * 2 }))
 
-  const sway = createGarden(scene, shade, rng, hangBunting)
+  const leds = new Batch()
+  const sway = createGarden(scene, shade, rng, leds, (garden) => hangBunting(garden, leds))
+  layStrips(leds)
+  leds.build(scene, false, led)
   const spray = createFountain(scene, rng)
   const drift = createPetals(scene)
   layLampLight()

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Art } from '../art/art.ts'
 import { typeLabel } from '../art/lettering.ts'
-import { brass, coral, cream, gold, lamp, leaf, pine, porcelain, teal } from '../art/palette.ts'
+import { brass, coral, cream, gold, lamp, leaf, pine, porcelain, strip, teal } from '../art/palette.ts'
 import { createVendor } from '../characters/capybara.ts'
 import { createCone } from '../characters/treats.ts'
 import { cos, sin, tau } from '../core/math.ts'
@@ -27,6 +27,11 @@ export function restaurant(scene: T.Scene) {
     b.ell(i % 2 ? coral : cream, x, 3.56, -9.64, 0.25, 0.22, 0.14)
     b.ell(lamp, x, 3.33, -9.78, 0.055, 0.055, 0.055)
   }
+  // Strips of light under the awning, along the low walls and at the foot of the counter.
+  b.block(strip, 36, 3.56, -9.7, 7.9, 0.035, 0.05)
+  b.block(strip, 36, 3.5, -13.66, 7.7, 0.035, 0.05)
+  for (const x of [32.1, 39.9]) b.block(strip, x, 0.91, -8, 0.05, 0.025, 4)
+  b.block(strip, 38.35, 0.09, -10.17, 3.08, 0.03, 0.03)
   b.block(pine, 38.35, 0.55, -10.38, 3.12, 1.1, 0.4)
   b.block(gold, 38.35, 1.12, -10.38, 3.24, 0.1, 0.68)
   function sign(text: string, x: number, y: number, z: number, w: number) {

@@ -115,9 +115,9 @@ Touch the screen on a phone or iPad to show the on-screen controls. Press a key 
 
 ### Day, night and the seasons
 
-The park follows your device's clock and the northern hemisphere's calendar. Lamps come on after sunset, which comes earlier in winter than in summer.
+The park follows your device's clock and the northern hemisphere's calendar. The lights come on after sunset, which comes earlier in winter than in summer: halo lamps, strips of LEDs along the paths, the lake and the roofs, spotlights under the trees, and tiny lights around their trunks.
 
-![The promenade under the stars, with snow on the trees and the lamps lit](screenshots/winter-night.jpg)
+![The promenade under the stars, with snow on the trees, halo lamps and lines of light along the paving](screenshots/winter-night.jpg)
 
 | Season | Months | What changes |
 | --- | --- | --- |
@@ -187,7 +187,7 @@ flowchart LR
 | Something green | Use the `leaf` finish, and `seasonalLeaf` in `art/climate.ts` recolors it for each season. |
 | Water | Freeze it in winter. Check `frozen` in `art/climate.ts`, and mark its sound with `thaws` in `audio/ambience.ts`. |
 | Anything else that changes with the light or season | Follow `night` or `season` in `art/climate.ts`. |
-| A lamp | Add its pool of light to `pools` in `world/lampLight.ts`. Any number of them costs the same. |
+| A light | Add it to `world/lighting.ts`: `pools` shine down, `washes` shine up trees and walls, and `strips` are LEDs set into the ground. Any number of them costs the same. On a model, use `led` in `Kit` or `strip` in `Art`. |
 | A pose | Add it to `styles` in `characters/poses.ts`. |
 | A guest | Add a tour to `crowd/tours.ts`. Their number decides how they look. |
 | An activity on foot | Add it to `game/activities.ts`, which supplies both the prompt and the action. |

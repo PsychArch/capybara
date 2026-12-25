@@ -13,3 +13,5 @@ export const peach = 0xff9172,
   leaf = 0x6cba59
 /** Not a color. Art builds these parts from the glowing bulb material. */
 export const lamp = -1
+/** Like `lamp`, for strips of LEDs that only light up at night. */
+export const strip = -2
