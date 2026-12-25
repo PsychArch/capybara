@@ -55,7 +55,7 @@ export function setup(canvas: HTMLCanvasElement) {
     mix(haze.color, day.haze, 0x1c2550)
     sun.intensity = fade(day.power, 0.62)
     rim.intensity = fade(1.28, 0.3)
-    hemi.intensity = fade(day.sky, 1.05)
+    hemi.intensity = fade(day.sky, 0.84)
   }
   night.follow(light)
   season.follow(light)

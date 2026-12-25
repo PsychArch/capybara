@@ -1,6 +1,5 @@
 import type { Batch } from '../art/materials.ts'
 import { bumpers, pierHalfWidth, practiceArea, wheel } from '../attractions/places.ts'
-import type { Point } from '../core/geometry.ts'
 import { island, poolFence } from '../lagoon/geography.ts'
 import { archZ } from './places.ts'
 
@@ -40,11 +39,6 @@ const shoreRails: Rail[] = [
   [-32, -15, 32 + wheel.x - pierHalfWidth, 0, 18],
   [32, -15, wheel.x + pierHalfWidth - 32, 0, 16],
 ]
-
-/** The posts of every railing beside the water, which carry lights at night. */
-export const railings: Point[][] = [...pierRails, ...shoreRails].map(([x, z, dx, dz, n]) =>
-  Array.from({ length: n + 1 }, (_, i) => ({ x: x + (i * dx) / n, z: z + (i * dz) / n })),
-)
 
 function build(fence: Batch, [x, z, dx, dz, n]: Rail) {
   for (let i = 0; i <= n; i++) {

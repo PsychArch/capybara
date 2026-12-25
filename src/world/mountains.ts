@@ -4,22 +4,6 @@ import { Batch } from '../art/materials.ts'
 import { surfaced } from '../art/surface.ts'
 import { random } from '../core/random.ts'
 
-/** Spotlights along the far shore, at the feet of the trees nearest to the water. */
-function shoreLights(shader: T.WebGLProgramParametersWithUniforms) {
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <lights_fragment_end>',
-    `#include <lights_fragment_end>
-    if (lampPower > 0.) {
-      float around = atan(surfacePlace.x, surfacePlace.z)*7.0028;
-      float spot = floor(around);
-      float strength = fract(sin(spot*12.99)*437.6);
-      float beam = 1. - smoothstep(.04, .5, abs(around - spot - .5));
-      reflectedLight.indirectDiffuse += diffuseColor.rgb*vec3(1., .84, .56)
-        *(lampPower*(.35 + .75*strength)*beam*exp(-.2*max(0., surfacePlace.y)));
-    }`,
-  )
-}
-
 /** A distant tree without its leaves. */
 function bareTree(trees: Batch, x: number, y: number, z: number, h: number, i: number) {
   const color = i % 2 ? 0x8a6552 : 0x9c7660
@@ -43,7 +27,6 @@ export function mountains(scene: T.Scene) {
     new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
     'leaf',
     5,
-    shoreLights,
   )
   const pines = new Batch(),
     crowns = new Batch(),
@@ -104,13 +87,13 @@ export function mountains(scene: T.Scene) {
       }
     }
   }
-  const leaves = surfaced(new T.MeshLambertMaterial(), 'leaf', 2.4, shoreLights)
+  const leaves = surfaced(new T.MeshLambertMaterial(), 'leaf', 2.4)
   const summer = new T.Group(),
     winter = new T.Group()
   scene.add(summer, winter)
   pines.build(scene, false, leaves)
   crowns.build(summer, false, leaves)
-  bare.build(winter, false, surfaced(new T.MeshLambertMaterial(), 'bark', 2.4, shoreLights))
+  bare.build(winter, false, surfaced(new T.MeshLambertMaterial(), 'bark', 2.4))
   season.follow((now) => {
     winter.visible = now === 'winter'
     summer.visible = !winter.visible

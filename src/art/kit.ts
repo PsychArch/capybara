@@ -72,7 +72,7 @@ night.follow((dark) => {
 })
 /** A strip of LEDs behind frosted glass: the color of stone by day, and a crisp warm white at night. */
 export const led = new T.MeshBasicMaterial()
-const ledGlow = [new T.Color(0.68, 0.61, 0.5), new T.Color(2.4, 1.92, 1.36)]
+const ledGlow = [new T.Color(0.68, 0.61, 0.5), new T.Color(1.9, 1.5, 1.05)]
 night.follow((dark) => led.color.lerpColors(ledGlow[0], ledGlow[1], dark))
 export const windowGlass = new T.MeshStandardMaterial({
   color: '#a0f1ed',
