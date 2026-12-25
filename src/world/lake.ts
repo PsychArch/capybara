@@ -8,7 +8,7 @@ import { random } from '../core/random.ts'
 import { island } from '../lagoon/geography.ts'
 
 /** Everything that the lake laps against, as [left, right, back, front]. */
-const shores = [
+export const shores = [
   [-32, 32, -15.5, 27],
   [-32, 8, 26, 35],
   [-8, 8, 34, 49],
@@ -102,6 +102,8 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
       ${shoreDistance}
       return d;
     }
+    // Strips of light under the edge of the paving spill onto the water at night.
+    vec3 edgeLight(float d){ return vec3(1.,.62,.27)*(night*1.5*exp(-1.1*max(0.,d))); }
     // Pale, cloudy ice with cracks, and drifts of snow that the wind has left on it.
     vec3 frozenLake(vec2 p, float away){
       float haze=.5+.5*sin(p.x*.31+sin(p.y*.23)*1.9)*sin(p.y*.27+sin(p.x*.19)*1.6);
@@ -122,8 +124,10 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
         eye/=away;
         vec3 col=frozenLake(p,away);
         #if RICH == 1
-          col=mix(vec3(.84,.91,.98),col,smoothstep(.1,1.6,shore(p)+.35*sin(p.x*1.3)*sin(p.y*1.7)));
+          float d=shore(p);
+          col=mix(vec3(.84,.91,.98),col,smoothstep(.1,1.6,d+.35*sin(p.x*1.3)*sin(p.y*1.7)));
         #endif
+        vec3 snowy=col;
         // Snow does not shine, but the ice between the drifts does.
         float bright=smoothstep(.62,.8,col.r);
         col*=dim;
@@ -131,6 +135,9 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
         if(mirrored>.5) col=mix(col,texture2D(tDiffuse,ref.xy/ref.w).rgb,glancing);
         float glint=max(0.,dot(reflect(-eye,vec3(0.,1.,0.)),sun));
         col+=mix(vec3(1.6,1.35,.95),vec3(.5,.62,.85),night)*pow(glint,60.)*.3*(1.-bright);
+        #if RICH == 1
+          col+=snowy*edgeLight(d)*.8;
+        #endif
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -167,6 +174,7 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
         float edge=d+wave.x*1.1+wave.y*.8;
         float wash=.34+.12*sin(time*.9+p.x*.35+p.y*.28);
         float foam=1.-smoothstep(.05,.16,edge)+.6*(1.-smoothstep(.02,.1,abs(edge-wash-.2)));
+        col+=edgeLight(d)*(.03+.85*pow(swell,4.));
         col=mix(col,vec3(.93,1.,.97)*mix(vec3(1.),vec3(.2,.27,.42),night),clamp(foam,0.,1.)*.62);
       #endif
       gl_FragColor=vec4(col,1.);

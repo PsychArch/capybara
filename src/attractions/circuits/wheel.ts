@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Art } from '../../art/art.ts'
 import { capy, citrus, step } from '../../art/motifs.ts'
-import { brass, coral, cream, dark, gold, lamp, orange, peach, pine, teal } from '../../art/palette.ts'
+import { brass, coral, cream, dark, gold, lamp, orange, peach, pine, strip, teal } from '../../art/palette.ts'
 import type { Triple } from '../../core/geometry.ts'
 import { cos, pi, sin, tau } from '../../core/math.ts'
 import { wheel as place } from '../places.ts'
@@ -46,6 +46,7 @@ export function createWheel(): RideModel {
       b.rod(pine, leg(0.075), leg(1), 0.55, 12)
       b.rod(teal, leg(0.08, 0, 0.12), leg(1, 0, 0.12), 0.495, 12)
       b.rod(gold, leg(0.08, 0, 0.607), leg(0.946, 0, 0.607), 0.051)
+      b.rod(strip, leg(0.1, 0, 0.66), leg(0.94, 0, 0.66), 0.03, 5)
       for (let j = 0; j < 6; j++) {
         const u = 0.09 + j * 0.155
         b.rod(j % 2 === 0 ? cream : gold, leg(u), leg(u + 0.015), 0.638, 12)
@@ -83,6 +84,8 @@ export function createWheel(): RideModel {
     })
     b.hoop(pine, z, wheelR, 0.19, 128)
     b.hoop(teal, z, wheelR + 0.34, 0.12, 128)
+    b.hoop(strip, z + s * 0.12, wheelR + 0.34, 0.046, 128)
+    b.hoop(strip, z + s * 0.125, 4.98, 0.035)
     b.hoop(gold, z, wheelR - 1.05, 0.106, 128)
     b.hoop(coral, z, wheelR - 1.36, 0.132, 128)
     b.hoop(teal, z, 4.98, 0.125)

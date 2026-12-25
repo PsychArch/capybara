@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { brass, bulb, fixture, palette as p } from '../art/kit.ts'
+import { brass, fixture, led, palette as p } from '../art/kit.ts'
 import { pennant, typeLabel } from '../art/lettering.ts'
 import { mandarin, scallop } from '../art/mascot.ts'
 import type { Triple } from '../core/geometry.ts'
@@ -58,6 +58,7 @@ export const createBench = fixture('Boardwalk bench', (k) => {
     k.box([0, 0.469, 0.172 * i + 0.04], [2.19, 0.084, 0.164], c, 0.019, flat, 'wood')
     k.box([0, 0.884 + 0.17 * i, -0.228 - 0.03 * i], [2.19, 0.149, 0.071], c, 0.017, [-0.17, 0, 0], 'wood')
   }
+  k.box([0, 0.418, 0.262], [2, 0.022, 0.022], led)
 })
 
 export const createBin = fixture('Recycling capy', (k) => {
@@ -86,50 +87,38 @@ export const createBin = fixture('Recycling capy', (k) => {
   }
 })
 
-export const createLamp = fixture('Festival lamp', (k) => {
-  k.cyl([0, 0.098, 0], 0.214, 0.26, 0.196, p.dark)
-  k.cyl([0, 0.44, 0], 0.121, 0.179, 0.56, p.teal)
-  k.cyl([0, 2.23, 0], 0.062, 0.101, 3.096, p.dark)
+export const createLamp = fixture('Halo lamp', (k) => {
+  k.cyl([0, 0.04, 0], 0.27, 0.29, 0.08, brass, undefined, 24)
+  k.cyl([0, 0.13, 0], 0.2, 0.25, 0.12, p.dark, undefined, 24)
+  k.cyl([0, 1.98, 0], 0.062, 0.088, 3.62, p.dark, undefined, 14)
   for (const [y, r] of [
-    [0.24, 0.198],
-    [0.692, 0.16],
-    [0.804, 0.111],
-    [2.87, 0.096],
-    [3.525, 0.097],
-    [3.76, 0.104],
-  ]) {
-    k.cyl([0, y, 0], r, r, 0.06, brass, undefined, 10)
-  }
-  k.ellipse([0, 3.87, 0], [0.077, 0.111, 0.077], brass, undefined, 9)
-  for (const s of sides) {
-    const x = s * 0.642
+    [0.2, 0.15],
+    [2.72, 0.09],
+    [3.66, 0.085],
+  ])
+    k.cyl([0, y, 0], r, r, 0.045, brass, undefined, 16)
+  // A line of light runs up the post, front and back.
+  for (const s of sides) k.box([0, 1.52, s * 0.078], [0.034, 2.1, 0.03], led)
+  // The halo shines down from under a wide, thin shade.
+  for (let i = 0; i < 3; i++) {
+    const a = (i * 2 * pi) / 3 + pi / 6
     k.pipe(
       [
-        [0, 3, 0],
-        [0.39 * s, 3.13, 0],
-        [x, 3.34, 0],
-        [x, 3.62, 0],
+        [0, 3.6, 0],
+        [0.3 * sin(a), 3.72, 0.3 * cos(a)],
+        [0.62 * sin(a), 3.86, 0.62 * cos(a)],
       ],
-      0.039,
-      p.dark,
-      8,
-    )
-    k.pipe(
-      [
-        [0, 3.5, 0],
-        [0.232 * s, 3.26, 0],
-        [s * 0.383, 3.163, 0],
-      ],
-      0.029,
+      0.022,
       brass,
-      6,
+      5,
     )
-    k.cyl([x, 3.53, 0], 0.164, 0.083, 0.135, p.teal, undefined, 12)
-    k.cyl([x, 3.608, 0], 0.152, 0.17, 0.036, brass, undefined, 12)
-    k.ellipse([x, 3.761, 0], [0.205, 0.239, 0.205], bulb, undefined, 12)
-    k.cyl([x, 3.967, 0], 0.064, 0.172, 0.086, p.teal, undefined, 12)
-    k.ellipse([x, 4.036, 0], [0.044, 0.065, 0.044], brass, undefined, 7)
   }
+  k.cyl([0, 3.93, 0], 0.66, 0.74, 0.07, p.dark, undefined, 36)
+  k.hoop([0, 3.93, 0], 0.735, 0.024, brass, front, 36)
+  k.hoop([0, 3.875, 0], 0.62, 0.052, led, front, 36)
+  k.cyl([0, 3.9, 0], 0.17, 0.17, 0.05, led, undefined, 18)
+  k.cyl([0, 4, 0], 0.09, 0.2, 0.08, brass, undefined, 16)
+  mandarin(k, [0, 4.1, 0], 0.1, 10)
   k.cyl([0.435, 2.889, 0], 0.023, 0.023, 0.936, brass, across, 8)
   const flag = pennant()
   for (const s of sides) k.label([0.494, 2.341, 0.004 * s], 0.633, 1.1, flag, [0, s === 1 ? 0 : pi, 0])

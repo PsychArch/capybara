@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { brass, bulb, fixture, palette as p } from '../art/kit.ts'
+import { brass, bulb, fixture, led, palette as p } from '../art/kit.ts'
 import { logo, typeLabel } from '../art/lettering.ts'
 import { mandarin, mascot } from '../art/mascot.ts'
 import type { Triple } from '../core/geometry.ts'
@@ -34,6 +34,8 @@ export const createArch = fixture('Mandarin gate', (k) => {
       [1.629, 1.846, 0.115, p.cream],
     ] as const)
       k.box([x, y, 0], [w, h, w], color, 0.047)
+    k.box([x, 0.441, 0], [1.77, 0.036, 1.77], led)
+    k.cyl([x, 5.712, 0], 0.85, 0.85, 0.036, led, undefined, 32)
     k.cyl([x, 3.971, 0], 0.582, 0.698, 4.621, p.cream, undefined, 24)
     for (let i = 0; i < 12; i++) {
       k.local([x, 3.997, 0], [0, (pi * i) / 6, 0], () => {
@@ -88,6 +90,12 @@ export const createArch = fixture('Mandarin gate', (k) => {
   mascot(k, [0, 8.719, 0], 1.002, p.biscuit, 26)
   for (const dir of sides) {
     k.local(flat, [0, dir === 1 ? 0 : pi, 0], () => {
+      // A cove light follows the curve under the lintel.
+      const cove = Array.from({ length: 13 }, (_, i): Triple => {
+        const t = i / 12
+        return [(t * 2 - 1) * 6.2, 5.6 + 1.11 * 0.72 * 2 * t * (1 - t), 0.36]
+      })
+      k.pipe(cove, 0.034, led, 24)
       k.shape(archPanel(6.646, 5.672, 8.456, 1.11), [0, 0, 0.387], 0.081, brass, 0.035)
       k.shape(archPanel(6.553, 5.769, 8.364, 1.11), [0, 0, 0.491], 0.045, p.teal, 0.029)
       k.label([0, 7.061, 0.59], 9.578, 1.994, name)

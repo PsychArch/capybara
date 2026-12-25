@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Art } from '../art/art.ts'
 import { print } from '../art/kit.ts'
 import { text } from '../art/lettering.ts'
-import { brass, coral, cream, gold, mint, peach, pine, teal } from '../art/palette.ts'
+import { brass, coral, cream, gold, mint, peach, pine, strip, teal } from '../art/palette.ts'
 import { pi } from '../core/math.ts'
 import { cubbies, room, shower } from './swimDay.ts'
 
@@ -50,6 +50,7 @@ export function changingRoom(scene: T.Group) {
     const center = z - 3 * bay + ((i + 0.5) * bay) / 4
     b.block(i % 2 ? cream : teal, front - 0.51, 2.82, center, 1.64, 0.16, bay / 4)
   }
+  b.block(strip, front + 0.3, 2.725, z, 0.045, 0.03, 6 * bay)
   const badge = (name: string) => print(512, 160, (ctx) => text(ctx, name, 256, 80, 128, '#fff9df', 470))
   board(shower.x, 2.29, shower.z, pi / 2, 1.28, 0.4, badge('Shower'), blue)
   b.block(mint, shower.x, 0.025, shower.z, 1.32, 0.05, 1.28)

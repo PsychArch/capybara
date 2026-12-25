@@ -122,7 +122,8 @@ function createPool() {
         color=mix(color,vec3(.84,.91,.98),smoothstep(2.3,3.1,r+.2*sin(p.x*4.)*sin(p.y*3.)));
       }
       // Lamps under the water light it at night.
-      color*=mix(vec3(1.),vec3(.4,.62,.72),night);
+      float spots=.6+.75*smoothstep(1.5,0.,landing)+.5*smoothstep(1.9,.8,r);
+      color*=mix(vec3(1.),vec3(.52,.88,.98)*spots,night);
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

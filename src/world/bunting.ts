@@ -6,7 +6,7 @@ import { cinemaLamp } from './scenery.ts'
 const citrus = [0xffbd37, 0xff7246, 0xffdf8c, 0x22bcad, 0xf45656]
 
 /** Strings of pennants and lights between poles, as [x, z, x2, z2, height]. */
-export function hangBunting(garden: Batch) {
+export function hangBunting(garden: Batch, leds: Batch) {
   for (const [x, z, x2, z2, height] of [
     [-7, archZ, -5.8, 21.3, 6.2],
     [7, archZ, 7.22, 21.8, 6.2],
@@ -43,7 +43,7 @@ export function hangBunting(garden: Batch) {
         yaw,
         (a[1] - b[1]) / 0.7,
       )
-      garden.add('bud', 0xfff3bf, a[0], a[1] - 0.097, a[2], 0.065, 0.098, 0.065)
+      leds.add('bud', 0xffffff, a[0], a[1] - 0.097, a[2], 0.055, 0.08, 0.055)
     }
   }
 }

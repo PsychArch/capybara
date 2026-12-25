@@ -85,10 +85,17 @@ function winterTwigs(twigs: Batch, tip: T.Vector3, a: number, s: number, rnd: ()
   twigs.add('ball', 0xf4f9ff, tip.x, tip.y + 0.1 * s, tip.z, 0.27 * s, 0.13 * s, 0.27 * s)
 }
 
-function plantTrees({ fruit, trunks, crowns, twigs, sprigs }: Beds, shade: Shade, rng: () => number) {
+function plantTrees({ fruit, trunks, crowns, twigs, sprigs }: Beds, shade: Shade, rng: () => number, leds: Batch) {
   const rnd = random(604)
   for (const [x, z, s] of trees) {
     trunks.add('pole', 0xa0633a, x, 1.8 * s, z, s * 0.398, 3.6 * s, 0.37 * s)
+    // Tiny lights wind up the trunk, and on along the branches.
+    for (let i = 0; i < 44; i++) {
+      const a = i * 0.46,
+        f = 0.2 + (i / 43) * 0.5,
+        r = s * 0.41 * (1 - 0.26 * f) + 0.02
+      leds.add('bud', 0xffffff, x + sin(a) * r, 3.6 * s * f, z + cos(a) * r, 0.032)
+    }
     // Roots spread into the lawn.
     for (let i = 0; i < 5; i++) {
       const a = i * 1.257 + x
@@ -103,6 +110,12 @@ function plantTrees({ fruit, trunks, crowns, twigs, sprigs }: Beds, shade: Shade
         pz = z + s * cos(a) * l,
         py = s * (4.4 + rng() * 0.67 + i * 0.26)
       trunks.rod(0xa8673a, 0.195 * s, [x, 2.34 * s, z], [px, py, pz], 'pole')
+      for (let j = 0; j < 7; j++) {
+        const f = 0.25 + j * 0.12,
+          turn = j * 2.4,
+          r = 0.19 * s * (1 - 0.26 * f) + 0.03
+        leds.add('bud', 0xffffff, x + (px - x) * f + sin(turn) * r, (2.34 + (py / s - 2.34) * f) * s, z + (pz - z) * f + cos(turn) * r, 0.034)
+      }
       const green = i > 3 ? 0x8cc334 : 0x5ba939
       crowns.add('ball', green, px, py, pz, s * 1.6, s * 1.4, s * 1.63)
       const center = new T.Vector3(px, py, pz)
@@ -141,7 +154,7 @@ function plantBorders({ canopy, sprigs }: Beds, rng: () => number) {
 }
 
 /** Plant the garden and add `extras` made from its materials. Returns a function that sways it. */
-export function createGarden(scene: T.Scene, shade: Shade, rng: () => number, extras: (garden: Batch) => void) {
+export function createGarden(scene: T.Scene, shade: Shade, rng: () => number, leds: Batch, extras: (garden: Batch) => void) {
   const parts: Beds = {
     garden: new Batch(),
     fruit: new Batch(),
@@ -155,7 +168,7 @@ export function createGarden(scene: T.Scene, shade: Shade, rng: () => number, ex
     sprigs: new Sprigs(),
   }
   plantBeds(scene, parts, shade, rng)
-  plantTrees(parts, shade, rng)
+  plantTrees(parts, shade, rng, leds)
   plantBorders(parts, rng)
   extras(parts.garden)
   const foliage = canopyMaterial()

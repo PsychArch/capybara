@@ -3,7 +3,8 @@ import type { Triple } from '../core/geometry.ts'
 import { pi } from '../core/math.ts'
 import { night } from './climate.ts'
 import type { Finish } from './grain.ts'
-import { lamp } from './palette.ts'
+import { led } from './kit.ts'
+import { lamp, strip } from './palette.ts'
 import { type Axis, finishCode, partsMaterial, plankShift } from './surface.ts'
 
 // Small indexed batches keep the rides' trim, railings and fasteners inexpensive to draw.
@@ -14,7 +15,8 @@ function emptyBatch(): Batch {
 }
 
 const bulb = new T.MeshBasicMaterial()
-night.follow((dark) => bulb.color.setRGB(2.9, 1.9, 0.82).multiplyScalar(1 + 0.25 * dark))
+const bulbGlow = [new T.Color(2.9, 1.9, 0.82), new T.Color(3.7, 2.85, 1.8)]
+night.follow((dark) => bulb.color.lerpColors(bulbGlow[0], bulbGlow[1], dark))
 const box = new T.BoxGeometry()
 const balls = new Map<number, T.SphereGeometry>()
 const rods = new Map<number, T.CylinderGeometry>()
@@ -31,6 +33,7 @@ const xyz = new T.Vector3(),
 export class Art {
   solid = emptyBatch()
   light = emptyBatch()
+  strips = emptyBatch()
   base = new T.Matrix4()
   private finish = finishCode('paint')
   private parts = 0
@@ -53,15 +56,16 @@ export class Art {
   add(geo: T.BufferGeometry, c: number, x = 0, y = 0, z = 0, w = 1, h = 1, d = 1, rot?: T.Quaternion) {
     mat.compose(xyz.set(x, y, z), rot ?? q.identity(), scale.set(w, h, d)).premultiply(this.base)
     normal.getNormalMatrix(mat)
-    const b = c === lamp ? this.light : this.solid
+    const b = c === lamp ? this.light : c === strip ? this.strips : this.solid
+    const lit = b !== this.solid
     const offset = b.pos.length / 3
     const { position, normal: nor } = geo.attributes
     const finish = this.finish + plankShift(this.parts++)
-    if (c !== lamp) color.setHex(c)
+    if (!lit) color.setHex(c)
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(mat)
       b.pos.push(v.x, v.y, v.z)
-      if (c !== lamp) {
+      if (!lit) {
         n.fromBufferAttribute(nor, i).applyNormalMatrix(normal)
         b.nor.push(n.x, n.y, n.z)
         b.finish.push(finish)
@@ -143,6 +147,7 @@ export class Art {
     for (const [b, m] of [
       [this.solid, partsMaterial],
       [this.light, bulb],
+      [this.strips, led],
     ] as const) {
       if (b.pos.length === 0) continue
       const geo = new T.BufferGeometry()
@@ -160,5 +165,6 @@ export class Art {
     }
     this.solid = emptyBatch()
     this.light = emptyBatch()
+    this.strips = emptyBatch()
   }
 }
