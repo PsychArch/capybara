@@ -15,7 +15,7 @@ function emptyBatch(): Batch {
 }
 
 const bulb = new T.MeshBasicMaterial()
-const bulbGlow = [new T.Color(2.9, 1.9, 0.82), new T.Color(3.7, 2.85, 1.8)]
+const bulbGlow = [new T.Color(2.9, 1.9, 0.82), new T.Color(2.9, 2.25, 1.5)]
 night.follow((dark) => bulb.color.lerpColors(bulbGlow[0], bulbGlow[1], dark))
 const box = new T.BoxGeometry()
 const balls = new Map<number, T.SphereGeometry>()

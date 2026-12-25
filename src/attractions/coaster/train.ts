@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Art } from '../../art/art.ts'
 import { capy, citrus } from '../../art/motifs.ts'
-import { brass, coral, cream, dark, gold, lamp, orange, pine, porcelain, teal } from '../../art/palette.ts'
+import { brass, coral, cream, dark, gold, lamp, orange, pine, porcelain, strip, teal } from '../../art/palette.ts'
 import { createGuest } from '../../characters/capybara.ts'
 import type { Triple } from '../../core/geometry.ts'
 import { tau } from '../../core/math.ts'
@@ -20,11 +20,14 @@ function makeRails(root: T.Group) {
     [0.52, 0, 0.081, coral],
     [-0.52, 0.057, 0.033, gold],
     [0.52, 0.057, 0.033, gold],
+    // A line of light under each rail.
+    [-0.6, -0.05, 0.026, strip],
+    [0.6, -0.05, 0.026, strip],
   ]) {
     a.surface(
       color,
       640,
-      8,
+      color === strip ? 4 : 8,
       (u, v) => trackPoint(u, x + r * Math.cos(tau * v), y + r * Math.sin(tau * v)).toArray(),
       true,
     )
@@ -263,6 +266,7 @@ function makeCart(index: number) {
     a.rod(gold, [side * 0.487, 0.824, 0.5], [side * 0.487, 1.136, 0.317], 0.039)
     a.ell(porcelain, side * 0.482, 1.136, 0.317, 0.063, 0.068, 0.063)
   }
+  for (const side of sides) a.ell(strip, side * 0.7, 0.4, 0, 0.03, 0.03, 0.72, 8)
   if (index !== 2) a.block(brass, 0, 0.319, -1.041, 0.183, 0.131, 0.541)
   a.build(cart)
   return cart

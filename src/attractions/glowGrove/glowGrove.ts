@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { Art } from '../../art/art.ts'
-import { frozen, season } from '../../art/climate.ts'
+import { frozen, night, season } from '../../art/climate.ts'
 import { typeLabel } from '../../art/lettering.ts'
 import { capy, citrus } from '../../art/motifs.ts'
-import { cream, gold, lamp, leaf, mint, pine, teal } from '../../art/palette.ts'
+import { cream, gold, lamp, leaf, mint, pine, strip, teal } from '../../art/palette.ts'
 import { clamp, cos, pi, sin, smooth, tau } from '../../core/math.ts'
 import { island, landing, supports } from '../../lagoon/geography.ts'
 import {
@@ -38,7 +38,13 @@ function flume() {
   geo.computeVertexNormals()
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { clock: { value: 0 }, lengthM: { value: route.getLength() }, cutaway: { value: 0 }, ice: { value: 0 } },
+    uniforms: {
+      clock: { value: 0 },
+      lengthM: { value: route.getLength() },
+      cutaway: { value: 0 },
+      ice: { value: 0 },
+      night: { value: 0 },
+    },
     vertexShader: `
       varying vec2 st;
       varying vec3 norm,eye;
@@ -52,7 +58,7 @@ function flume() {
     fragmentShader: `
       varying vec2 st;
       varying vec3 norm,eye;
-      uniform float clock,lengthM,cutaway,ice;
+      uniform float clock,lengthM,cutaway,ice,night;
       void main(){
         vec3 n=-normalize(norm),v=normalize(eye);
         float s=(1.-st.y)*lengthM, a=st.x-.5;
@@ -77,7 +83,8 @@ function flume() {
         if(r<.91){
           color=citrus;
           if(r<.79 && (r>.7 || r<.12 || abs(sin(atan(p.y,p.x)*5.))*r<.07)) color=cream;
-          color*=inside?2.3:1.;
+          // The windows glow less at night, when eyes are used to the dark.
+          color*=inside?mix(2.3,1.35,night):1.;
         }
         if(inside){
           color+=citrus*(.16+.08*sin(clock*3.-s*2.))/(.3+r*r);
@@ -112,6 +119,7 @@ function flume() {
   })
   const mesh = new T.Mesh(geo, material)
   mesh.castShadow = true
+  night.follow((dark) => (material.uniforms.night.value = dark))
   season.follow((now) => (material.uniforms.ice.value = now === 'winter' ? 1 : 0))
   return mesh
 }
@@ -125,6 +133,7 @@ export function createGlowGrove(scene: T.Scene) {
   lift.position.set(slide.x, 0, slide.z)
   b.disc(teal, -0.02, 1.52, 0.28)
   b.rim(gold, 0.11, 1.47, 0.05)
+  b.rim(strip, 0.125, 1.36, 0.022)
   for (const side of [-1, 1]) {
     b.rod(cream, [side * 1.32, 0, -0.85], [side * 1.32, 1.1, -0.85], 0.06)
     b.rod(cream, [side * 1.32, 0, 0.85], [side * 1.32, 1.1, 0.85], 0.06)
@@ -135,11 +144,13 @@ export function createGlowGrove(scene: T.Scene) {
     for (const x of [-1.65, 1.65])
       for (const z of [-1.55, 1.55]) {
         b.rod(pine, [x, 0, z], [x, 15.8, z], 0.18, 12)
+        b.rod(strip, [x * 1.13, 0.4, z * 1.13], [x * 1.13, 15.6, z * 1.13], 0.022, 5)
         for (let i = 0; i <= 10; i++) b.rod(i % 2 ? mint : gold, [x, i * 1.5, z], [x, i * 1.5 + 0.32, z], 0.21)
       }
     b.block(teal, 0, 12.65, -2.55, 3.4, 0.32, 2)
     b.disc(teal, 15.9, 2.88, 0.44)
     b.rim(gold, 15.9, 2.86, 0.1)
+    b.rim(strip, 15.68, 2.8, 0.035)
     for (let i = 0; i < 24; i++)
       b.frame(0, 16, 0, (i * tau) / 24, () => {
         b.ell(i % 2 ? leaf : 0x239663, 0, 0.28, 1.56, 0.46, 0.24, 1.68)

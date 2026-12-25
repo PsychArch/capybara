@@ -62,11 +62,17 @@ brass.onBeforeCompile = lampLit
 const bulbGlow = [new T.Color('#ffd483'), new T.Color('#ffe3bd')]
 night.follow((dark) => {
   bulb.emissive.lerpColors(bulbGlow[0], bulbGlow[1], dark)
-  bulb.emissiveIntensity = 0.8 + 2.1 * dark
+  bulb.emissiveIntensity = 0.8 + 1.4 * dark
+})
+/** A bulb the size of a ball. It is as bright as a small one by day, but would dazzle at night. */
+export const globe = bulb.clone()
+night.follow((dark) => {
+  globe.emissive.copy(bulb.emissive)
+  globe.emissiveIntensity = 0.8 + 0.25 * dark
 })
 /** A strip of LEDs behind frosted glass: the color of stone by day, and a crisp warm white at night. */
 export const led = new T.MeshBasicMaterial()
-const ledGlow = [new T.Color(0.68, 0.61, 0.5), new T.Color(2.75, 2.2, 1.55)]
+const ledGlow = [new T.Color(0.68, 0.61, 0.5), new T.Color(2.4, 1.92, 1.36)]
 night.follow((dark) => led.color.lerpColors(ledGlow[0], ledGlow[1], dark))
 export const windowGlass = new T.MeshStandardMaterial({
   color: '#a0f1ed',

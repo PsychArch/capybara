@@ -1,4 +1,4 @@
-import { brass, bulb, fixture, led, palette as p, print } from '../art/kit.ts'
+import { brass, bulb, fixture, globe, led, palette as p, print } from '../art/kit.ts'
 import { typeLabel } from '../art/lettering.ts'
 import type { Triple } from '../core/geometry.ts'
 import { paintPoster, posterHeight, posterWidth } from './posters.ts'
@@ -40,7 +40,9 @@ export const createCinema = fixture('5D Cinema', (k) => {
   k.box([0, 6.61, 0], [13.04, 0.103, 8.33], brass, 0.04)
   // Strips of light trace the roof, the marquee and the front wall.
   k.box([0, 6.545, 0], [13.07, 0.05, 8.36], led)
-  for (const y of [3.682, 4.394]) k.box([0, y, 4.57], [13.6, 0.034, 2.685], led)
+  k.box([0, 3.808, 4.57], [13.56, 0.03, 2.65], led)
+  // Small downlights under the marquee, as at a hotel's front door.
+  for (let i = -4; i <= 4; i++) k.cyl([i * 1.45, 3.688, 5], 0.085, 0.085, 0.02, led)
   for (const x of [-5.5, -2.82, 2.82, 5.5]) k.box([x, 1.94, 4.09], [0.045, 3.2, 0.045], led)
   // The lagoon looks directly onto the cinema's lakeside facade.
   k.label([0, 3.4, -4.02], 5.25, 0.96, typeLabel('5D Cinema'), [0, Math.PI, 0])
@@ -83,10 +85,10 @@ export const createCinema = fixture('5D Cinema', (k) => {
     }
     for (let i = -2; i <= 2; i++) {
       k.box([side * 6.32, 2.89, i * 1.45], [0.2, 5.78, 0.175], p.cherry, 0.05)
-      k.ellipse([side * 6.412, 4.8, i * 1.45], [0.102, 0.227, 0.227], bulb)
+      k.ellipse([side * 6.412, 4.8, i * 1.45], [0.102, 0.227, 0.227], globe)
     }
     k.cyl([side * 5.88, 6.2, 3.54], 0.07, 0.07, 2.43, brass)
-    k.ellipse([side * 5.88, 7.48, 3.54], [0.251, 0.251, 0.251], bulb)
+    k.ellipse([side * 5.88, 7.48, 3.54], [0.251, 0.251, 0.251], globe)
   }
   k.box([0, 4.051, 4.57], [13.51, 0.688, 2.603], p.cherry, 0.17)
   for (const y of [3.74, 4.334]) k.box([0, y, 4.57], [13.57, 0.095, 2.655], brass, 0.036)

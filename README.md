@@ -115,7 +115,7 @@ Touch the screen on a phone or iPad to show the on-screen controls. Press a key 
 
 ### Day, night and the seasons
 
-The park follows your device's clock and the northern hemisphere's calendar. The lights come on after sunset, which comes earlier in winter than in summer: halo lamps, strips of LEDs along the paths, the lake and the roofs, spotlights under the trees, and tiny lights around their trunks.
+The park follows your device's clock and the northern hemisphere's calendar. The lights come on after sunset, which comes earlier in winter than in summer: halo lamps, strips of LEDs along the paths, the lake and the roofs, spotlights under the trees, and tiny lights around their trunks. Every ride is lit from the ground to its highest seat, and spotlights pick out the trees across the lake.
 
 ![The promenade under the stars, with snow on the trees, halo lamps and lines of light along the paving](screenshots/winter-night.jpg)
 
@@ -187,7 +187,7 @@ flowchart LR
 | Something green | Use the `leaf` finish, and `seasonalLeaf` in `art/climate.ts` recolors it for each season. |
 | Water | Freeze it in winter. Check `frozen` in `art/climate.ts`, and mark its sound with `thaws` in `audio/ambience.ts`. |
 | Anything else that changes with the light or season | Follow `night` or `season` in `art/climate.ts`. |
-| A light | Add it to `world/lighting.ts`: `pools` shine down, `washes` shine up trees and walls, and `strips` are LEDs set into the ground. Any number of them costs the same. On a model, use `led` in `Kit` or `strip` in `Art`. |
+| A light | Add it to `world/lighting.ts`: `pools` shine down, `washes` shine up trees and walls, and `strips` are LEDs set into the ground. Give a lamp above a tall ride its height, so that riders stay lit. Any number of them costs the same. The tests fail if a path or a seat is dark. On a model, use `led` in `Kit` or `strip` in `Art`. |
 | A pose | Add it to `styles` in `characters/poses.ts`. |
 | A guest | Add a tour to `crowd/tours.ts`. Their number decides how they look. |
 | An activity on foot | Add it to `game/activities.ts`, which supplies both the prompt and the action. |
