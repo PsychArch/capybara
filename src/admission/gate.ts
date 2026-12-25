@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Kit, palette } from '../art/kit.ts'
+import { Kit, led, palette } from '../art/kit.ts'
 import { typeLabel } from '../art/lettering.ts'
 import { createVendor } from '../characters/capybara.ts'
 import { archZ, desks } from '../world/places.ts'
@@ -35,6 +35,7 @@ export function createGate(scene: T.Scene) {
     kit.box([0, 0.65, 0.65], [2, 0.09, 0.52], palette.butter, 0.04)
     for (const side of [-1, 1]) kit.cyl([side * 0.91, 1.1, 0], 0.05, 0.06, 2.2, palette.brown)
     kit.box([0, 2.19, 0], [2.3, 0.56, 0.2], paint, 0.08)
+    kit.box([0, 1.9, 0], [2.1, 0.03, 0.12], led)
     kit.label([0, 2.19, 0.11], 2.15, 0.38, typeLabel(i ? 'Check In' : 'Tickets'))
     const booth = kit.group('Admission desk')
     booth.position.set(x, 0, z)

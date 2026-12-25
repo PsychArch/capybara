@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { bulb, fixture, Kit, palette as p } from '../../art/kit.ts'
+import { bulb, fixture, Kit, led, palette as p } from '../../art/kit.ts'
 import { typeLabel } from '../../art/lettering.ts'
 import { occlusion, shadow } from '../../art/materials.ts'
 import type { ParkAudio } from '../../audio/parkAudio.ts'
@@ -61,6 +61,12 @@ function pavilion() {
       posts.push(column)
     }
   }
+  // Strips of light run around the rink and along the edge of the roof.
+  for (const side of [-1, 1]) {
+    k.box([side * (width / 2 - 0.27), 0.32, 0], [0.03, 0.04, depth - 0.6], led)
+    k.box([0, 0.32, side * (depth / 2 - 0.27)], [width - 0.6, 0.04, 0.03], led)
+  }
+  k.box([0, 5.925, 0], [width + 1.05, 0.035, depth + 1.05], led)
   k.box([0, 5.77, 0], [width + 1, 0.74, depth + 1], ink, 0.3)
   k.box([0, 6.19, 0], [width + 0.7, 0.29, depth + 0.7], p.coral, 0.14)
   k.box([0, 5.99, 0], [width + 1.04, 0.095, depth + 1.04], p.butter, 0.04)
@@ -86,6 +92,7 @@ function makeCar(color: string) {
   k.cyl([0, 0.23, 0], 0.97, 0.97, 0.32, ink, undefined, 40)
   k.hoop([0, 0.23, 0], tireRadius - 0.17, 0.17, '#232337', flat, 40)
   k.hoop([0, 0.42, 0], 0.88, 0.045, p.cream, flat, 40)
+  k.hoop([0, 0.075, 0], 0.86, 0.028, led, flat, 40)
   k.cyl([0, 0.51, 0], 0.82, 0.92, 0.22, paint, undefined, 40)
   k.hoop([0, 0.61, 0], 0.716, 0.143, paint, flat, 40)
   k.cyl([0, 0.62, 0], 0.62, 0.62, 0.025, ink, undefined, 32)

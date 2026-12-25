@@ -1,4 +1,4 @@
-import { brass, bulb, fixture, Kit, led, palette as p, windowGlass } from '../art/kit.ts'
+import { brass, bulb, fixture, globe, Kit, led, palette as p, windowGlass } from '../art/kit.ts'
 import { logo, menu, typeLabel } from '../art/lettering.ts'
 import { mandarin, mascot, scallop } from '../art/mascot.ts'
 import type { Triple } from '../core/geometry.ts'
@@ -213,7 +213,7 @@ export const createCreamery = fixture('Capy Creamery', (k) => {
       p.dark,
       9,
     )
-    k.ellipse([s * 4.648, 2.183, 2.827], [0.143, 0.196, 0.143], bulb)
+    k.ellipse([s * 4.648, 2.183, 2.827], [0.143, 0.196, 0.143], globe)
     k.cyl([s * 4.648, 2.36, 2.827], 0.08, 0.193, 0.14, p.dark)
     k.cyl([s * 4.648, 2.359, 2.827], 0.078, 0.136, 0.167, brass)
   }

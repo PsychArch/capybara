@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Art } from '../../art/art.ts'
 import { citrus, deck, rail, step } from '../../art/motifs.ts'
-import { coral, cream, dark, gold, lamp, orange, peach, pine, porcelain, teal } from '../../art/palette.ts'
+import { coral, cream, dark, gold, lamp, orange, peach, pine, porcelain, strip, teal } from '../../art/palette.ts'
 import type { Triple } from '../../core/geometry.ts'
 import { cos, pi, sin, tau } from '../../core/math.ts'
 import { cups as place } from '../places.ts'
@@ -137,6 +137,7 @@ function teacup(c: number) {
     cup = new T.Group()
   a.disc(pine, 0.08, 0.69, 0.146, 0.623, 28)
   a.disc(gold, 0.15, 0.731, 0.074, 0.747, 32)
+  a.rim(strip, 0.075, 0.72, 0.026, 32)
   a.lathe(
     cream,
     [

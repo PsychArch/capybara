@@ -247,6 +247,8 @@ function gondola(accent: number) {
   a.ell(accent, 0, 0.724, -0.567, 0.76, 0.397, 0.108, 10)
   a.disc(cream, 2.15, 1.321, 0.095, 1.291, 28)
   a.rim(gold, 2.112, 1.31, 0.053, 28)
+  // A halo under the roof lights the faces inside.
+  a.rim(strip, 2.085, 1.12, 0.024, 28)
   a.lathe(
     accent,
     [

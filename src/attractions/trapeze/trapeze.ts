@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Kit, palette as p } from '../../art/kit.ts'
+import { night } from '../../art/climate.ts'
+import { Kit, led, palette as p } from '../../art/kit.ts'
 import { typeLabel } from '../../art/lettering.ts'
 import type { ParkAudio } from '../../audio/parkAudio.ts'
 import { createGuest } from '../../characters/capybara.ts'
@@ -34,6 +35,8 @@ function sign(k: Kit, at: Triple, name: string, width: number, color: string) {
   const h = width / 5
   k.local(at, [0, pi, 0], () => {
     k.box([0, 0, 0], [width, h, 0.26], p.butter, 0.13)
+    // Light from behind outlines the sign.
+    k.box([0, 0, 0], [width + 0.04, h + 0.04, 0.035], led)
     k.box([0, 0, 0.09], [width - 0.13, h - 0.12, 0.18], color, 0.09)
     k.label([0, 0, 0.186], width * 0.94, h * 0.78, typeLabel(name))
   })
@@ -44,6 +47,8 @@ function cabin() {
   k.cyl([0, 0.04, 0], 1.47, 1.28, 0.32, violet, undefined, 36)
   k.cyl([0, 0.18, 0], 1.46, 1.46, 0.06, p.cream, undefined, 36)
   k.hoop([0, 0.1, 0], 1.43, 0.048, p.butter, flat, 40)
+  k.hoop([0, 0.218, 0], 1.3, 0.024, led, flat, 40)
+  k.hoop([0, 2.745, 0], 1.24, 0.04, led, flat, 40)
   for (let i = 0; i < 12; i++) {
     const a = (pi * i) / 6
     k.local([1.36 * sin(a), 0, 1.36 * cos(a)], [0, a, 0], () => {
@@ -99,7 +104,7 @@ function buildStage(lamps: T.Material[]) {
     )
   for (const { x, z } of [practice, flying]) {
     k.cyl([x, 0.006, z], 1.42, 1.42, 0.012, x === flying.x ? rose : p.teal, undefined, 40)
-    k.hoop([x, 0.016, z], 1.29, 0.025, p.cream, flat, 40)
+    k.hoop([x, 0.016, z], 1.29, 0.025, led, flat, 40)
     for (const side of [-1, 1]) k.box([x + side * 0.26, 0.02, z], [0.72, 0.012, 0.2], p.cream, 0, [0, side * 0.71, 0])
   }
   // The two mats share a striped edge and gold stitching.
@@ -109,7 +114,7 @@ function buildStage(lamps: T.Material[]) {
   ] as const) {
     k.box([x, 0.05, z], [width, 0.1, 4.74], color, 0.05, undefined, 'cloth')
     for (const s of [-1, 1]) {
-      k.box([x, 0.101, z + s * 2.16], [width - 0.32, 0.014, 0.05], p.butter)
+      k.box([x, 0.101, z + s * 2.16], [width - 0.32, 0.014, 0.05], led)
       for (let j = 0; j < width - 0.6; j++)
         k.box([x - width / 2 + 0.51 + j, 0.103, z + s * 2.29], [0.49, 0.015, 0.13], p.cream)
     }
@@ -124,6 +129,8 @@ function buildStage(lamps: T.Material[]) {
       k.cyl([u, 0.45, back], 0.33, 0.46, 0.9, ink)
       for (let j = 1; j < y; j++) k.cyl([u, j, back], 0.213, 0.213, 0.12, j % 2 ? p.butter : p.cream)
       k.ellipse([u, y + 0.14, back], [0.37, 0.38, 0.37], rose)
+      // A line of light up each mast.
+      k.box([u, y / 2 + 0.5, back - 0.23], [0.04, y - 1.4, 0.04], led)
       k.pipe(
         [
           [u, y - 1.8, back],
@@ -136,6 +143,7 @@ function buildStage(lamps: T.Material[]) {
     }
     k.cyl([x, y, back], 0.17, 0.17, span * 2, ink, across)
     k.cyl([x, y, z + 0.58], 0.12, 0.12, 3.1, ink, flat)
+    k.box([x, y - 0.18, back], [span * 2 - 0.5, 0.03, 0.05], led)
     k.pipe(
       [
         [x, y, z - 0.93],
@@ -162,9 +170,11 @@ function buildStage(lamps: T.Material[]) {
   const y = launchHeight,
     z = high.z - 1.52
   k.box([flying.x, y - 0.16, high.z - 0.17], [1.85, 0.32, 2.7], rose, 0.12)
+  k.box([flying.x, y - 0.24, high.z - 0.17], [1.88, 0.03, 2.73], led)
   for (const side of [-1, 1]) {
     k.cyl([flying.x + side * 0.62, y / 2 + 0.36, z], 0.086, 0.086, y + 0.72, ink)
     k.ellipse([flying.x + side * 0.62, y + 0.72, z], [0.13, 0.13, 0.13], p.butter)
+    k.box([flying.x + side * 0.62, y / 2 + 0.2, z - 0.09], [0.035, y - 0.3, 0.03], led)
     k.cyl([flying.x + side * 0.64, y / 2, high.z + 0.85], 0.13, 0.16, y, p.teal)
   }
   for (let j = 1; j <= 16; j++)
@@ -190,8 +200,18 @@ function buildStage(lamps: T.Material[]) {
     [podium.y, 1.31, blue],
   ] as const)
     k.cyl([podium.x, h - 0.105, podium.z], r, r, 0.21, color, undefined, 40)
-  k.hoop([podium.x, podium.y, podium.z], 1.16, 0.028, p.cream, flat, 40)
+  k.hoop([podium.x, podium.y, podium.z], 1.16, 0.028, led, flat, 40)
+  k.hoop([podium.x, 0.115, podium.z], 1.33, 0.03, led, flat, 40)
   return k.group(flying.name)
+}
+
+/** The colored bulbs at rest. They glow softly at night. */
+const resting = () => 0.14 + 0.62 * night.level
+/** The bulbs chase each other during the act, but slowly and softly at night, which is easier on the eyes. */
+function chasing(t: number, share: number) {
+  const day = 1.2 + 1.18 * cos(t * 9 - share * 2 * pi),
+    dark = 0.95 + 0.4 * cos(t * 2.6 - share * 2 * pi)
+  return day + (dark - day) * night.level
 }
 
 export function createTrapeze(scene: T.Scene, audio: ParkAudio) {
@@ -246,7 +266,6 @@ export function createTrapeze(scene: T.Scene, audio: ParkAudio) {
     reset() {
       run.reset()
       audio.trapeze(false)
-      for (const lamp of lamps) lamp.emissiveIntensity = 0.14
       angle = 0
       view = 5
     },
@@ -264,10 +283,9 @@ export function createTrapeze(scene: T.Scene, audio: ParkAudio) {
         ropes.rotation.z = a
         handle.rotation.z = -a
       })
-      if (run.music || before === 'flight')
-        lamps.forEach((lamp, i) => {
-          lamp.emissiveIntensity = run.music ? 1.2 + 1.18 * cos(t * 9 - (i * 2 * pi) / lamps.length) : 0.14
-        })
+      lamps.forEach((lamp, i) => {
+        lamp.emissiveIntensity = run.music ? chasing(t, i / lamps.length) : resting()
+      })
       for (const guest of guests) {
         const pos = guest.root.position
         guest.update(t, dt, run.waving ? 'wave' : 'idle', pos.distanceTo(camera))

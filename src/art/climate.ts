@@ -18,6 +18,7 @@ const lampPower = { value: 0 }
 const lampMap = { value: null as T.Texture | null }
 /** Light that shines up from the ground, onto trees and walls. */
 const washMap = { value: null as T.Texture | null }
+const lampHeights = { value: null as T.Texture | null }
 /** The corner of the lamp map in the park, then its width and depth, in meters. */
 const lampArea = { value: new T.Vector4(0, 0, 1, 1) }
 export const uniforms = { season: seasonal }
@@ -31,14 +32,22 @@ const amounts: Record<Season, [number, number, number]> = {
 season.follow((now) => seasonal.value.set(...amounts[now]))
 night.follow((dark) => (lampPower.value = dark))
 
-/** Light everything outdoors from two pictures, seen from above: the lamps, and the spotlights that shine up. */
+/** The highest that a lamp or a spotlight can reach, in meters. */
+export const tallest = 32
+/**
+ * Light everything outdoors from pictures, seen from above: the lamps, and the spotlights that shine up.
+ * The last one holds heights as shares of `tallest`: where the lamps hang in red, and how far up the
+ * spotlights carry in green.
+ */
 export function useLamps(
   down: T.Texture,
   up: T.Texture,
+  heights: T.Texture,
   { left, back, width, depth }: { left: number; back: number; width: number; depth: number },
 ) {
   lampMap.value = down
   washMap.value = up
+  lampHeights.value = heights
   lampArea.value.set(left, back, width, depth)
 }
 
@@ -89,7 +98,7 @@ export const seasonalLeaf = `
 export const snowColor = 'vec3(.8, .87, .96)'
 
 const lampHead = `
-  uniform sampler2D lampMap, washMap;
+  uniform sampler2D lampMap, washMap, lampHeights;
   uniform float lampPower;
   uniform vec4 lampArea;
 `
@@ -99,17 +108,25 @@ const lampLight = `
     vec3 lampAt = (vec4(-vViewPosition - viewMatrix[3].xyz, 0.)*viewMatrix).xyz;
     vec2 lampSpot = (lampAt.xz - lampArea.xy)/lampArea.zw;
     float skyward = dot(normal, viewMatrix[1].xyz);
-    vec3 pool = texture2D(lampMap, lampSpot).rgb*((.68 + .32*skyward)*exp(-.42*max(0., lampAt.y - 3.4)));
+    vec2 lampRise = texture2D(lampHeights, lampSpot).rg*TALLEST;
+    vec3 pool = texture2D(lampMap, lampSpot).rgb
+      *((.68 + .32*skyward)*exp(-.42*max(0., lampAt.y - lampRise.x)));
     // Spotlights in the ground catch walls and the undersides of leaves, and fade on the way up.
-    vec3 wash = texture2D(washMap, lampSpot).rgb*((.66 - .34*skyward)*smoothstep(.05, .7, lampAt.y)*exp(-.13*max(0., lampAt.y)));
-    reflectedLight.indirectDiffuse += diffuseColor.rgb*(pool*1.75 + wash*2.6)*lampPower;
+    vec3 wash = texture2D(washMap, lampSpot).rgb
+      *((.66 - .34*skyward)*smoothstep(.05, .7, lampAt.y)*exp(-max(0., lampAt.y)/(lampRise.y + .01)));
+    vec3 lamps = pool*2.1 + wash*2.7;
+    // Ease off where lights add up, so that nothing glares and nothing nearby looks dark.
+    lamps /= 1. + .24*max(lamps.r, max(lamps.g, lamps.b));
+    reflectedLight.indirectDiffuse += diffuseColor.rgb*lamps*lampPower;
   }
 `
 /**
- * Let the park's lamps light a material at night. Two pictures stand in for every lamp, so any
+ * Let the park's lamps light a material at night. A few pictures stand in for every lamp, so any
  * number of them costs the same.
  */
 export function lampLit(shader: T.WebGLProgramParametersWithUniforms) {
-  Object.assign(shader.uniforms, { lampMap, washMap, lampPower, lampArea })
-  shader.fragmentShader = lampHead + shader.fragmentShader.replace('#include <lights_fragment_end>', lampLight)
+  Object.assign(shader.uniforms, { lampMap, washMap, lampHeights, lampPower, lampArea })
+  shader.fragmentShader =
+    lampHead +
+    shader.fragmentShader.replace('#include <lights_fragment_end>', lampLight.replaceAll('TALLEST', tallest.toFixed(1)))
 }
