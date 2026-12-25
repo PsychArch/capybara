@@ -103,7 +103,7 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
       return d;
     }
     // Strips of light under the edge of the paving spill onto the water at night.
-    vec3 edgeLight(float d){ return vec3(1.,.62,.27)*(night*1.5*exp(-1.1*max(0.,d))); }
+    vec3 edgeLight(float d){ return vec3(1.,.62,.27)*(night*.8*exp(-1.1*max(0.,d))); }
     // Pale, cloudy ice with cracks, and drifts of snow that the wind has left on it.
     vec3 frozenLake(vec2 p, float away){
       float haze=.5+.5*sin(p.x*.31+sin(p.y*.23)*1.9)*sin(p.y*.27+sin(p.x*.19)*1.6);

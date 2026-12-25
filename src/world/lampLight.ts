@@ -2,7 +2,6 @@ import * as T from 'three'
 import { tallest, useLamps } from '../art/climate.ts'
 import type { Batch } from '../art/materials.ts'
 import type { Point } from '../core/geometry.ts'
-import { railings } from './fences.ts'
 import { shores } from './lake.ts'
 import { area, fade, lampHeight, type Pool, pools, spotlightCarry, type Strip, strips, washes } from './lighting.ts'
 
@@ -88,24 +87,17 @@ export function layLampLight() {
   useLamps(paintLight(pools, strips), paintLight(washes, []), paintHeights(), area)
 }
 
-/** Lay the strips, the lights on the railings, and a strip under the edge of everything that stands in the lake. */
+/** Lay the strips, and one under the edge of everything that stands in the lake. */
 export function layStrips(leds: Batch) {
   const wide = 0.06
   const lay = (x: number, z: number, x2: number, z2: number, y: number, tall: number) => {
     const long = Math.hypot(x2 - x, z2 - z)
     leds.add('cube', 0xffffff, (x + x2) / 2, y, (z + z2) / 2, wide, tall, long + 0.01, 0, Math.atan2(x2 - x, z2 - z))
   }
-  for (const { path, closed, y } of strips) {
-    if (y === undefined) continue
+  for (const { path, closed, y } of strips)
     path.forEach((from, i) => {
       const to = path[i + 1] ?? (closed ? path[0] : undefined)
       if (to) lay(from.x, from.z, to.x, to.z, y, 0.02)
-    })
-  }
-  // A collar of light on every other post.
-  for (const posts of railings)
-    posts.forEach(({ x, z }, i) => {
-      if (i % 2 === 0) leds.add('twig', 0xffffff, x, 0.72, z, 0.1, 0.045)
     })
   for (const [left, right, back, front] of shores) {
     for (const z of [back, front]) lay(left, z, right, z, -0.17, 0.05)

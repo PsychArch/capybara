@@ -1,15 +1,29 @@
 import { trackPoint } from '../attractions/coaster/track.ts'
-import { bumpers, carousel, coaster, cups, flying, pierHalfWidth, practice, slide, wheel } from '../attractions/places.ts'
+import {
+  bumpers,
+  carousel,
+  circuits,
+  coaster,
+  cups,
+  entrance,
+  flying,
+  pierHalfWidth,
+  practice,
+  slide,
+  wheel,
+} from '../attractions/places.ts'
 import { high, low, podium } from '../attractions/trapeze/run.ts'
 import { offset, type Point } from '../core/geometry.ts'
 import { cos, sin, tau } from '../core/math.ts'
-import { groveRadius, groves, island, palms, river, riverPoint, supports } from '../lagoon/geography.ts'
-import { room, shower } from '../lagoon/swimDay.ts'
-import { railings } from './fences.ts'
+import { groves, island, river, riverPoint } from '../lagoon/geography.ts'
+import { room } from '../lagoon/swimDay.ts'
 import { archZ, cinema, cinemaDoor, counter, fountain, popcornCounter, shop } from './places.ts'
-import { beds, benches, lamps, trees } from './scenery.ts'
+import { lamps, trees } from './scenery.ts'
 
 // Where the park is lit at night. Nothing is drawn here. lampLight.ts turns it into light and fittings.
+//
+// Light is for the places that matter: the rides, the entrances, the counters and the way between them.
+// Gardens, water, forest and open paving stay in the moonlight, which is what makes the rest glow.
 
 /** The part of the park that has lamps, in meters. */
 export const area = { left: -50, back: -46, width: 130, depth: 104 }
@@ -46,106 +60,68 @@ const track = Array.from({ length: 44 }, (_, i) => trackPoint(i / 44))
 
 /** Light that falls from lamps and signs. */
 export const pools: Pool[] = [
-  ...lamps.map(([x, z]): Pool => [{ x, z }, 8.5, white, 0.72]),
-  ...[-7, 0, 7].map((x): Pool => [{ x, z: archZ }, 8, white, 0.55, 8.5]),
-  // Lights hidden in the trees shine down through the leaves.
-  ...trees.map(([x, z, size]): Pool => [{ x, z }, 7.5 * size, white, 0.42]),
-  ...[40, 34].map((z): Pool => [{ x: 0, z }, 8, white, 0.45]),
-  ...benches.map(([x, z]): Pool => [{ x, z }, 1.7, white, 0.35]),
-  [counter, 9, white, 0.75],
-  [shop, 6, white, 0.35, 7],
-  [cinemaDoor, 9, rose, 0.55],
-  [cinema, 9, white, 0.35, 9],
-  [popcornCounter, 6, white, 0.6],
-  [fountain, 7, aqua, 0.5, 4.5],
-  // The rides are lit all the way up, so that riders never leave the light.
-  [carousel, 13, amber, 0.85, 8],
-  [cups, 11, white, 0.65, 4.5],
-  [coaster, 9, white, 0.6, 6.5],
-  ...track.map((at): Pool => [at, 5, white, 0.34, at.y + 2.6]),
-  ...[-12, -6, 0, 6, 12].map((x): Pool => [{ x: wheel.x + x, z: wheel.z }, 8, white, 0.42, 31]),
-  [{ x: wheel.x, z: -19 }, 6, white, 0.5],
+  // Each lamp makes a small island of light along the paths.
+  ...lamps.map(([x, z]): Pool => [{ x, z }, 6, white, 0.6]),
+  // A faint glow down the middle of the promenade, so that nobody there is only a silhouette.
+  ...[12, 21, 30, 38].map((z): Pool => [{ x: 0, z }, 7, white, 0.2]),
+  ...[-7, 0, 7].map((x): Pool => [{ x, z: archZ }, 7, white, 0.5, 8.5]),
+  [counter, 7, white, 0.75],
+  [cinemaDoor, 7, rose, 0.6],
+  [popcornCounter, 4.5, white, 0.6],
+  [fountain, 6, aqua, 0.5, 4.5],
+  // The rides are lit from their entrances all the way up, so that riders never leave the light.
+  ...circuits.map((ride): Pool => [entrance(ride), 4, white, 0.45]),
+  [carousel, 12, amber, 0.85, 8],
+  [cups, 9.5, white, 0.6, 4.5],
+  [coaster, 7, white, 0.6, 6.5],
+  ...track.map((at): Pool => [at, 4, white, 0.24, at.y + 2.6]),
+  ...[-12, -6, 0, 6, 12].map((x): Pool => [{ x: wheel.x + x, z: wheel.z }, 7, white, 0.26, 31]),
+  [{ x: wheel.x, z: -19 }, 5, white, 0.5],
   ...[-6, 0, 6].flatMap((x) =>
-    [-4, 4].map((z): Pool => [{ x: bumpers.x + x, z: bumpers.z + z }, 7.5, lilac, 0.45, 5]),
+    [-4, 4].map((z): Pool => [{ x: bumpers.x + x, z: bumpers.z + z }, 6.5, lilac, 0.36, 5]),
   ),
-  [offset(bumpers, 0, bumpers.reach), 7, white, 0.5],
-  [slide, 7, aqua, 0.5, 17],
-  // Flying Capybara: the takeoff, the arc over the mat, the landing and the walk along the front.
-  [practice, 7, white, 0.55],
-  [low, 6.5, white, 0.55, low.y],
-  [flying, 7, white, 0.5],
-  ...[-9.5, -4.8, 0, 4.8].map((x): Pool => [{ x: high.x + x, z: high.z - 0.5 }, 7, white, 0.45, high.y + 1.5]),
-  [podium, 7.5, white, 0.65, high.y],
-  ...[47, 54, 61].map((x): Pool => [{ x, z: flying.z }, 7, white, 0.42]),
-  // Plain stretches of paving between the lamps.
-  ...[
-    [-14, 24],
-    [0, 21],
-    [0, 13],
-    [1.5, 4],
-    [1.5, -3.5],
-    [2, -10],
-    [22, 24.5],
-    [30, 24.8],
-    [38, 24.8],
-    [-21, -7.5],
-    [-27, -11],
-  ].map(([x, z]): Pool => [{ x, z }, 7, white, 0.4]),
-  [{ x: 29, z: 0 }, 7, white, 0.5],
-  // The restaurant and the bridge.
-  [{ x: 36, z: -11 }, 7, white, 0.7, 4.6],
-  [{ x: 36, z: -6 }, 6, white, 0.5],
-  [{ x: 36, z: 0 }, 6, white, 0.55, 5],
+  [offset(bumpers, 0, bumpers.reach), 5, white, 0.5],
+  [slide, 6, aqua, 0.5, 17],
+  // Flying Capybara: the takeoff, the arc over the mat and the landing.
+  [practice, 5, white, 0.5],
+  [low, 5, white, 0.5, low.y],
+  [flying, 5, white, 0.55],
+  ...[-9.5, -4.8, 0, 4.8].map((x): Pool => [{ x: high.x + x, z: high.z - 0.5 }, 5.5, white, 0.5, high.y + 1.5]),
+  [podium, 6, white, 0.65, high.y],
+  // The restaurant, the bridge and the changing room.
+  [{ x: 36, z: -11 }, 6, white, 0.7, 4.6],
+  [{ x: 36, z: 0 }, 5.5, white, 0.5, 5],
+  [{ x: room.front, z: room.z }, 5.5, white, 0.55],
   // Lights under the water.
-  [river, 17, pool, 0.4],
-  ...Array.from({ length: 14 }, (_, i): Pool => [riverPoint((i * tau) / 14, 1.02), 3.4, pool, 0.5]),
-  ...groves.map((z): Pool => [{ x: river.x, z }, 6, white, 0.45]),
-  ...palms.map(([x, z]): Pool => [{ x, z }, 6, white, 0.32]),
-  // The banks of the lagoon.
-  ...[
-    [43, -6],
-    [54, -17.5],
-    [66, -17],
-    [67, -8.5],
-    [68.5, 1],
-    [64, 10.5],
-    [67, 16],
-    [54, 18],
-    [43, 18],
-  ].map(([x, z]): Pool => [{ x, z }, 7, white, 0.28]),
-  [{ x: room.front, z: room.z }, 7, white, 0.6],
-  [shower, 4, white, 0.4],
+  [river, 15, pool, 0.2],
+  ...Array.from({ length: 14 }, (_, i): Pool => [riverPoint((i * tau) / 14, 1.02), 3.2, pool, 0.36]),
 ]
 
 const cinemaWall = (x: number, z: number): Pool => [offset(cinema, x, z), 1.9, white, 0.9]
 const shopWall = (x: number, z: number): Pool => [offset(shop, x, z), 1.8, white, 0.6]
 
+/** The trees that line the way through the park. The other trees stay dark. */
+export const featured = trees.filter(([x, z]) => Math.abs(x) < 12 && z < 25)
+
 /** Spotlights in the ground that shine up trees, walls and pillars. */
 export const washes: Pool[] = [
-  ...trees.map(([x, z, size]): Pool => [{ x, z }, 4.3 * size, leafy, 0.62]),
-  ...palms.map(([x, z]): Pool => [{ x, z }, 3.6, leafy, 0.7]),
-  ...groves.map((z): Pool => [{ x: river.x, z }, 4.6, leafy, 0.7]),
-  // The hedges and cypresses along the west and south of the garden.
-  ...Array.from({ length: 6 }, (_, i): Pool => [{ x: -29.5 + i * 3.9, z: 34 }, 2.9, leafy, 0.55]),
-  ...Array.from({ length: 5 }, (_, i): Pool => [{ x: -31, z: 31.5 - i * 3.9 }, 2.9, leafy, 0.55]),
+  ...featured.map(([x, z, size]): Pool => [{ x, z }, 3.6 * size, leafy, 0.5]),
+  ...groves.map((z): Pool => [{ x: river.x, z }, 4, leafy, 0.45]),
   // The gate's pillars, the wheel's feet and the masts of the trapeze.
-  ...[-7, 7].map((x): Pool => [{ x, z: archZ }, 3, white, 0.8, 9]),
-  ...[-5.5, 5.5].flatMap((x) => [-3, 3].map((z): Pool => [{ x: wheel.x + x, z: wheel.z + z }, 4.6, white, 0.7, 15])),
-  ...[-10.5, 10.5].map((x): Pool => [{ x: high.x + x, z: high.z + 2 }, 2.6, white, 0.7, 11]),
-  ...[-3.24, 3.24].map((x): Pool => [{ x: low.x + x, z: low.z + 2 }, 2, white, 0.6]),
-  ...[-5.2, -2.6, 0, 2.6, 5.2].map((x) => cinemaWall(x, -4.5)),
-  ...[-2.9, 0, 2.9].flatMap((z) => [cinemaWall(-6.8, z), cinemaWall(6.8, z)]),
-  ...[-3.6, -1.2, 1.2, 3.6].map((x) => shopWall(x, -2.9)),
-  ...[-1.2, 1.2].flatMap((z) => [shopWall(-5.2, z), shopWall(5.2, z)]),
-  [fountain, 3.4, white, 0.8],
-  [carousel, 8, amber, 0.4],
-  ...[33, 36, 39].map((x): Pool => [{ x, z: -13.4 }, 2, white, 0.6]),
-  [slide, 4.5, aqua, 0.6, 15],
-  ...supports.map(({ x, z }): Pool => [{ x, z }, 3, white, 0.6, 11]),
+  ...[-7, 7].map((x): Pool => [{ x, z: archZ }, 3, white, 0.75, 9]),
+  ...[-5.5, 5.5].flatMap((x) => [-3, 3].map((z): Pool => [{ x: wheel.x + x, z: wheel.z + z }, 4.2, white, 0.55, 13])),
+  ...[-10.5, 10.5].map((x): Pool => [{ x: high.x + x, z: high.z + 2 }, 2.4, white, 0.55, 11]),
+  // The posters behind the cinema and on its sides.
+  ...[-4.27, 4.27].map((x) => cinemaWall(x, -4.5)),
+  ...[cinemaWall(-6.8, 0), cinemaWall(6.8, 0)],
+  ...[-1.2, 1.2].map((x) => shopWall(x, -2.9)),
+  [fountain, 3.4, white, 0.7],
+  [carousel, 8, amber, 0.35],
+  [slide, 4.5, aqua, 0.5, 15],
 ]
 
-/** A line of light on the ground, which may close into a ring. With a height, it is a strip of LEDs. */
-export type Strip = { path: Point[]; closed?: boolean; y?: number; color: string; reach: number; strength: number }
+/** A strip of LEDs on the ground, which may close into a ring. */
+export type Strip = { path: Point[]; closed?: boolean; y: number; color: string; reach: number; strength: number }
 
 const line = (x: number, z: number, x2: number, z2: number, reach = 1.1): Strip => ({
   path: [
@@ -175,20 +151,13 @@ export const strips: Strip[] = [
     const x = wheel.x + side * (pierHalfWidth - 0.3)
     return line(x, -15.2, x, -21.2)
   }),
-  // Rings outside the tiles around the rides and squares.
+  // Rings outside the tiles around the rides and the central square.
   ring({ x: 0, z: 3 }, 4.42),
-  ring({ x: 2, z: -12 }, 2.42),
-  ring({ x: 0, z: 29 }, 2.87),
   ring(fountain, 4.72),
   ring(carousel, 9.37),
   ring(cups, 8.32),
   // Under the rim of the fountain.
   ring(fountain, 3.585, 0.405, aqua, 0.8),
-  // Every flower bed seems to float.
-  ...beds.map(([x, z, r]) => ring({ x, z }, r + 0.12, 0.025)),
-  // The lagoon's edge and its two islands.
+  // The lagoon's edge.
   { ...ring(river, 1), path: Array.from({ length: 110 }, (_, i) => riverPoint((i * tau) / 110, 1.225)), color: pool },
-  ...groves.map((z) => ring({ x: river.x, z }, groveRadius + 0.06, 0.05)),
-  // The lights on the railings' posts run together along the water.
-  ...railings.map((path): Strip => ({ path, color: white, reach: 3.2, strength: 0.34 })),
 ]

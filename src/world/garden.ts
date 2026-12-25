@@ -6,6 +6,7 @@ import { Batch } from '../art/materials.ts'
 import { surfaced } from '../art/surface.ts'
 import { cos, sin, tau } from '../core/math.ts'
 import { random } from '../core/random.ts'
+import { featured } from './lighting.ts'
 import { beds, trees } from './scenery.ts'
 
 const flowers = [0xff714d, 0xff4c61, 0xffc31d, 0xfff8cc, 0xfca4b2, 0xb989fc]
@@ -87,10 +88,12 @@ function winterTwigs(twigs: Batch, tip: T.Vector3, a: number, s: number, rnd: ()
 
 function plantTrees({ fruit, trunks, crowns, twigs, sprigs }: Beds, shade: Shade, rng: () => number, leds: Batch) {
   const rnd = random(604)
-  for (const [x, z, s] of trees) {
+  for (const tree of trees) {
+    const [x, z, s] = tree
     trunks.add('pole', 0xa0633a, x, 1.8 * s, z, s * 0.398, 3.6 * s, 0.37 * s)
-    // Tiny lights wind up the trunk, and on along the branches.
-    for (let i = 0; i < 44; i++) {
+    // On the trees along the way, tiny lights wind up the trunk and on along the branches.
+    const lit = featured.includes(tree)
+    for (let i = 0; lit && i < 44; i++) {
       const a = i * 0.46,
         f = 0.2 + (i / 43) * 0.5,
         r = s * 0.41 * (1 - 0.26 * f) + 0.02
@@ -110,7 +113,7 @@ function plantTrees({ fruit, trunks, crowns, twigs, sprigs }: Beds, shade: Shade
         pz = z + s * cos(a) * l,
         py = s * (4.4 + rng() * 0.67 + i * 0.26)
       trunks.rod(0xa8673a, 0.195 * s, [x, 2.34 * s, z], [px, py, pz], 'pole')
-      for (let j = 0; j < 7; j++) {
+      for (let j = 0; lit && j < 7; j++) {
         const f = 0.25 + j * 0.12,
           turn = j * 2.4,
           r = 0.19 * s * (1 - 0.26 * f) + 0.03
