@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { night } from '../../art/climate.ts'
+import { frozen, night } from '../../art/climate.ts'
 import { brass, bulb, fixture, palette as p } from '../../art/kit.ts'
 import { dot } from '../../art/mapBrush.ts'
 import { createGuest } from '../../characters/capybara.ts'
@@ -16,68 +16,71 @@ import { entrance, lanterns } from '../places.ts'
 
 const silk = new T.MeshStandardMaterial({ color: '#ff800c', emissive: '#ff6300', roughness: 0.68 })
 night.follow((dark) => (silk.emissiveIntensity = 0.13 + 0.58 * dark))
-const lantern = fixture('Mandarin lantern', (k) => {
-  // Open windows between two ribbed halves of a paper mandarin.
-  for (let i = 0; i < 12; i++) {
-    const a = (i * tau) / 12
-    k.local([0, 0, 0], [0, a, 0], () => {
-      k.ellipse([0, 0.39, 0.77], [0.45, 0.57, 0.79], silk, [-0.25, 0, 0])
-      k.ellipse([0, 3.38, 0.77], [0.46, 0.7, 0.84], silk, [0.31, 0, 0])
-      k.ellipse([0, 2.98, 1.46], [0.063, 0.082, 0.063], bulb)
-      if (i % 3 === 1)
-        k.pipe(
-          [
-            [0, 0.66, 1.42],
-            [0, 1.6, 1.69],
-            [0, 3.15, 1.43],
-          ],
-          0.045,
-          brass,
-        )
-    })
-  }
-  for (const y of [0.76, 3.06]) {
-    k.hoop([0, y, 0], 1.49, 0.085, p.cherry, [pi / 2, 0, 0])
-    k.hoop([0, y + 0.08, 0], 1.49, 0.036, brass, [pi / 2, 0, 0])
-  }
-  k.cyl([0, 0.6, 0], 1.29, 1.16, 0.43, p.toast)
-  k.cyl([0, 0.87, 0], 1.23, 1.25, 0.18, p.cherry)
-  k.cyl([0, 4.09, 0], 0.1, 0.18, 0.5, p.brown)
-  k.ellipse([0.48, 4.3, 0], [0.72, 0.13, 0.32], p.leaf, [0, 0, 0.22])
-  k.ellipse([-0.32, 4.25, 0], [0.46, 0.11, 0.23], p.green, [0, 0, -0.32])
-  k.ellipse([0, 0.08, 0], [0.54, 0.25, 0.54], bulb)
-  for (const s of [-1, 1]) {
-    k.cyl([s * 1.31, 0.17, 0], 0.034, 0.034, 0.71, p.cherry)
-    k.ellipse([s * 1.31, -0.15, 0], [0.1, 0.1, 0.1], brass)
-    k.cyl([s * 1.31, -0.37, 0], 0.065, 0.15, 0.34, p.coral)
-  }
-})
+const lanternModel = (segments: number) =>
+  fixture('Mandarin lantern', (k) => {
+    // Open windows between two ribbed halves of a paper mandarin.
+    for (let i = 0; i < 12; i++) {
+      const a = (i * tau) / 12
+      k.local([0, 0, 0], [0, a, 0], () => {
+        k.ellipse([0, 0.39, 0.77], [0.45, 0.57, 0.79], silk, [-0.25, 0, 0], segments)
+        k.ellipse([0, 3.38, 0.77], [0.46, 0.7, 0.84], silk, [0.31, 0, 0], segments)
+        k.ellipse([0, 2.98, 1.46], [0.063, 0.082, 0.063], bulb, undefined, 6)
+        if (i % 3 === 1)
+          k.pipe(
+            [
+              [0, 0.66, 1.42],
+              [0, 1.6, 1.69],
+              [0, 3.15, 1.43],
+            ],
+            0.045,
+            brass,
+          )
+      })
+    }
+    for (const y of [0.76, 3.06]) {
+      k.hoop([0, y, 0], 1.49, 0.085, p.cherry, [pi / 2, 0, 0])
+      k.hoop([0, y + 0.08, 0], 1.49, 0.036, brass, [pi / 2, 0, 0])
+    }
+    k.cyl([0, 0.6, 0], 1.29, 1.16, 0.43, p.toast)
+    k.cyl([0, 0.87, 0], 1.23, 1.25, 0.18, p.cherry)
+    k.cyl([0, 4.09, 0], 0.1, 0.18, 0.5, p.brown)
+    k.ellipse([0.48, 4.3, 0], [0.72, 0.13, 0.32], p.leaf, [0, 0, 0.22])
+    k.ellipse([-0.32, 4.25, 0], [0.46, 0.11, 0.23], p.green, [0, 0, -0.32])
+    k.ellipse([0, 0.08, 0], [0.54, 0.25, 0.54], bulb)
+    for (const s of [-1, 1]) {
+      k.cyl([s * 1.31, 0.17, 0], 0.034, 0.034, 0.71, p.cherry)
+      k.ellipse([s * 1.31, -0.15, 0], [0.1, 0.1, 0.1], brass)
+      k.cyl([s * 1.31, -0.37, 0], 0.065, 0.15, 0.34, p.coral)
+    }
+  })
 
+const lantern = lanternModel(12),
+  passingLantern = lanternModel(6)
 const { x, z } = lanterns
-const path = new T.CatmullRomCurve3(
-  [
-    [x, 16, z],
-    [23, 19, -6],
-    [22, 21, 18],
-    [9, 22, 34],
-    [-10, 21, 40],
-    [-30, 22, 30],
-    [-33, 23, 6],
-    [-21, 21, -7],
-    [-3, 20, -9],
-    [11, 18, -10],
-    [x, 16, z],
-  ].map(([x, y, z]) => new T.Vector3(x, y, z)),
-)
 export const board = 2,
   land = 48,
-  finish = 50
+  finish = 50,
+  fleetSize = 12
+const bay = { x: 28.9, z: -27.3 }
+const heading = (t: number) => 2.34 * smooth((t - 3) / 9) + tau * smooth((t - 12) / 26) - 2.34 * smooth((t - 38) / 9)
+
+// The passenger climbs at the pier, crosses above the procession, then
+// drifts down inside its ring. Dispatch never needs to wait for a gap.
 export function flight(t: number, out = new T.Vector3()) {
-  const u = smooth((t - 5) / 40)
-  path.getPointAt(u, out)
   const lift = smooth((t - board) / 6) * smooth((land - t) / 6)
-  out.y = 0.17 + lift * (out.y + 0.34 * sin(t * 1.1))
-  return out
+  const join = smooth((t - 6) / 7) * smooth((44 - t) / 7)
+  const a = 2.34 + tau * smooth((t - 12) / 26)
+  const crest = smooth((t - 16) / 8) * smooth((36 - t) / 8)
+  return out.set(
+    x + join * (bay.x - 4.7 * sin(a) - x),
+    0.17 + lift * (17.4 + 0.32 * sin(t * 1.1) - 5.7 * crest),
+    z + join * (bay.z - 4.3 * cos(a) - z),
+  )
+}
+
+export function companion(t: number, i: number, out = new T.Vector3()) {
+  const a = (i * tau) / fleetSize - t * 0.14
+  return out.set(bay.x + 8.8 * sin(a), 9 + 1.9 * sin(3 * a + t * 0.7), bay.z + 8.5 * cos(a))
 }
 
 // Small pools of broken golden light on the lake beneath passing lanterns.
@@ -88,29 +91,57 @@ const shimmer = fixture('Lantern glints', (k) => {
     k.ellipse([sin(a) * 0.26, 0, i * 0.21 - 1.6], [0.22 + 0.41 * sin((pi * i) / 16), 0.013, 0.047], bulb, undefined, 6)
   }
 })
+// Batch the moving fleet by finish. Keep the four animated guests, using
+// the same seasonal outfits and waving poses as on the shore.
 function passing(scene: T.Scene) {
-  return [
-    [-18, -32, 11],
-    [22, -30, 10],
-    [-16, 49, 13],
-    [13, -37, 16],
-  ].map(([x, z, y], i) => {
-    const basket = lantern(),
-      guest = createGuest(189 + i),
-      glints = shimmer()
-    guest.root.position.y = 0.96
-    basket.add(guest.root)
-    scene.add(basket, glints)
-    return (t: number, dt: number, camera: T.Vector3) => {
-      const a = t * 0.16 + i * 2
-      basket.position.set(x + 3 * cos(a), y + 1.2 * sin(a * 1.4), z + 3 * sin(a))
-      basket.rotation.y = i % 2 ? a : 0.42 * sin(a)
-      glints.visible = night.level > 0.25
-      glints.position.set(basket.position.x, -0.595, basket.position.z)
-      glints.scale.setScalar(night.level * (0.84 + 0.12 * sin(t * 4 + i)))
-      guest.update(t, dt, sin(a) > 0.8 ? 'sitWave' : 'sit', camera.distanceTo(basket.position))
-    }
+  function instances(template: T.Group) {
+    return template.children.map((child) => {
+      const part = child as T.Mesh
+      const mesh = new T.InstancedMesh(part.geometry, part.material, fleetSize)
+      mesh.name = template.name
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      mesh.boundingSphere = new T.Sphere(new T.Vector3(bay.x, 6.5, bay.z), 15)
+      scene.add(mesh)
+      return mesh
+    })
+  }
+  const baskets = instances(passingLantern()),
+    glints = instances(shimmer())
+  const guests = Array.from({ length: 4 }, (_, i) => {
+    const guest = createGuest(189 + i)
+    scene.add(guest.root)
+    return guest
   })
+  const pose = new T.Object3D()
+  return (t: number, dt: number, camera: T.Vector3) => {
+    const shine = night.level > 0.25
+    for (let i = 0; i < fleetSize; i++) {
+      companion(t, i, pose.position)
+      const a = (i * tau) / fleetSize - t * 0.14
+      pose.rotation.y = a + pi + 0.4 * sin(t * 0.5 + i)
+      pose.scale.setScalar(1)
+      pose.updateMatrix()
+      for (const mesh of baskets) mesh.setMatrixAt(i, pose.matrix)
+      if (i % 3 === 0) {
+        const guest = guests[i / 3]
+        guest.root.position.copy(pose.position).y += 0.96
+        guest.root.rotation.y = pose.rotation.y
+        guest.update(t, dt, sin(a) > 0.8 ? 'sitWave' : 'sit', camera.distanceTo(pose.position))
+      }
+      if (shine) {
+        pose.position.y = -0.595
+        pose.rotation.y = 0
+        pose.scale.setScalar(night.level * (frozen() ? 0.48 : 0.84 + 0.12 * sin(t * 4 + i)))
+        pose.updateMatrix()
+        for (const mesh of glints) mesh.setMatrixAt(i, pose.matrix)
+      }
+    }
+    for (const mesh of baskets) mesh.instanceMatrix.needsUpdate = true
+    for (const mesh of glints) {
+      mesh.visible = shine
+      if (shine) mesh.instanceMatrix.needsUpdate = true
+    }
+  }
 }
 function create({ scene, audio }: AttractionContext): Attraction {
   const entry = entrance(lanterns)
@@ -133,7 +164,7 @@ function create({ scene, audio }: AttractionContext): Attraction {
   const prompts = standardPrompts({ place: lanterns, entry, phase })
   function place() {
     flight(time, basket.position)
-    basket.rotation.y = -tau * smooth((time - 5) / 40)
+    basket.rotation.y = heading(time)
   }
   function reset() {
     time = -1
@@ -170,7 +201,7 @@ function create({ scene, audio }: AttractionContext): Attraction {
         : prompts.hint(first)
     },
     update({ t, dt, camera }) {
-      for (const fly of others) fly(t, dt, camera)
+      others(t, dt, camera)
       if (time < 0) return
       if (time < board && time + dt >= board) audio.effect('bell')
       time += dt
@@ -187,7 +218,6 @@ function create({ scene, audio }: AttractionContext): Attraction {
     },
     view({ camera, look, seat, first, yaw, pitch, zoom }) {
       const high = smooth((seat.y - 1.13) / 12)
-      const turn = tau * smooth((time - 5) / 40)
       if (first) {
         const a = basket.rotation.y + yaw
         camera.position.copy(seat).y += 1.12
@@ -195,17 +225,12 @@ function create({ scene, audio }: AttractionContext): Attraction {
         camera.position.z += 0.52 * cos(a)
         look.set(sin(a), -Math.tan(clamp(0.43 * high + pitch, -0.3, 1)), cos(a)).add(camera.position)
       } else {
-        // Arc past the dock sign, then look inwards over the cabin and coasters.
-        const arc = smooth(time - 1.65)
-        const a =
-          yaw -
-          turn +
-          arc * 1.26 +
-          (pi - 1.26) * smooth((time - 9) / 6) +
-          pi * smooth((time - 36) / 7) +
-          1.26 * smooth((time - 43) / 3) * smooth((48.4 - time) / 1.1)
-        const d = 5.9 * zoom * clamp(1 / camera.aspect, 1, 1.6)
-        camera.position.set(seat.x + d * sin(a), seat.y + 1.24 + d * (0.28 * high + pitch), seat.z + d * cos(a))
+        // Pass beside the sign and look across the moving ring to the opposite shore.
+        const arc = smooth((time - 1.6) / 1.4) * smooth((48.4 - time) / 1.4)
+        const inward = smooth((time - 4) / 6) * smooth((46 - time) / 6)
+        const a = yaw + arc * 1.33 + (2.34 - pi - 1.33) * inward + tau * smooth((time - 12) / 26)
+        const d = (5.9 + 2 * high) * zoom * clamp(1 / camera.aspect, 1, 1.6)
+        camera.position.set(seat.x + d * sin(a), seat.y + 1.24 + d * (0.51 * high + pitch), seat.z + d * cos(a))
         look.copy(seat).y += 0.72
       }
       camera.lookAt(look)

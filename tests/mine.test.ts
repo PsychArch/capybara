@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { board, delivery, ding, finish, height, leave, radius, reverse, story } from '../src/attractions/mine/story.ts'
+import {
+  board,
+  delivery,
+  ding,
+  finish,
+  frame,
+  leave,
+  rail,
+  reveal,
+  radius,
+  reverse,
+  story,
+} from '../src/attractions/mine/story.ts'
 import { coaster, entrance, mine } from '../src/attractions/places.ts'
 import { distance } from '../src/core/geometry.ts'
 import { constrain } from '../src/world/boundaries.ts'
@@ -21,10 +33,10 @@ test('Orange Mine has its own unobstructed approach from the fountain path', () 
 })
 
 test('the orange closes in while the car is climbing, then waits for the bell before reverse', () => {
-  const start = story(5),
+  const start = story(reveal),
     near = story(ding)
   assert.equal(story(board).boarding, 1)
-  assert.ok(height(near.car) > height(start.car) + 1)
+  assert.ok(near.at.y > start.at.y + 1)
   assert.ok(near.fruit.z < start.fruit.z - 6)
   assert.ok(near.roll < start.roll - 4)
   assert.deepEqual(story(reverse), near)
@@ -32,7 +44,7 @@ test('the orange closes in while the car is climbing, then waits for the bell be
   for (let frame = 0; frame <= finish * 60; frame++) {
     const t = frame / 60
     const { car, fruit } = story(t)
-    assert.ok(Math.hypot(car - fruit.z, fruit.x) > radius + 1.6)
+    assert.ok(rail(car).distanceTo(fruit) > radius + 1.6)
     if (t < ding) assert.ok(car <= story(t + 1 / 60).car)
     if (t >= reverse) assert.ok(car >= story(t + 1 / 60).car)
   }
@@ -74,7 +86,7 @@ test('both camera modes keep the approach clear on wide and tall screens, with o
     for (let frame = 1; frame <= finish * 20 + 1; frame++) {
       const t = frame / 20
       step(t, 0.05)
-      if (t < 5 || t > reverse || frame % 5) continue
+      if (t < reveal + 1.5 || t > reverse || frame % 5) continue
       scene.updateMatrixWorld()
       ride.mount.getWorldPosition(seat)
       const center = fruit.getWorldPosition(new T.Vector3())
@@ -95,5 +107,32 @@ test('both camera modes keep the approach clear on wide and tall screens, with o
     ride.reset()
     assert.equal(ride.inspect?.().window, 1)
     assert.deepEqual(sounds, Array(trip).fill('bell'))
+  }
+})
+
+test('the car winds along the same rails in reverse, dipping and climbing between bends', () => {
+  assert.ok(story(ding).car > 68)
+  assert.ok(finish > 40 && finish < 55)
+  for (const [start, end] of [
+    [board, ding],
+    [reverse, 40],
+  ]) {
+    let left = 0,
+      right = 0,
+      climb = 0,
+      drop = 0,
+      last = story(start)
+    for (let i = 1; i <= 800; i++) {
+      const now = story(start + ((end - start) * i) / 800)
+      const turn = frame(now.car).yaw - frame(last.car).yaw
+      left += Math.max(0, turn)
+      right += Math.max(0, -turn)
+      climb += Math.max(0, now.at.y - last.at.y)
+      drop += Math.max(0, last.at.y - now.at.y)
+      assert.ok(now.at.distanceTo(last.at) < 0.25)
+      assert.deepEqual(now.at, rail(now.car))
+      last = now
+    }
+    assert.ok(left > 4 && right > 4 && climb > 3 && drop > 3)
   }
 })

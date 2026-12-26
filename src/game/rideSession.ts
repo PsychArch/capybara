@@ -76,6 +76,7 @@ export function createRideSession(
     const landing = completed ? active.landing : undefined
     const { x, y = 0, z } = landing ?? { ...entry, y: 0 }
     player.position.set(x, y, z)
+    if (active.souvenir) hud.showTicket('Stub ✓ · ' + active.souvenir, true)
     active.reset()
     active = undefined
     first = false
@@ -122,7 +123,7 @@ export function createRideSession(
       return active?.hint(first) ?? ''
     },
     toggleView() {
-      if (active?.phase !== 'riding') return
+      if (active?.phase !== 'riding' || active.scriptedView) return
       first = !first
       orbit.set(0, 0)
     },
