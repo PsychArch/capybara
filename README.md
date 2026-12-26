@@ -49,6 +49,10 @@ Find **Capy Bumpers** beside the practice swing, south of the popcorn stand. Pre
 
 Find **Citrus Rush** west of the carousel. Board the front car for a 125-meter ride above the lake. Press **C** for the view down the track.
 
+Look for the orange lantern on the southwest shore, south of the Lake Gardens fountain. Board **Orange Mine** at the wooden cabin with **E** or the ride button. Watch the hill ahead, then follow the giant orange to the Juice Workshop. Use **C** for the rider’s view.
+
+![Orange Mine from the cabin to the juice workshop](screenshots/orange-mine.jpg)
+
 At the **Popcorn** stand beside the red curtains, press **E** and choose Chocolate, Strawberry or Plain. Press **POP!** to start the machine. When the light turns green, press **E** to pick up your bucket. It will be waiting if you walk away. Take it to your cinema seat or click to eat it in the park.
 
 Enter the **5D Cinema** east of the creamery with **E** at the red curtains. Pick a poster, then click its lit room sign. Bring your popcorn along for the show.

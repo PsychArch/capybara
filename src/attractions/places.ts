@@ -89,6 +89,7 @@ export const circuits = [wheel, carousel, cups]
 export type CircuitPlace = (typeof circuits)[number]
 
 export const coaster = { kind: 'coaster', name: 'Citrus Rush', x: -30, z: 4, yaw: Math.PI / 2, reach: 4 } as const
+export const mine = { kind: 'mine', name: 'Orange Mine', x: -20, z: 33, yaw: Math.PI, reach: 4.5 } as const
 export const slide = { kind: 'slide', name: 'Glow Grove', x: 69, z: 8, yaw: Math.PI, reach: 3 } as const
 export const bumpers = {
   kind: 'bumpers',
@@ -116,6 +117,7 @@ const along = (from: number, to: number, step: number) =>
 
 /** Everything solid that belongs to an attraction. Add a new ride's footprint here. */
 export const attractionFootprints: Obstacle[] = [
+  ...along(-2, 2, 1).map((x) => ({ x: mine.x + x, z: mine.z, r: 2.15, h: 5.5 })),
   // The coaster's track, then the station around it.
   ...along(-8, 16, 1).map((z) => ({ x: coaster.x, z, r: 1.19, h: 4 })),
   ...along(-0.5, 10.5, 1).map((z) => ({ x: coaster.x, z, r: 3.12, h: 7 })),

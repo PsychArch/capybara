@@ -1,3 +1,4 @@
+import { mine } from '../attractions/places.ts'
 import * as T from 'three'
 import { season } from '../art/climate.ts'
 import { breeze, canopyMaterial, growGrass, scatterLeaves, Sprigs } from '../art/foliage.ts'
@@ -144,6 +145,7 @@ function plantBorders({ canopy, sprigs }: Beds, rng: () => number) {
     const x = i < 32 ? i * 2 - 31 : (i % 2 ? 1 : -1) * 31.7,
       z = i < 32 ? 35 : 34 - (i - 32)
     if ((x > 30 && z < 4) || (x < -30 && z < 14) || (x > 30 && z > 6 && z < 23)) continue
+    if (z === 35 && x > mine.x - 4 && x < mine.x + 9) continue
     if ((z === 35 && x > -9) || (x > 30 && z >= 23)) continue
     const green = i % 2 ? 0x6caa48 : 0x92bf39
     canopy.add('ball', green, x, 0.36, z, 1.7, 1.12, 1.37)

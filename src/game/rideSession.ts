@@ -50,6 +50,7 @@ export function createRideSession(
     ride.arrive(player.position, choice)
     active = ride
     hud.mark('aboard', true)
+    hud.mark('narrated', !!ride.narrated)
     hud.mark('driving', !!ride.drivable)
     controls.releaseStick()
     start.copy(player.position)
@@ -81,6 +82,7 @@ export function createRideSession(
     if (drivable) controls.release()
     hud.announce('')
     hud.mark('aboard', false)
+    hud.mark('narrated', false)
     hud.mark('driving', false)
     camera.up.set(0, 1, 0)
     player.body.root.visible = true

@@ -12,7 +12,8 @@ const pierRails = pierSides.map((x): Rail => [x, -15, 0, -6.8, 4])
 const side = island.bridgeWidth / 2
 /** Railings around the park, the entrance, the practice area and the island. */
 const shoreRails: Rail[] = [
-  [-32, 35, 24, 0, 14],
+  [-32, 35, 10, 0, 6],
+  [-18, 35, 10, 0, 6],
   ...[-1, 1].flatMap((s): Rail[] => [
     [s * 8, s > 0 ? 27 : 35, 0, s > 0 ? 18 : 10, s > 0 ? 11 : 6],
     [s * 8, archZ - 1, -s * 7, 0, 4],
