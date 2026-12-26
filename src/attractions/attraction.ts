@@ -75,6 +75,10 @@ export interface Attraction {
   readonly tilts?: boolean
   /** Keep story text alongside the controls even on narrow phones. */
   readonly narrated?: boolean
+  /** This ride directs both the seated view and external photo shots. */
+  readonly scriptedView?: boolean
+  /** A keepsake printed on the ticket stub on return. */
+  readonly souvenir?: string
   /** The movement controls steer this ride. */
   readonly drivable?: boolean
   /** The ride plays the rolling track sound at the seat's speed. */

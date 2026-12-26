@@ -3,7 +3,8 @@ import { brass, bulb, Kit, palette as p, print, windowGlass } from '../../art/ki
 import { text } from '../../art/lettering.ts'
 import { cos, pi, sin, smooth, tau } from '../../core/math.ts'
 import { random } from '../../core/random.ts'
-import { crabZ, shellZ } from './route.ts'
+import { expedition } from './expedition.ts'
+import { crabZ, mapZ, shellZ } from './route.ts'
 
 const sides = [-1, 1]
 const blue = new T.MeshBasicMaterial({ color: 0x52ffff })
@@ -73,6 +74,11 @@ function chart() {
       }
       text(c, 'Crab', 340, 312, 41, p.cherry, 150)
       for (let i = -3; i <= 3; i++) dot(663 + i * 21, 193 + i * i * 5, 33, p.pink)
+      for (let i = 0; i < 5; i++) {
+        dot(492 + 19 * i, 277 - i * 17, 12 + i, p.teal)
+        dot(492 + 19 * i, 277 - i * 17, 8 + i, p.aqua)
+      }
+      text(c, 'Swirl', 537, 359, 37, p.teal, 120)
       dot(663, 234, 40, p.cherry)
       dot(663, 234, 32, 'white')
       text(c, 'Pearl', 663, 330, 44, p.dark, 180)
@@ -139,7 +145,7 @@ export function grotto() {
     k = new Kit(),
     rng = random(217)
   const rock = '#285481'
-  k.box([0, -0.52, -12], [58, 1, 63], '#147e98')
+  k.box([0, -0.52, -40], [58, 1, 108], '#147e98')
   for (const s of sides) {
     k.ellipse([s * 1.42, 0.45, crabZ + 1], [1.4, 1.18, 1.06], rock)
     for (let i = 0; i < 6; i++) k.ellipse([6 + s * 4.9, 1, shellZ + 1 - i * 1.7], [1.83, 4 + rng() * 2, 2], rock)
@@ -150,14 +156,14 @@ export function grotto() {
   }
   k.ellipse([6, 2, shellZ - 3.9], [7, 6, 2], '#152f63')
   // Blue stepping stones lead around the crab and through the arch.
-  for (let i = 0; i < 17; i++) {
+  for (let i = 0; i < 34; i++) {
     const x = 6 * smooth(i / 6)
-    k.ellipse([x, 0.24, -5 - i * 1.15], [0.15, 0.11, 0.15], blue)
+    k.ellipse([x, 0.24, -36 - i * 1.34], [0.15, 0.11, 0.15], blue)
   }
   for (let i = 0; i < 105; i++) {
-    const x = rng() * 36 - 15,
-      z = -rng() * 37
-    if (x > -3 && x < 13) continue
+    const x = rng() * 48 - 23,
+      z = -rng() * 88
+    if (x > -3 && x < 20) continue
     k.ellipse([x, 0, z], [1.7 * rng(), rng() * 2.9, 1.7 * rng()], rock)
     for (const s of sides)
       k.pipe(
@@ -172,15 +178,15 @@ export function grotto() {
   }
   for (let i = 0; i < 80; i++) {
     const x = rng() * 24 - 7,
-      z = -rng() * 34
+      z = -rng() * 83
     k.ellipse([x, 0, z], [0.25, 0.11, 0.16], i % 3 ? '#57bdb8' : p.biscuit, undefined, 6)
   }
   const sand = k.group('Lake floor')
   const water = new T.Mesh(
-    new T.BoxGeometry(56, 10.8, 62),
+    new T.BoxGeometry(56, 10.8, 106),
     new T.MeshBasicMaterial({ color: 0x075077, side: T.BackSide }),
   )
-  water.position.set(0, 5.45, -12)
+  water.position.set(0, 5.45, -40)
   const shell = valve(false),
     lid = valve(true),
     gem = new Kit()
@@ -201,13 +207,24 @@ export function grotto() {
   treasure.position.set(6, 1.8, shellZ + 0.32)
   const greeter = crab(),
     map = chart()
-  map.position.set(0, 2.63, -4.45)
+  map.position.set(0, 2.8, mapZ)
   const bubbles = new Kit()
   for (let i = 0; i < 115; i++) {
     const r = 0.032 + rng() * 0.08
-    bubbles.hoop([rng() * 22 - 7, rng() * 8, -rng() * 28], r, 0.014, blue, undefined, 8)
+    bubbles.hoop([rng() * 22 - 7, rng() * 8, -rng() * 82], r, 0.014, blue, undefined, 8)
   }
   const foam = bubbles.group('Pearl bubbles')
   root.add(sand, water, shell, lid, treasure, greeter, map, foam)
-  return { root, lid, treasure, greeter, map, foam }
+  return { root, lid, treasure, greeter, map, foam, animate: expedition(root) }
+}
+
+export function keepsake() {
+  const k = new Kit()
+  k.ellipse([0, 0, 0], [0.22, 0.22, 0.22], pearl)
+  k.hoop([0, 0, 0], 0.27, 0.03, brass)
+  for (let i = 0; i < 8; i++) {
+    const a = (i * tau) / 8
+    k.ellipse([sin(a) * 0.39, cos(a) * 0.39, 0], [0.025, 0.082, 0.025], blue, [0, 0, -a], 6)
+  }
+  return k.group('Souvenir pearl')
 }

@@ -1,9 +1,10 @@
 import * as T from 'three'
+import { night } from '../../art/climate.ts'
 import { brass, bulb, Kit, palette as p, print } from '../../art/kit.ts'
 import { text } from '../../art/lettering.ts'
 import { pi, tau } from '../../core/math.ts'
 import { mine } from '../places.ts'
-import { chute, height, radius, slope } from './story.ts'
+import { chute, frame, rail, railLength, radius } from './story.ts'
 
 const sides = [-1, 1]
 const front: [number, number, number] = [0, pi, 0]
@@ -23,23 +24,28 @@ function sign(k: Kit, title: string, x: number, y: number, z: number) {
 }
 
 function trestle(k: Kit) {
-  for (let i = -2; i <= 32; i++) {
-    const z = i * 0.75,
-      y = height(z)
-    k.box([0, y - 0.17, z], [2.55, 0.22, 0.36], p.brown, 0, [-slope(Math.max(z, 0)), 0, 0], 'wood')
-    if (i % 4) continue
-    for (const s of sides) {
-      k.box([s, y / 2 - 0.63, z], [0.25, y + 0.95, 0.25], p.toast, 0, undefined, 'wood')
-      k.cyl([s * 1.18, y, z], 0.095, 0.095, 0.14, bulb)
-    }
+  for (let i = -2; i * 0.75 <= railLength; i++) {
+    const d = i * 0.75
+    const { x, y, z } = rail(d)
+    const { yaw, pitch } = frame(d)
+    k.local([x, y, z], [0, yaw, 0], () => {
+      k.box([0, -0.17, 0], [2.55, 0.22, 0.36], p.brown, 0, [pitch, 0, 0], 'wood')
+      if (i % 4) return
+      for (const side of sides) {
+        k.box([side, -y / 2 - 0.63, 0], [0.25, y + 0.95, 0.25], p.toast, 0, undefined, 'wood')
+        k.cyl([side * 1.18, 0, 0], 0.095, 0.095, 0.14, bulb, undefined, 8)
+      }
+    })
   }
   for (const s of sides) {
-    const x = s * 0.88
-    k.pipe(
-      [-1.5, 0, 1, 2, 4, 12, 24].map((z) => [x, height(z), z]),
-      0.09,
-      p.dark,
-    )
+    const points = Array.from({ length: Math.ceil(railLength / 0.75) + 3 }, (_, i) => {
+      const d = (i - 2) * 0.75
+      const { yaw } = frame(d)
+      return rail(d)
+        .add(new T.Vector3(0.88 * s * Math.cos(yaw), 0, -0.88 * s * Math.sin(yaw)))
+        .toArray()
+    })
+    k.pipe(points, 0.09, p.dark, 210)
     k.pipe(
       Array.from({ length: 21 }, (_, i) => {
         const { x, y, z } = chute(i / 20)
@@ -49,6 +55,31 @@ function trestle(k: Kit) {
       0.075,
       p.gold,
     )
+  }
+}
+
+// Timber portals frame the first climb. At the bottom of the dip a pair of
+// amethyst outcrops split to let the train through, bright even at night.
+function workings(k: Kit) {
+  const crystal = new T.MeshStandardMaterial({ color: '#9471fa', emissive: '#5630a9', roughness: 0.22 })
+  for (const d of [10, 14, 18, 40, 44, 48]) {
+    const { x, y, z } = rail(d)
+    k.local([x, y, z], [0, frame(d).yaw, 0], () => {
+      for (const s of sides) {
+        k.box([s * 2, 1.96, 0], [0.28, 4.9, 0.28], p.brown, 0, undefined, 'wood')
+        k.box([s * 1.54, 3.79, 0], [0.22, 1.45, 0.23], p.toast, 0, [0, 0, s * 0.8], 'wood')
+        k.ellipse([s * 1.79, 2.64, 0], [0.14, 0.27, 0.14], bulb)
+        if (d < 40) continue
+        k.ellipse([s * 3.75, -y, 0], [1.9, y + 1.6, 2.7], '#4a536e', undefined, 8)
+        for (let j = -1; j <= 1; j++) {
+          const height = j === 0 ? 3.9 : 2.6
+          k.cyl([s * 2.95, height / 2, j], 0.36, 0.52, height, crystal, [0.32 * j, 0, -s * 0.13], 5)
+          k.cyl([s * 3.17, height, j * 1.4], 0, 0.36, 0.76, crystal, [0.32 * j, 0, -s * 0.13], 5)
+        }
+      }
+      k.box([0, 4.38, 0], [4.8, 0.36, 0.42], p.toast, 0, undefined, 'wood')
+      for (const i of [-1, 0, 1]) k.ellipse([i * 0.52, 4.18, 0], [0.12, 0.12, 0.12], bulb)
+    })
   }
 }
 
@@ -118,7 +149,9 @@ function cart() {
 
 function orange() {
   const k = new Kit()
-  k.ellipse([0, 0, 0], [radius, radius, radius], '#ff8008', undefined, 36)
+  const rind = new T.MeshStandardMaterial({ color: '#ff8008', emissive: '#ff6800' })
+  night.follow((dark) => (rind.emissiveIntensity = 0.48 * dark))
+  k.ellipse([0, 0, 0], [radius, radius, radius], rind, undefined, 36)
   // Freckles around the rind make the rotation legible even head on.
   for (let i = 0; i < 84; i++) {
     const y = (2 * (i + 0.5)) / 84 - 1,
@@ -140,6 +173,7 @@ function orange() {
 export function buildMine(scene: T.Scene) {
   const k = new Kit()
   trestle(k)
+  workings(k)
   buildings(k)
   const root = k.group(mine.name)
   root.position.set(mine.x, 0, mine.z)

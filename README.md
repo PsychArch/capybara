@@ -49,7 +49,7 @@ Find **Capy Bumpers** beside the practice swing, south of the popcorn stand. Pre
 
 Find **Citrus Rush** west of the carousel. Board the front car for a 125-meter ride above the lake. Press **C** for the view down the track.
 
-Look for the orange lantern on the southwest shore, south of the Lake Gardens fountain. Board **Orange Mine** at the wooden cabin with **E** or the ride button. Watch the hill ahead, then follow the giant orange to the Juice Workshop. Use **C** for the rider’s view.
+Look for the orange lantern on the southwest shore, south of the Lake Gardens fountain. Board **Orange Mine** at the wooden cabin with **E** or the ride button. Climb to the lookout and dip through the crystals. Watch the last hill for a giant orange, then ride the bends backwards to the Juice Workshop. Use **C** for the rider’s view.
 
 ![Orange Mine from the cabin to the juice workshop](screenshots/orange-mine.jpg)
 
@@ -80,9 +80,9 @@ You can sit in the capybara café chairs or take a free place on a park bench. W
 
 ### On the north shore
 
-Find **Lake Treasure Boat** west of the Sky Wheel, between Citrus Rush and the carousel garden. Board with **E** or the ride button. The boat follows the map around a giant crab. When the blue lights lead you to the shell, press **E** or tap **Knock on the shell**. The boat waits for you. In winter the dock keeps a small opening in the ice, away from the skating lagoon.
+Find **Lake Treasure Boat** west of the Sky Wheel, between Citrus Rush and the carousel garden. Board with **E** or the ride button. Follow the glowfish through the kelp into the wreck. In the captain’s cabin press **E** or tap **Take the map**. Swing past the crab, through the bubbles and around the whirlpool. At the shell press **E** or tap **Knock on the shell**. The boat waits at both stops. Smile for the photo, then follow the pearl lights home. Your small souvenir pearl appears on your ticket stub for this visit. In winter the dock keeps a small opening in the ice, away from the skating lagoon.
 
-Find **Flying Orange Lanterns** east of the Sky Wheel, behind the teacups. Press **F** or tap **Wave** to greet the park below. Switch views with **C** or the camera button and drag to look around. Both rides return to their own docks and you can board again with the same ticket.
+Find **Flying Orange Lanterns** east of the Sky Wheel, behind the teacups. Rise above the north bay and spiral down inside a ring of twelve other lanterns. Press **F** or tap **Wave** to greet their passengers. Switch views with **C** or the camera button and drag to look around. Both rides return to their own docks and you can board again with the same ticket.
 
 ### More rides and controls
 
