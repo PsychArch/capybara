@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { night, season } from '../art/climate.ts'
 import { detail } from '../art/quality.ts'
-import { bumpers, pierHalfWidth, trapezeDeck, wheel } from '../attractions/places.ts'
+import { bumpers, pierHalfWidth, trapezeDeck, treasure, wheel } from '../attractions/places.ts'
 import { sin, tau } from '../core/math.ts'
 import { random } from '../core/random.ts'
 import { island } from '../lagoon/geography.ts'
@@ -118,7 +118,8 @@ export function createLake(scene: T.Scene, sun: T.Vector3) {
     void main(){
       vec2 p=v.xz;
       vec3 dim=mix(vec3(1.),mix(vec3(.1,.13,.27),vec3(.17,.2,.36),ice),night);
-      if(ice>.5){
+      // The dive dock circulates water through a small opening in winter.
+      if(ice>.5 && distance(p,vec2(${treasure.x},${treasure.z.toFixed(1)})) > 2.25){
         vec3 eye=cameraPosition-v;
         float away=length(eye);
         eye/=away;
