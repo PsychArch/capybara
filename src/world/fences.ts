@@ -1,5 +1,5 @@
 import type { Batch } from '../art/materials.ts'
-import { bumpers, pierHalfWidth, practiceArea, treasure, wheel } from '../attractions/places.ts'
+import { bumpers, lanterns, pierHalfWidth, practiceArea, treasure, wheel } from '../attractions/places.ts'
 import { island, poolFence } from '../lagoon/geography.ts'
 import { archZ } from './places.ts'
 
@@ -39,7 +39,8 @@ const shoreRails: Rail[] = [
   [island.right, -island.halfLength, 0, island.halfLength * 2, 23],
   [-32, -15, 30 + treasure.x, 0, 5],
   [treasure.x + 2, -15, wheel.x - pierHalfWidth - treasure.x - 2, 0, 11],
-  [32, -15, wheel.x + pierHalfWidth - 32, 0, 16],
+  [32, -15, lanterns.x + 2 - 32, 0, 8],
+  [lanterns.x - 2, -15, wheel.x + pierHalfWidth - lanterns.x + 2, 0, 5],
 ]
 
 function build(fence: Batch, [x, z, dx, dz, n]: Rail) {

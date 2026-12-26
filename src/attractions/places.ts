@@ -89,6 +89,7 @@ export const circuits = [wheel, carousel, cups]
 export type CircuitPlace = (typeof circuits)[number]
 
 export const coaster = { kind: 'coaster', name: 'Citrus Rush', x: -30, z: 4, yaw: Math.PI / 2, reach: 4 } as const
+export const lanterns = { kind: 'lanterns', name: 'Flying Orange Lanterns', x: 15.6, z: -18, yaw: 0, reach: 4.6 } as const
 export const treasure = { kind: 'treasure', name: 'Lake Treasure Boat', x: -21.8, z: -18, yaw: 0, reach: 4.8 } as const
 export const mine = { kind: 'mine', name: 'Orange Mine', x: -20, z: 33, yaw: Math.PI, reach: 4.5 } as const
 export const slide = { kind: 'slide', name: 'Glow Grove', x: 69, z: 8, yaw: Math.PI, reach: 3 } as const
