@@ -14,7 +14,7 @@ export function createHud(endParty: () => void) {
   party.onclick = endParty
   return {
     /** Style the overlay for what the player is doing, such as 'aboard' or 'swimming'. */
-    mark(state: 'aboard' | 'driving' | 'watching' | 'swimming' | 'at-cubby', on: boolean) {
+    mark(state: 'aboard' | 'narrated' | 'driving' | 'watching' | 'swimming' | 'at-cubby', on: boolean) {
       hud.classList.toggle(state, on)
     },
     toggle() {

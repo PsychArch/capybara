@@ -168,7 +168,7 @@
   .touch #party {
     top: calc(var(--g) + 195px);
   }
-  .touch .aboard #prompt span:not(:only-child) {
+  .touch .aboard:not(.narrated) #prompt span:not(:only-child) {
     display: none;
   }
 }

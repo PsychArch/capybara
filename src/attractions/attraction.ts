@@ -73,6 +73,8 @@ export interface Attraction {
   readonly landing?: Landing
   /** The player takes the mount's full orientation once seated. */
   readonly tilts?: boolean
+  /** Keep story text alongside the controls even on narrow phones. */
+  readonly narrated?: boolean
   /** The movement controls steer this ride. */
   readonly drivable?: boolean
   /** The ride plays the rolling track sound at the seat's speed. */

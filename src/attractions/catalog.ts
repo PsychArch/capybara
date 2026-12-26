@@ -1,3 +1,4 @@
+import { orangeMine } from './mine/index.ts'
 import type { AttractionEntry } from './attraction.ts'
 import { capyBumpers } from './bumpers/index.ts'
 import { hotSpringTeacups, lilyPondCarousel, skyWheel } from './circuits/index.ts'
@@ -14,6 +15,7 @@ export const attractionCatalog: readonly AttractionEntry[] = [
   lilyPondCarousel,
   hotSpringTeacups,
   citrusRush,
+  orangeMine,
   glowGrove,
   capyBumpers,
   flyingCapybara,

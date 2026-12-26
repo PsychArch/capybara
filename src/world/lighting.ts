@@ -7,6 +7,7 @@ import {
   cups,
   entrance,
   flying,
+  mine,
   pierHalfWidth,
   practice,
   slide,
@@ -26,7 +27,7 @@ import { lamps, trees } from './scenery.ts'
 // Gardens, water, forest and open paving stay in the moonlight, which is what makes the rest glow.
 
 /** The part of the park that has lamps, in meters. */
-export const area = { left: -50, back: -46, width: 130, depth: 104 }
+export const area = { left: -50, back: -46, width: 130, depth: 108 }
 
 // Warm white, like the LEDs in a hotel lobby, with a few colors kept for the rides and the water.
 const white = '255,208,150',
@@ -73,6 +74,9 @@ export const pools: Pool[] = [
   ...circuits.map((ride): Pool => [entrance(ride), 4, white, 0.45]),
   [carousel, 12, amber, 0.85, 8],
   [cups, 9.5, white, 0.6, 4.5],
+  [mine, 7, white, 0.85, 6],
+  [{ x: mine.x + 6, z: mine.z + 6 }, 6, amber, 0.8, 6],
+  ...[5, 10, 15, 20, 23].map((z): Pool => [{ x: mine.x, z: mine.z + z }, 6, white, 0.5, 5 + z * 0.25]),
   [coaster, 7, white, 0.6, 6.5],
   ...track.map((at): Pool => [at, 4, white, 0.24, at.y + 2.6]),
   ...[-12, -6, 0, 6, 12].map((x): Pool => [{ x: wheel.x + x, z: wheel.z }, 7, white, 0.26, 31]),
