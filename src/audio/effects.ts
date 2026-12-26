@@ -5,6 +5,12 @@ type Sound = { seconds: number; render: (track: Clip) => void }
 
 /** Short sounds, played by name. */
 const sounds = {
+  knock: {
+    seconds: 0.5,
+    render: (b) => {
+      for (const start of [0, 0.18]) note(b, start, 410, 156, 0.16, 0.33, 0.002)
+    },
+  },
   bell: {
     seconds: 1.8,
     render: (b) => {

@@ -1,3 +1,5 @@
+import { flyingLanterns } from './lanterns/index.ts'
+import { lakeTreasure } from './treasure/index.ts'
 import { orangeMine } from './mine/index.ts'
 import type { AttractionEntry } from './attraction.ts'
 import { capyBumpers } from './bumpers/index.ts'
@@ -16,6 +18,8 @@ export const attractionCatalog: readonly AttractionEntry[] = [
   hotSpringTeacups,
   citrusRush,
   orangeMine,
+  lakeTreasure,
+  flyingLanterns,
   glowGrove,
   capyBumpers,
   flyingCapybara,
