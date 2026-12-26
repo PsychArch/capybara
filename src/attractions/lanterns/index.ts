@@ -15,36 +15,36 @@ import { dock } from '../dock.ts'
 import { entrance, lanterns } from '../places.ts'
 
 const silk = new T.MeshStandardMaterial({ color: '#ff800c', emissive: '#ff6300', roughness: 0.68 })
-night.follow((dark) => (silk.emissiveIntensity = 0.13 + 1.16 * dark))
+night.follow((dark) => (silk.emissiveIntensity = 0.13 + 0.58 * dark))
 const lantern = fixture('Mandarin lantern', (k) => {
   // Open windows between two ribbed halves of a paper mandarin.
   for (let i = 0; i < 12; i++) {
     const a = (i * tau) / 12
     k.local([0, 0, 0], [0, a, 0], () => {
       k.ellipse([0, 0.39, 0.77], [0.45, 0.57, 0.79], silk, [-0.25, 0, 0])
-      k.ellipse([0, 2.84, 0.77], [0.46, 0.7, 0.84], silk, [0.31, 0, 0])
-      k.ellipse([0, 2.44, 1.46], [0.063, 0.082, 0.063], bulb)
+      k.ellipse([0, 3.38, 0.77], [0.46, 0.7, 0.84], silk, [0.31, 0, 0])
+      k.ellipse([0, 2.98, 1.46], [0.063, 0.082, 0.063], bulb)
       if (i % 3 === 1)
         k.pipe(
           [
             [0, 0.66, 1.42],
             [0, 1.6, 1.69],
-            [0, 2.61, 1.43],
+            [0, 3.15, 1.43],
           ],
           0.045,
           brass,
         )
     })
   }
-  for (const y of [0.76, 2.52]) {
+  for (const y of [0.76, 3.06]) {
     k.hoop([0, y, 0], 1.49, 0.085, p.cherry, [pi / 2, 0, 0])
     k.hoop([0, y + 0.08, 0], 1.49, 0.036, brass, [pi / 2, 0, 0])
   }
   k.cyl([0, 0.6, 0], 1.29, 1.16, 0.43, p.toast)
   k.cyl([0, 0.87, 0], 1.23, 1.25, 0.18, p.cherry)
-  k.cyl([0, 3.55, 0], 0.1, 0.18, 0.5, p.brown)
-  k.ellipse([0.48, 3.76, 0], [0.72, 0.13, 0.32], p.leaf, [0, 0, 0.22])
-  k.ellipse([-0.32, 3.71, 0], [0.46, 0.11, 0.23], p.green, [0, 0, -0.32])
+  k.cyl([0, 4.09, 0], 0.1, 0.18, 0.5, p.brown)
+  k.ellipse([0.48, 4.3, 0], [0.72, 0.13, 0.32], p.leaf, [0, 0, 0.22])
+  k.ellipse([-0.32, 4.25, 0], [0.46, 0.11, 0.23], p.green, [0, 0, -0.32])
   k.ellipse([0, 0.08, 0], [0.54, 0.25, 0.54], bulb)
   for (const s of [-1, 1]) {
     k.cyl([s * 1.31, 0.17, 0], 0.034, 0.034, 0.71, p.cherry)
@@ -118,6 +118,12 @@ function create({ scene, audio }: AttractionContext): Attraction {
   const basket = lantern(),
     mount = new T.Group(),
     others = passing(scene)
+  // One short-range light moves with the player so hats and waving paws
+  // stay visible above the static park lighting at night.
+  const glow = new T.PointLight(0xffc279, 0, 3)
+  glow.position.set(0, 2.7, 1)
+  basket.add(glow)
+  night.follow((dark) => (glow.intensity = 3.4 * dark))
   scene.add(basket)
   mount.position.set(0, 0.96, 0)
   basket.add(mount)
@@ -127,7 +133,7 @@ function create({ scene, audio }: AttractionContext): Attraction {
   const prompts = standardPrompts({ place: lanterns, entry, phase })
   function place() {
     flight(time, basket.position)
-    basket.rotation.y = 0.76 * sin(tau * smooth((time - 5) / 40))
+    basket.rotation.y = -tau * smooth((time - 5) / 40)
   }
   function reset() {
     time = -1
@@ -189,9 +195,17 @@ function create({ scene, audio }: AttractionContext): Attraction {
         camera.position.z += 0.52 * cos(a)
         look.set(sin(a), -Math.tan(clamp(0.43 * high + pitch, -0.3, 1)), cos(a)).add(camera.position)
       } else {
-        const a = yaw + turn
+        // Arc past the dock sign, then look inwards over the cabin and coasters.
+        const arc = smooth(time - 1.65)
+        const a =
+          yaw -
+          turn +
+          arc * 1.26 +
+          (pi - 1.26) * smooth((time - 9) / 6) +
+          pi * smooth((time - 36) / 7) +
+          1.26 * smooth((time - 43) / 3) * smooth((48.4 - time) / 1.1)
         const d = 5.9 * zoom * clamp(1 / camera.aspect, 1, 1.6)
-        camera.position.set(seat.x + d * sin(a), seat.y + 1.24 + d * (0.4 * high + pitch), seat.z + d * cos(a))
+        camera.position.set(seat.x + d * sin(a), seat.y + 1.24 + d * (0.28 * high + pitch), seat.z + d * cos(a))
         look.copy(seat).y += 0.72
       }
       camera.lookAt(look)

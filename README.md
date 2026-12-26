@@ -78,6 +78,12 @@ At the **Capy Snack Window**, press **E** to order one snack, one drink or both.
 
 You can sit in the capybara café chairs or take a free place on a park bench. Wave or enjoy a cone while seated. Press **E** or move to stand up.
 
+### On the north shore
+
+Find **Lake Treasure Boat** west of the Sky Wheel, between Citrus Rush and the carousel garden. Board with **E** or the ride button. The boat follows the map around a giant crab. When the blue lights lead you to the shell, press **E** or tap **Knock on the shell**. The boat waits for you. In winter the dock keeps a small opening in the ice, away from the skating lagoon.
+
+Find **Flying Orange Lanterns** east of the Sky Wheel, behind the teacups. Press **F** or tap **Wave** to greet the park below. Switch views with **C** or the camera button and drag to look around. Both rides return to their own docks and you can board again with the same ticket.
+
 ### More rides and controls
 
 Follow the promenade past the carousel and creamery to the bridge. The wheel boards on the far side of the bridge. Approach the opening in a ride's railing and press **E** when the prompt appears. The ride brings a vacant seat around and lets you off after a full circuit. Try the rider camera as the wheel climbs above the treetops.

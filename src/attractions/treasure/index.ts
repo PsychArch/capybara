@@ -42,7 +42,8 @@ function create({ scene, audio }: AttractionContext): Attraction {
     boat.rotation.y = state.yaw
     root.visible = state.y < -1.1
     map.visible = time >= mapTime && time < crabTime
-    greeter.position.set(-4.5 * (1 - smooth((time - crabTime) / 2)), 1.96, crabZ)
+    greeter.visible = time >= crabTime
+    greeter.position.set(0, -1.6 + 3.56 * smooth((time - crabTime) / 1.65), crabZ)
     lid.rotation.x = -state.open * 1.18
     gem.visible = state.open > 0.3
     gem.scale.setScalar(smooth((state.open - 0.3) / 0.7))
@@ -112,8 +113,8 @@ function create({ scene, audio }: AttractionContext): Attraction {
     view({ camera, look }) {
       const { position: b } = boat
       const narrow = clamp(1 / camera.aspect, 1, 2.4)
-      map.scale.setScalar(Math.min(1, (2 / narrow) * 0.54))
-      if (time < 2.9 || time > 30.2) {
+      map.scale.setScalar(Math.min(1, 1.08 / narrow))
+      if (time < 3 || time > 30) {
         camera.position.set(b.x, 2.36, b.z + 5.7 * narrow)
         look.copy(b).y += 1.2
       } else {

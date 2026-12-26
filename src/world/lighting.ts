@@ -29,7 +29,7 @@ import { lamps, trees } from './scenery.ts'
 // Gardens, water, forest and open paving stay in the moonlight, which is what makes the rest glow.
 
 /** The part of the park that has lamps, in meters. */
-export const area = { left: -50, back: -46, width: 130, depth: 108 }
+export const area = { left: -50, back: -51, width: 130, depth: 113 }
 
 // Warm white, like the LEDs in a hotel lobby, with a few colors kept for the rides and the water.
 const white = '255,208,150',
@@ -77,6 +77,13 @@ export const pools: Pool[] = [
   [carousel, 12, amber, 0.85, 8],
   [cups, 9.5, white, 0.6, 4.5],
   [treasure, 7, aqua, 0.8, 5],
+  // Underwater lights share the lamp map. Keep their reach below the surface.
+  ...[
+    [0, -4.5],
+    [0, -15],
+    [6, -22],
+    [6, -26],
+  ].map(([x, z]): Pool => [offset(treasure, x, z), 6, white, 0.92, 0]),
   [lanterns, 7, amber, 0.8, 5],
   [mine, 7, white, 0.85, 6],
   [{ x: mine.x + 6, z: mine.z + 6 }, 6, amber, 0.8, 6],
@@ -85,9 +92,7 @@ export const pools: Pool[] = [
   ...track.map((at): Pool => [at, 4, white, 0.24, at.y + 2.6]),
   ...[-12, -6, 0, 6, 12].map((x): Pool => [{ x: wheel.x + x, z: wheel.z }, 7, white, 0.26, 31]),
   [{ x: wheel.x, z: -19 }, 5, white, 0.5],
-  ...[-6, 0, 6].flatMap((x) =>
-    [-4, 4].map((z): Pool => [{ x: bumpers.x + x, z: bumpers.z + z }, 6.5, lilac, 0.36, 5]),
-  ),
+  ...[-6, 0, 6].flatMap((x) => [-4, 4].map((z): Pool => [{ x: bumpers.x + x, z: bumpers.z + z }, 6.5, lilac, 0.36, 5])),
   [offset(bumpers, 0, bumpers.reach), 5, white, 0.5],
   [slide, 6, aqua, 0.5, 17],
   // Flying Capybara: the takeoff, the arc over the mat and the landing.

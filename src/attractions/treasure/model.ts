@@ -186,9 +186,17 @@ export function grotto() {
     gem = new Kit()
   shell.position.set(6, 0.85, shellZ - 0.8)
   lid.position.copy(shell.position)
-  lid.position.y += 0.65
+  lid.position.y += 0.49
   gem.ellipse([0, 0, 0], [0.63, 0.63, 0.63], pearl, undefined, 28)
   gem.ellipse([-0.21, 0.18, 0.55], [0.16, 0.16, 0.09], blue)
+  const radiance = new T.MeshBasicMaterial({
+    color: 0x7bffff,
+    blending: T.AdditiveBlending,
+    transparent: true,
+    opacity: 0.12,
+    depthWrite: false,
+  })
+  for (const r of [0.75, 0.94, 1.15]) gem.ellipse([0, 0, 0], [r, r, r], radiance, undefined, 24)
   const treasure = gem.group('Moon pearl')
   treasure.position.set(6, 1.8, shellZ + 0.32)
   const greeter = crab(),
